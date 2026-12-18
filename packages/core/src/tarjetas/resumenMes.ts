@@ -30,6 +30,13 @@ export interface ResumenTarjetaMes {
   vencimiento: string
   total: number
   cargos: CargoCredito[]
+  /** Marcado como pagado por el usuario. */
+  pagado: boolean
+}
+
+/** Clave de un resumen pagado: tarjeta y mes de pago. */
+export function claveResumen(tarjetaId: string, periodoPago: string): string {
+  return `${tarjetaId}|${periodoPago}`
 }
 
 /** Fecha de vencimiento de un mes de pago; el 31 en febrero pasa al ultimo dia. */
@@ -60,6 +67,7 @@ export function armarResumenes(
   tarjetas: TarjetaParaResumen[],
   cargos: CargoCredito[],
   hoy: string,
+  pagados: ReadonlySet<string> = new Set(),
 ): {
   tarjeta: TarjetaParaResumen
   proximo: ResumenTarjetaMes | null
@@ -79,9 +87,20 @@ export function armarResumenes(
         vencimiento: fechaVencimiento(periodoPago, tarjeta.dia_vencimiento),
         total: lista.reduce((s, c) => s + c.monto, 0),
         cargos: [...lista].sort((a, b) => b.monto - a.monto),
+        pagado: pagados.has(claveResumen(tarjeta.id, periodoPago)),
       }))
       .filter((r) => r.vencimiento >= hoy)
       .sort((a, b) => a.periodoPago.localeCompare(b.periodoPago))
     return { tarjeta, proximo: resumenes[0] ?? null, siguiente: resumenes[1] ?? null }
   })
+}
+
+/** El primer resumen que falta pagar, para mostrar "A pagar el ...". */
+export function resumenPendiente(r: {
+  proximo: ResumenTarjetaMes | null
+  siguiente: ResumenTarjetaMes | null
+}): ResumenTarjetaMes | null {
+  if (r.proximo && !r.proximo.pagado) return r.proximo
+  if (r.siguiente && !r.siguiente.pagado) return r.siguiente
+  return null
 }

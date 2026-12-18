@@ -1,13 +1,20 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { formatCurrency, formatDate, formatMonthLabel } from '@finanzasjg/core/formatters'
-import { useResumenesAPagar } from '@finanzasjg/core/tarjetas/hooks'
+import { useMarcarResumenPagado, useResumenesAPagar } from '@finanzasjg/core/tarjetas/hooks'
 
 const ETIQUETA_TIPO = { cuota: 'Cuota', suscripcion: 'Suscripción', consumo: 'Un pago' }
 
 function Resumen({ resumen, titulo }) {
   const [abierto, setAbierto] = useState(false)
+  const marcar = useMarcarResumenPagado()
   if (!resumen) return null
+  const alternar = () =>
+    marcar.mutate({
+      tarjetaId: resumen.tarjeta.id,
+      periodoPago: resumen.periodoPago,
+      pagado: !resumen.pagado,
+    })
   return (
     <div className="space-y-2">
       <button
@@ -23,11 +30,32 @@ function Resumen({ resumen, titulo }) {
             {resumen.cargos.length === 1 ? 'cargo' : 'cargos'}
           </p>
         </div>
-        <span className="flex items-center gap-2 text-lg font-bold text-slate-900">
+        <span
+          className={`flex items-center gap-2 text-lg font-bold ${
+            resumen.pagado ? 'text-slate-400 line-through' : 'text-slate-900'
+          }`}
+        >
           {formatCurrency(resumen.total)}
           {abierto ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </span>
       </button>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={alternar}
+          disabled={marcar.isPending}
+          aria-pressed={resumen.pagado}
+          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ring-1 disabled:opacity-50 ${
+            resumen.pagado
+              ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
+              : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-50'
+          }`}
+        >
+          {resumen.pagado && <Check className="h-3.5 w-3.5" />}
+          {resumen.pagado ? 'Pagado' : 'Marcar como pagado'}
+        </button>
+        {marcar.error && <span className="text-xs text-red-700">{marcar.error.message}</span>}
+      </div>
       {abierto && (
         <ul className="divide-y divide-slate-100 rounded-md bg-slate-50 px-3 text-sm">
           {resumen.cargos.map((c) => (

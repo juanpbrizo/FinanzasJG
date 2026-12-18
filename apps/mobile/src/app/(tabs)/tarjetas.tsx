@@ -1,6 +1,7 @@
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
 import { formatCurrency, formatDate } from '@finanzasjg/core/formatters'
+import { resumenPendiente } from '@finanzasjg/core/tarjetas/resumenMes'
 import {
   useResumenesAPagar,
   useResumenTarjetas,
@@ -79,7 +80,8 @@ export default function PantallaTarjetas() {
                     </Texto>
                   </View>
                   {(() => {
-                    const proximo = aPagar?.find((x) => x.tarjeta.id === t.id)?.proximo
+                    const r = aPagar?.find((x) => x.tarjeta.id === t.id)
+                    const proximo = r ? resumenPendiente(r) : null
                     return proximo ? (
                       <Texto variante="chico">
                         A pagar el {formatDate(proximo.vencimiento)}:{' '}

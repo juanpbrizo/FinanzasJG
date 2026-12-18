@@ -1,6 +1,6 @@
 import { getSupabase } from '../supabase'
 import type { CambiosFila, FechaISO, Periodo } from '../tipos'
-import type { CargoCredito } from './resumenMes'
+import { claveResumen, type CargoCredito } from './resumenMes'
 
 /** Datos del formulario de tarjeta (los numeros pueden venir como texto). */
 export interface DatosTarjeta {
@@ -375,4 +375,37 @@ export async function obtenerCargosCredito(desdePeriodo: Periodo): Promise<Cargo
     })
   }
   return cargos
+}
+
+/** F4: claves "tarjeta|periodo" de los resumenes marcados como pagados. */
+export async function obtenerResumenesPagados(desdePeriodo: Periodo): Promise<Set<string>> {
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('resumenes_pagados')
+    .select('tarjeta_id, periodo_pago')
+    .gte('periodo_pago', desdePeriodo)
+  if (error) throw error
+  return new Set((data ?? []).map((r) => claveResumen(r.tarjeta_id, r.periodo_pago)))
+}
+
+/** F4: marca o desmarca un resumen como pagado. */
+export async function marcarResumenPagado(
+  tarjetaId: string,
+  periodoPago: Periodo,
+  pagado: boolean,
+): Promise<void> {
+  const supabase = getSupabase()
+  const { error } = pagado
+    ? await supabase
+        .from('resumenes_pagados')
+        .upsert(
+          { tarjeta_id: tarjetaId, periodo_pago: periodoPago },
+          { onConflict: 'tarjeta_id,periodo_pago', ignoreDuplicates: true },
+        )
+    : await supabase
+        .from('resumenes_pagados')
+        .delete()
+        .eq('tarjeta_id', tarjetaId)
+        .eq('periodo_pago', periodoPago)
+  if (error) throw error
 }

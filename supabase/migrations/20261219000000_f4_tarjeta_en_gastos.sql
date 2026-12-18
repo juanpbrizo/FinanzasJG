@@ -43,3 +43,32 @@ drop trigger if exists tr_validar_tarjeta_movimiento on public.movimientos;
 create trigger tr_validar_tarjeta_movimiento
 before insert or update of tarjeta_id, usuario_id on public.movimientos
 for each row execute function public.validar_tarjeta_movimiento();
+
+-- Marca de "pagado" de cada resumen: una fila por tarjeta y mes de pago.
+create table if not exists public.resumenes_pagados (
+  id           uuid primary key default gen_random_uuid(),
+  usuario_id   uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  tarjeta_id   uuid not null references public.tarjetas_credito (id) on delete cascade,
+  periodo_pago date not null check (extract(day from periodo_pago) = 1),
+  pagado_en    timestamptz not null default now(),
+  constraint resumenes_pagados_uq unique (tarjeta_id, periodo_pago)
+);
+
+comment on table public.resumenes_pagados is
+  'Resumenes de tarjeta marcados como pagados (F4). periodo_pago es el mes del vencimiento.';
+
+alter table public.resumenes_pagados enable row level security;
+
+drop policy if exists "resumenes_pagados propios" on public.resumenes_pagados;
+create policy "resumenes_pagados propios" on public.resumenes_pagados
+  for all to authenticated
+  using (usuario_id = (select auth.uid()))
+  with check (
+    usuario_id = (select auth.uid())
+    and exists (
+      select 1 from public.tarjetas_credito t
+      where t.id = tarjeta_id and t.usuario_id = (select auth.uid())
+    )
+  );
+
+grant select, insert, delete on public.resumenes_pagados to authenticated;

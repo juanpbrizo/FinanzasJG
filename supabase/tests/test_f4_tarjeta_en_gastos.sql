@@ -58,6 +58,27 @@ end
 $$;
 reset role;
 
+-- Marca de pagado: se puede marcar el resumen propio, no el de otra persona.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
+insert into resumenes_pagados (tarjeta_id, periodo_pago)
+  values ('a6666666-6666-4666-8666-666666666666', '2026-08-01');
+select set_config('request.jwt.claim.sub', '77777777-7777-7777-7777-777777777777', false);
+do $$
+begin
+  if exists (select 1 from resumenes_pagados) then
+    raise exception 'FALLO: otro usuario ve resumenes pagados ajenos';
+  end if;
+  begin
+    insert into resumenes_pagados (tarjeta_id, periodo_pago)
+      values ('a6666666-6666-4666-8666-666666666666', '2026-09-01');
+    raise exception 'FALLO: se marco como pagado el resumen de una tarjeta ajena';
+  exception when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+
 -- Limpieza: las demas pruebas cuentan filas de toda la base.
 delete from auth.users
 where id in ('66666666-6666-6666-6666-666666666666', '77777777-7777-7777-7777-777777777777');

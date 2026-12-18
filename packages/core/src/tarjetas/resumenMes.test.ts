@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { armarResumenes, fechaVencimiento, periodoDePago, type CargoCredito } from './resumenMes'
+import {
+  armarResumenes,
+  claveResumen,
+  fechaVencimiento,
+  periodoDePago,
+  resumenPendiente,
+  type CargoCredito,
+} from './resumenMes'
 
 const visa = { id: 't1', nombre: 'Visa', dia_cierre: 25, dia_vencimiento: 5, mes_impacto_offset: 1 }
 const cargo = (c: Partial<CargoCredito>): CargoCredito => ({
@@ -52,5 +59,16 @@ describe('armarResumenes', () => {
   })
   it('sin cargos no hay resumen', () => {
     expect(armarResumenes([visa], [], '2026-12-18')[0].proximo).toBeNull()
+  })
+  it('marca el resumen pagado y el pendiente pasa al siguiente', () => {
+    const cargos = [
+      cargo({ monto: 1000, fecha: '2026-12-10' }),
+      cargo({ monto: 50, fecha: '2026-12-28' }),
+    ]
+    const pagados = new Set([claveResumen(visa.id, '2027-01-01')])
+    const [r] = armarResumenes([visa], cargos, '2026-12-18', pagados)
+    expect(r.proximo?.pagado).toBe(true)
+    expect(r.siguiente?.pagado).toBe(false)
+    expect(resumenPendiente(r)?.periodoPago).toBe('2027-02-01')
   })
 })

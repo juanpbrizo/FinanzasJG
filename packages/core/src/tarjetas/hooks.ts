@@ -222,20 +222,43 @@ export function useRecalcularCuotasPendientes() {
  * los consumos que se pagan el mes que viene. La clave arranca con 'fondos'
  * para refrescarse al cargar gastos, compras o suscripciones.
  */
-export function useResumenesAPagar() {
+export function useResumenesAPagar({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled,
     queryKey: ['fondos', 'resumenes_a_pagar'],
     queryFn: async () => {
-      const [tarjetas, cargos] = await Promise.all([
+      const desde = desplazarPeriodo(periodoActual(), -1)
+      const [tarjetas, cargos, pagados] = await Promise.all([
         api.obtenerTarjetas(),
-        api.obtenerCargosCredito(desplazarPeriodo(periodoActual(), -1)),
+        api.obtenerCargosCredito(desde),
+        api.obtenerResumenesPagados(desde),
       ])
       return armarResumenes(
         tarjetas.filter((t) => t.activa),
         cargos,
         hoyLocal(),
+        pagados,
       )
     },
     staleTime: 1000 * 60 * 5,
+  })
+}
+
+/** F4: marca o desmarca como pagado el resumen de una tarjeta en un mes. */
+export function useMarcarResumenPagado() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      tarjetaId,
+      periodoPago,
+      pagado,
+    }: {
+      tarjetaId: string
+      periodoPago: string
+      pagado: boolean
+    }) => api.marcarResumenPagado(tarjetaId, periodoPago, pagado),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['fondos', 'resumenes_a_pagar'] })
+    },
   })
 }
