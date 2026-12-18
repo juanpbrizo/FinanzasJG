@@ -8,6 +8,13 @@ export interface DatosGasto {
   monto: number | string
   fecha_transaccion: FechaISO
   medio_pago?: MedioPago | ''
+  /** Tarjeta de un gasto en un pago con credito (F4). Se ignora con otros medios. */
+  tarjeta_id?: string | null
+}
+
+/** La tarjeta solo se guarda en gastos con credito (lo exige la base). */
+function tarjetaDelGasto(payload: DatosGasto): string | null {
+  return payload.medio_pago === 'credito' ? payload.tarjeta_id || null : null
 }
 
 /** Valida el formulario y devuelve el monto como numero; lanza un Error si falta algo. */
@@ -65,6 +72,7 @@ export async function obtenerFondosMensuales(periodoId: string) {
           monto,
           fecha_transaccion,
           medio_pago,
+          tarjeta_id,
           compra_cuota_id,
           numero_cuota,
           total_cuotas
@@ -180,6 +188,7 @@ export async function crearGasto(payload: DatosGasto) {
         monto,
         fecha_transaccion: payload.fecha_transaccion,
         medio_pago: payload.medio_pago || 'efectivo',
+        tarjeta_id: tarjetaDelGasto(payload),
       },
     ])
     .select()
@@ -208,6 +217,7 @@ export async function actualizarGasto(movimientoId: string, payload: DatosGasto)
       monto,
       fecha_transaccion: payload.fecha_transaccion,
       medio_pago: payload.medio_pago || 'efectivo',
+      tarjeta_id: tarjetaDelGasto(payload),
     })
     .eq('id', movimientoId)
     .select()

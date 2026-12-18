@@ -1,5 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from './api'
+import { desplazarPeriodo, hoyLocal, periodoActual } from '../formatters'
+import { armarResumenes } from './resumenMes'
 
 /**
  * Hooks customizados para tarjetas y compras en cuotas.
@@ -212,5 +214,28 @@ export function useRecalcularCuotasPendientes() {
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
     },
+  })
+}
+
+/**
+ * F4: proximo resumen a pagar de cada tarjeta. Empieza un mes atras para tomar
+ * los consumos que se pagan el mes que viene. La clave arranca con 'fondos'
+ * para refrescarse al cargar gastos, compras o suscripciones.
+ */
+export function useResumenesAPagar() {
+  return useQuery({
+    queryKey: ['fondos', 'resumenes_a_pagar'],
+    queryFn: async () => {
+      const [tarjetas, cargos] = await Promise.all([
+        api.obtenerTarjetas(),
+        api.obtenerCargosCredito(desplazarPeriodo(periodoActual(), -1)),
+      ])
+      return armarResumenes(
+        tarjetas.filter((t) => t.activa),
+        cargos,
+        hoyLocal(),
+      )
+    },
+    staleTime: 1000 * 60 * 5,
   })
 }

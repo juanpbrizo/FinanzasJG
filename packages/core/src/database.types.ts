@@ -315,6 +315,7 @@ export type Database = {
           numero_cuota: number | null
           periodo_suscripcion: string | null
           suscripcion_id: string | null
+          tarjeta_id: string | null
           total_cuotas: number | null
           usuario_id: string
         }
@@ -333,6 +334,7 @@ export type Database = {
           numero_cuota?: number | null
           periodo_suscripcion?: string | null
           suscripcion_id?: string | null
+          tarjeta_id?: string | null
           total_cuotas?: number | null
           usuario_id?: string
         }
@@ -350,6 +352,7 @@ export type Database = {
           numero_cuota?: number | null
           periodo_suscripcion?: string | null
           suscripcion_id?: string | null
+          tarjeta_id?: string | null
           total_cuotas?: number | null
           usuario_id?: string
         }
@@ -388,6 +391,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'suscripciones'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'movimientos_tarjeta_id_fkey'
+            columns: ['tarjeta_id']
+            isOneToOne: false
+            referencedRelation: 'tarjetas_credito'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'movimientos_tarjeta_id_fkey'
+            columns: ['tarjeta_id']
+            isOneToOne: false
+            referencedRelation: 'v_resumen_tarjetas'
+            referencedColumns: ['tarjeta_id']
           },
         ]
       }

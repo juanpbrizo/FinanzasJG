@@ -427,6 +427,7 @@ export default function MesPage() {
                     fondo_id: editingGasto.fondo_id,
                     categoria_mensual_id: editingGasto.categoria_mensual_id,
                     medio_pago: editingGasto.medio_pago,
+                    tarjeta_id: editingGasto.tarjeta_id,
                   }
                 : null
             }

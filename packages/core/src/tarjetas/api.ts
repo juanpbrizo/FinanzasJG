@@ -1,5 +1,6 @@
 import { getSupabase } from '../supabase'
 import type { CambiosFila, FechaISO, Periodo } from '../tipos'
+import type { CargoCredito } from './resumenMes'
 
 /** Datos del formulario de tarjeta (los numeros pueden venir como texto). */
 export interface DatosTarjeta {
@@ -336,4 +337,42 @@ export async function obtenerResumenTarjetas(): Promise<Record<string, ResumenTa
     }
     return acc
   }, {})
+}
+
+/**
+ * F4: cargos con credito desde `desdePeriodo` (cuotas, suscripciones y gastos en
+ * un pago con tarjeta), con la tarjeta ya resuelta. Los gastos con credito sin
+ * tarjeta elegida quedan afuera: no se sabe en que resumen caen.
+ */
+export async function obtenerCargosCredito(desdePeriodo: Periodo): Promise<CargoCredito[]> {
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('movimientos')
+    .select(
+      `id, descripcion, monto, fecha_transaccion, tarjeta_id, compra_cuota_id, suscripcion_id,
+      numero_cuota, total_cuotas,
+      compras_cuotas(tarjeta_id),
+      suscripciones(tarjeta_id),
+      categorias_mensuales!inner(fondos_mensuales!inner(periodos_mes!inner(periodo)))`,
+    )
+    .eq('medio_pago', 'credito')
+    .gte('categorias_mensuales.fondos_mensuales.periodos_mes.periodo', desdePeriodo)
+
+  if (error) throw error
+  const cargos: CargoCredito[] = []
+  for (const m of data ?? []) {
+    const tarjetaId = m.compras_cuotas?.tarjeta_id ?? m.suscripciones?.tarjeta_id ?? m.tarjeta_id
+    if (!tarjetaId) continue
+    cargos.push({
+      id: m.id,
+      tarjetaId,
+      descripcion: m.descripcion,
+      monto: Number(m.monto),
+      fecha: m.fecha_transaccion,
+      periodo: m.categorias_mensuales.fondos_mensuales.periodos_mes.periodo,
+      tipo: m.compra_cuota_id ? 'cuota' : m.suscripcion_id ? 'suscripcion' : 'consumo',
+      cuota: m.numero_cuota ? `${m.numero_cuota}/${m.total_cuotas}` : null,
+    })
+  }
+  return cargos
 }

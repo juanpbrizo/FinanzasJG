@@ -1,7 +1,11 @@
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
-import { formatCurrency } from '@finanzasjg/core/formatters'
-import { useResumenTarjetas, useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
+import { formatCurrency, formatDate } from '@finanzasjg/core/formatters'
+import {
+  useResumenesAPagar,
+  useResumenTarjetas,
+  useTarjetas,
+} from '@finanzasjg/core/tarjetas/hooks'
 import { BarraConsumo, Boton, Cargando, Pantalla, Tarjeta, Texto } from '../../componentes/ui'
 import { useColores } from '../../lib/tema'
 
@@ -9,6 +13,7 @@ export default function PantallaTarjetas() {
   const c = useColores()
   const { data: tarjetas, isLoading, error, refetch, isRefetching } = useTarjetas()
   const { data: resumen } = useResumenTarjetas()
+  const { data: aPagar } = useResumenesAPagar()
 
   return (
     <Pantalla>
@@ -73,6 +78,15 @@ export default function PantallaTarjetas() {
                       Disponible {formatCurrency(r?.disponible ?? limite)}
                     </Texto>
                   </View>
+                  {(() => {
+                    const proximo = aPagar?.find((x) => x.tarjeta.id === t.id)?.proximo
+                    return proximo ? (
+                      <Texto variante="chico">
+                        A pagar el {formatDate(proximo.vencimiento)}:{' '}
+                        {formatCurrency(proximo.total)}
+                      </Texto>
+                    ) : null
+                  })()}
                   <Texto variante="chico" tenue>
                     Cierra el {t.dia_cierre} · vence el {t.dia_vencimiento}
                     {t.activa ? '' : ' · inactiva'}
