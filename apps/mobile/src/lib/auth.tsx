@@ -13,8 +13,13 @@ interface EstadoAuth {
 const AuthContext = createContext<EstadoAuth | null>(null)
 
 function mensajeError(error: { code?: string; status?: number; message?: string }) {
-  if (error.code === 'invalid_credentials' || error.status === 400) {
-    return 'Email o contraseña incorrectos.'
+  if (error.code === 'invalid_credentials') return 'Email o contraseña incorrectos.'
+  if (error.code === 'email_not_confirmed') return 'El email todavía no está confirmado en Supabase.'
+  if (error.message?.includes('Invalid API key') || error.status === 401) {
+    return 'La clave de Supabase de la app no es válida: revisá EXPO_PUBLIC_SUPABASE_ANON_KEY.'
+  }
+  if (error.message?.toLowerCase().includes('network') || error.status === 0) {
+    return 'No hay conexión con Supabase: revisá internet y EXPO_PUBLIC_SUPABASE_URL.'
   }
   return error.message || 'No se pudo iniciar sesión.'
 }
