@@ -2,6 +2,7 @@ import { hoyLocal } from '@finanzasjg/core/formatters'
 import { useState, useMemo } from 'react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
+import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
 import { guardarUltimoGasto } from '../../../lib/preferencias'
 
 /**
@@ -26,7 +27,10 @@ export default function CreateGastoModal({
     fondo_id: initialData?.fondo_id ?? defaults?.fondo_id ?? '',
     categoria_mensual_id: initialData?.categoria_mensual_id ?? defaults?.categoria_mensual_id ?? '',
     medio_pago: initialData?.medio_pago ?? defaults?.medio_pago ?? 'efectivo',
+    tarjeta_id: initialData?.tarjeta_id ?? '',
   })
+  const { data: tarjetas } = useTarjetas()
+  const tarjetasActivas = (tarjetas ?? []).filter((t) => t.activa)
 
   // Categorías filtradas según fondo seleccionado
   const categoriasFiltradas = useMemo(() => {
@@ -59,6 +63,7 @@ export default function CreateGastoModal({
       fecha_transaccion: formData.fecha_transaccion,
       categoria_mensual_id: formData.categoria_mensual_id,
       medio_pago: formData.medio_pago,
+      tarjeta_id: formData.medio_pago === 'credito' ? formData.tarjeta_id || null : null,
     })
     // Si el guardado falla se conservan los datos para reintentar.
     if (guardado === false || esEdicion) return
@@ -186,22 +191,43 @@ export default function CreateGastoModal({
               <option value="efectivo">Efectivo</option>
               <option value="debito">Débito</option>
               <option value="transferencia">Transferencia</option>
+              <option value="credito">Crédito en un pago</option>
             </select>
+            <p className="mt-1 text-xs text-slate-500">
+              Para compras en cuotas usá Tarjetas › Nueva compra en cuotas.
+            </p>
           </div>
 
+          {formData.medio_pago === 'credito' && (
+            <div>
+              <label
+                htmlFor="gasto-tarjeta"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                Tarjeta
+              </label>
+              <select
+                id="gasto-tarjeta"
+                name="tarjeta_id"
+                className="block w-full rounded-md border-0 px-3 py-3 text-base text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-slate-900"
+                value={formData.tarjeta_id}
+                onChange={handleChange}
+              >
+                <option value="">Sin elegir (no suma al resumen)</option>
+                {tarjetasActivas.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="flex gap-3 justify-end pt-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={onClose}
-              disabled={isLoading}
-            >
+            <Button type="button" variant="secondary" onClick={onClose} disabled={isLoading}>
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              disabled={isLoading}
-            >
+            <Button type="submit" disabled={isLoading}>
               {isLoading ? 'Guardando...' : 'Guardar'}
             </Button>
           </div>

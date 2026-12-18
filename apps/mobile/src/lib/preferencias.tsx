@@ -4,12 +4,18 @@ import { useCallback, useEffect, useState } from 'react'
 export interface Preferencias {
   /** N1: notificar cuando un fondo llega al 80 % o se pasa. */
   avisosPresupuesto: boolean
+  /** N1 + F4: avisar dos dias antes del vencimiento de cada tarjeta. */
+  avisosVencimientos: boolean
   /** N2: pedir huella / Face ID al abrir la app. */
   bloqueo: boolean
 }
 
 const CLAVE = 'finanzasjg:preferencias'
-const POR_DEFECTO: Preferencias = { avisosPresupuesto: true, bloqueo: false }
+const POR_DEFECTO: Preferencias = {
+  avisosPresupuesto: true,
+  avisosVencimientos: true,
+  bloqueo: false,
+}
 
 export async function leerPreferencias(): Promise<Preferencias> {
   try {

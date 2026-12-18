@@ -3,13 +3,7 @@ import { formatCurrency, formatDate } from '@finanzasjg/core/formatters'
 import Button from '../../../components/ui/Button'
 import { useConfirm } from '../../../components/ui/confirmContext'
 
-export default function IngresosDelMesPanel({
-  ingresos,
-  isLoading,
-  onEdit,
-  onDelete,
-  isDisabled,
-}) {
+export default function IngresosDelMesPanel({ ingresos, isLoading, onEdit, onDelete, isDisabled }) {
   const confirm = useConfirm()
   if (isLoading) {
     return (

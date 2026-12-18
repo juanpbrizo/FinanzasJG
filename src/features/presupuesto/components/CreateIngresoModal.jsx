@@ -16,7 +16,7 @@ export default function CreateIngresoModal({
       monto: '',
       es_fijo: false,
       fecha: hoyLocal(),
-    }
+    },
   )
 
   const [error, setError] = useState(null)

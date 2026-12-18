@@ -5,7 +5,10 @@ import { Tabs } from 'expo-router/js-tabs'
 import * as QuickActions from 'expo-quick-actions'
 import { useQuickActionRouting } from 'expo-quick-actions/router'
 import { useEffect } from 'react'
+import { useResumenesAPagar } from '@finanzasjg/core/tarjetas/hooks'
 import { Cargando } from '../../componentes/ui'
+import { programarAvisosVencimiento } from '../../lib/avisos'
+import { avisosDeVencimiento } from '../../lib/vencimientos'
 import { useAuth } from '../../lib/auth'
 import { useColores } from '../../lib/tema'
 
@@ -35,10 +38,20 @@ function useAccesoRapido() {
   }, [])
 }
 
+/** N1 + F4: mantiene programados los avisos de vencimiento de tarjetas. */
+function useAvisosVencimiento(activo: boolean) {
+  const { data } = useResumenesAPagar({ enabled: activo })
+  useEffect(() => {
+    if (!data) return
+    programarAvisosVencimiento(avisosDeVencimiento(data, new Date())).catch(() => undefined)
+  }, [data])
+}
+
 export default function LayoutPestanas() {
   const { session, cargando } = useAuth()
   const c = useColores()
   useAccesoRapido()
+  useAvisosVencimiento(Boolean(session))
 
   if (cargando) return <Cargando />
   if (!session) return <Redirect href="/login" />

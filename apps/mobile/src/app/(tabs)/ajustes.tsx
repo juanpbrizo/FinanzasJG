@@ -1,5 +1,6 @@
 import Constants from 'expo-constants'
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Switch, View } from 'react-native'
 import { router } from 'expo-router'
 import { autenticar, bloqueoDisponible } from '../../componentes/Bloqueo'
@@ -38,6 +39,7 @@ export default function PantallaAjustes() {
   const c = useColores()
   const { session, salir } = useAuth()
   const { preferencias, cambiar } = usePreferencias()
+  const queryClient = useQueryClient()
   const { pendientes } = usePendientes()
   const [aviso, setAviso] = useState<string | null>(null)
 
@@ -48,6 +50,17 @@ export default function PantallaAjustes() {
       return
     }
     await cambiar('avisosPresupuesto', valor)
+  }
+
+  const cambiarVencimientos = async (valor: boolean) => {
+    setAviso(null)
+    if (valor && !(await pedirPermisoAvisos())) {
+      setAviso('Activá las notificaciones de FinanzasJG en los ajustes del teléfono.')
+      return
+    }
+    await cambiar('avisosVencimientos', valor)
+    // Se reprograman con la preferencia nueva.
+    queryClient.invalidateQueries({ queryKey: ['fondos', 'resumenes_a_pagar'] })
   }
 
   const cambiarBloqueo = async (valor: boolean) => {
@@ -82,6 +95,13 @@ export default function PantallaAjustes() {
               detalle="Te avisa cuando un fondo llega al 80 % o te pasás."
               valor={preferencias.avisosPresupuesto}
               onCambio={cambiarAvisos}
+            />
+            <View style={{ height: 1, backgroundColor: c.borde }} />
+            <Opcion
+              titulo="Avisos de vencimiento de tarjetas"
+              detalle="Dos días antes de que venza un resumen sin pagar."
+              valor={preferencias.avisosVencimientos}
+              onCambio={cambiarVencimientos}
             />
             <View style={{ height: 1, backgroundColor: c.borde }} />
             <Opcion

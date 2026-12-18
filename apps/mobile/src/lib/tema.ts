@@ -16,6 +16,8 @@ const claro = {
   avisoTexto: '#78350f',
   errorFondo: '#fef2f2',
   errorTexto: '#991b1b',
+  okFondo: '#ecfdf5',
+  okTexto: '#065f46',
 }
 
 export type Colores = typeof claro
@@ -36,6 +38,8 @@ const oscuro: Colores = {
   avisoTexto: '#fcd34d',
   errorFondo: '#450a0a',
   errorTexto: '#fca5a5',
+  okFondo: '#022c22',
+  okTexto: '#6ee7b7',
 }
 
 /** Colores segun el modo claro/oscuro del telefono. */

@@ -15,6 +15,7 @@ import {
   usePeriodo,
   useResumenPeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
+import { AnalisisMes } from '../../componentes/AnalisisMes'
 import { CierreMes } from '../../componentes/CierreMes'
 import { IngresosDelMes } from '../../componentes/IngresosDelMes'
 import { Pendientes } from '../../componentes/Pendientes'
@@ -123,6 +124,8 @@ export default function PantallaMes() {
               ))}
             </View>
           )}
+
+          <AnalisisMes periodo={periodo} fondos={fondos} />
 
           {cargandoFondos ? (
             <Cargando />

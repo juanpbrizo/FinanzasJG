@@ -52,9 +52,7 @@ export default function DineroSinAsignarWidget({
       <div className={`rounded-lg border-2 ${borderColor} ${bgColor} p-6 shadow-sm`}>
         <div className="flex items-center justify-between">
           <div>
-            <p className={`text-sm font-medium ${textColor} opacity-75`}>
-              Dinero Sin Asignar
-            </p>
+            <p className={`text-sm font-medium ${textColor} opacity-75`}>Dinero Sin Asignar</p>
             <p className={`text-3xl font-bold ${textColor} mt-2`}>
               $
               {Math.abs(dineroSinAsignar).toLocaleString('es-AR', {
@@ -64,9 +62,7 @@ export default function DineroSinAsignarWidget({
             </p>
             {dineroSinAsignar !== 0 && (
               <p className={`text-xs mt-1 ${textColor} opacity-60`}>
-                {dineroSinAsignar > 0
-                  ? 'Disponible para distribuir'
-                  : 'Presupuesto excedido'}
+                {dineroSinAsignar > 0 ? 'Disponible para distribuir' : 'Presupuesto excedido'}
               </p>
             )}
           </div>
@@ -78,16 +74,12 @@ export default function DineroSinAsignarWidget({
         {/* Acciones de reasignacion: siempre visibles mientras el periodo este abierto */}
         {!isLocked && (
           <Button onClick={handleAutoAsignar} variant="outline" className="mt-4 w-full text-sm">
-            {dineroSinAsignar > 0
-              ? 'Auto-asignar a Ahorro/Inversión'
-              : 'Transferir entre Fondos'}
+            {dineroSinAsignar > 0 ? 'Auto-asignar a Ahorro/Inversión' : 'Transferir entre Fondos'}
           </Button>
         )}
 
         {isLocked && (
-          <p className="text-xs text-gray-500 mt-4 italic">
-            Período cerrado — solo lectura
-          </p>
+          <p className="text-xs text-gray-500 mt-4 italic">Período cerrado — solo lectura</p>
         )}
       </div>
 

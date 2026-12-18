@@ -1,5 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from './api'
+import { desplazarPeriodo, hoyLocal, periodoActual } from '../formatters'
+import { armarResumenes } from './resumenMes'
 
 /**
  * Hooks customizados para tarjetas y compras en cuotas.
@@ -211,6 +213,52 @@ export function useRecalcularCuotasPendientes() {
       queryClient.invalidateQueries({ queryKey: ['estado_compras'] })
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
+    },
+  })
+}
+
+/**
+ * F4: proximo resumen a pagar de cada tarjeta. Empieza un mes atras para tomar
+ * los consumos que se pagan el mes que viene. La clave arranca con 'fondos'
+ * para refrescarse al cargar gastos, compras o suscripciones.
+ */
+export function useResumenesAPagar({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    enabled,
+    queryKey: ['fondos', 'resumenes_a_pagar'],
+    queryFn: async () => {
+      const desde = desplazarPeriodo(periodoActual(), -1)
+      const [tarjetas, cargos, pagados] = await Promise.all([
+        api.obtenerTarjetas(),
+        api.obtenerCargosCredito(desde),
+        api.obtenerResumenesPagados(desde),
+      ])
+      return armarResumenes(
+        tarjetas.filter((t) => t.activa),
+        cargos,
+        hoyLocal(),
+        pagados,
+      )
+    },
+    staleTime: 1000 * 60 * 5,
+  })
+}
+
+/** F4: marca o desmarca como pagado el resumen de una tarjeta en un mes. */
+export function useMarcarResumenPagado() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      tarjetaId,
+      periodoPago,
+      pagado,
+    }: {
+      tarjetaId: string
+      periodoPago: string
+      pagado: boolean
+    }) => api.marcarResumenPagado(tarjetaId, periodoPago, pagado),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['fondos', 'resumenes_a_pagar'] })
     },
   })
 }

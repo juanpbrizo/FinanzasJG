@@ -31,9 +31,7 @@ export default function HistorialTransferenciasDrawer({ isOpen, onClose, periodo
           {isLoading ? (
             <p className="text-center text-gray-500">Cargando...</p>
           ) : !transferencias || transferencias.length === 0 ? (
-            <p className="text-center text-gray-400 text-sm">
-              Sin transferencias registradas
-            </p>
+            <p className="text-center text-gray-400 text-sm">Sin transferencias registradas</p>
           ) : (
             <div className="space-y-4">
               {transferencias.map((t) => (

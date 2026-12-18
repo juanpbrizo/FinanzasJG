@@ -3,9 +3,11 @@ import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import {
   useEstadoComprasCuotas,
+  useResumenesAPagar,
   useResumenTarjetas,
   useTarjetas,
 } from '@finanzasjg/core/tarjetas/hooks'
+import { ResumenAPagar } from '../../componentes/ResumenAPagar'
 import { BarraConsumo, Boton, Cargando, Tarjeta, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { useColores } from '../../lib/tema'
@@ -18,6 +20,8 @@ export default function PantallaTarjeta() {
   const { data: tarjetas, isLoading } = useTarjetas()
   const { data: resumen } = useResumenTarjetas()
   const { data: compras, isLoading: cargandoCompras } = useEstadoComprasCuotas(id)
+  const { data: resumenes } = useResumenesAPagar()
+  const aPagar = resumenes?.find((r) => r.tarjeta.id === id)
 
   if (!session) return <Redirect href="/login" />
   if (isLoading) return <Cargando />
@@ -81,6 +85,9 @@ export default function PantallaTarjeta() {
           {tarjeta.dia_vencimiento}
         </Texto>
       </Tarjeta>
+
+      {aPagar?.proximo && <ResumenAPagar resumen={aPagar.proximo} titulo="Próximo resumen" />}
+      {aPagar?.siguiente && <ResumenAPagar resumen={aPagar.siguiente} titulo="Siguiente" />}
 
       <Boton
         titulo="Nueva compra en cuotas"

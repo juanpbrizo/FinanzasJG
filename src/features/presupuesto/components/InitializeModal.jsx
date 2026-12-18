@@ -12,17 +12,10 @@ export default function InitializeModal({ isOpen, onClose, onConfirm, isLoading 
           Se clonarán los fondos, categorías e ingresos fijos de tu plantilla. ¿Deseas continuar?
         </p>
         <div className="mt-6 flex gap-3 justify-end">
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            disabled={isLoading}
-          >
+          <Button variant="secondary" onClick={onClose} disabled={isLoading}>
             Cancelar
           </Button>
-          <Button
-            onClick={onConfirm}
-            disabled={isLoading}
-          >
+          <Button onClick={onConfirm} disabled={isLoading}>
             {isLoading ? 'Inicializando...' : 'Confirmar'}
           </Button>
         </div>

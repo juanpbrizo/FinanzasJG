@@ -315,6 +315,7 @@ export type Database = {
           numero_cuota: number | null
           periodo_suscripcion: string | null
           suscripcion_id: string | null
+          tarjeta_id: string | null
           total_cuotas: number | null
           usuario_id: string
         }
@@ -333,6 +334,7 @@ export type Database = {
           numero_cuota?: number | null
           periodo_suscripcion?: string | null
           suscripcion_id?: string | null
+          tarjeta_id?: string | null
           total_cuotas?: number | null
           usuario_id?: string
         }
@@ -350,6 +352,7 @@ export type Database = {
           numero_cuota?: number | null
           periodo_suscripcion?: string | null
           suscripcion_id?: string | null
+          tarjeta_id?: string | null
           total_cuotas?: number | null
           usuario_id?: string
         }
@@ -389,6 +392,20 @@ export type Database = {
             referencedRelation: 'suscripciones'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'movimientos_tarjeta_id_fkey'
+            columns: ['tarjeta_id']
+            isOneToOne: false
+            referencedRelation: 'tarjetas_credito'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'movimientos_tarjeta_id_fkey'
+            columns: ['tarjeta_id']
+            isOneToOne: false
+            referencedRelation: 'v_resumen_tarjetas'
+            referencedColumns: ['tarjeta_id']
+          },
         ]
       }
       periodos_mes: {
@@ -421,6 +438,46 @@ export type Database = {
           usuario_id?: string
         }
         Relationships: []
+      }
+      resumenes_pagados: {
+        Row: {
+          id: string
+          pagado_en: string
+          periodo_pago: string
+          tarjeta_id: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          pagado_en?: string
+          periodo_pago: string
+          tarjeta_id: string
+          usuario_id?: string
+        }
+        Update: {
+          id?: string
+          pagado_en?: string
+          periodo_pago?: string
+          tarjeta_id?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'resumenes_pagados_tarjeta_id_fkey'
+            columns: ['tarjeta_id']
+            isOneToOne: false
+            referencedRelation: 'tarjetas_credito'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'resumenes_pagados_tarjeta_id_fkey'
+            columns: ['tarjeta_id']
+            isOneToOne: false
+            referencedRelation: 'v_resumen_tarjetas'
+            referencedColumns: ['tarjeta_id']
+          },
+        ]
       }
       suscripciones: {
         Row: {

@@ -10,6 +10,7 @@ import {
   useFondosMensuales,
   usePeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
+import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
 import type { MedioPago } from '@finanzasjg/core/tipos'
 import { resolverUltimoGasto, type UltimoGasto } from '@finanzasjg/core/ultimoGasto'
 import { Chips } from '../componentes/Chips'
@@ -27,6 +28,7 @@ import { guardarUltimoGasto, leerUltimoGasto } from '../lib/ultimoGasto'
 type Fondos = NonNullable<ReturnType<typeof useFondosMensuales>['data']>
 
 interface Inicial {
+  tarjetaId: string
   fondoId: string
   categoriaId: string
   medioPago: MedioPago
@@ -94,6 +96,7 @@ export default function PantallaGasto() {
       monto: montoParaEditar(original.mov.monto),
       descripcion: original.mov.descripcion,
       fecha: original.mov.fecha_transaccion,
+      tarjetaId: original.mov.tarjeta_id ?? '',
     }
   } else {
     // Gasto nuevo: arranca con el fondo, la categoria y el medio de pago de la ultima vez.
@@ -105,6 +108,7 @@ export default function PantallaGasto() {
       monto: '',
       descripcion: '',
       fecha: hoyLocal(),
+      tarjetaId: '',
     }
   }
 
@@ -151,6 +155,8 @@ function FormularioGasto({
   const [monto, setMonto] = useState(inicial.monto)
   const [descripcion, setDescripcion] = useState(inicial.descripcion)
   const [fecha, setFecha] = useState(inicial.fecha)
+  const [tarjetaId, setTarjetaId] = useState(inicial.tarjetaId)
+  const { data: tarjetas } = useTarjetas()
   const [error, setError] = useState<string | null>(null)
 
   const fondo = fondos.find((f) => f.id === fondoId)
@@ -177,6 +183,7 @@ function FormularioGasto({
       monto: leerMonto(monto),
       fecha_transaccion: fecha,
       medio_pago: medioPago,
+      tarjeta_id: medioPago === 'credito' ? tarjetaId || null : null,
     }
     try {
       // Se valida antes para no guardar sin conexion un gasto que despues se rechace.
@@ -283,6 +290,18 @@ function FormularioGasto({
           onCambio={(v) => !soloLectura && setMedioPago(v as MedioPago)}
         />
       </Campo>
+      {medioPago === 'credito' && !esCuota && (
+        <Campo etiqueta="Tarjeta (para el resumen)">
+          <Chips
+            etiquetaAccesible="Tarjeta"
+            opciones={(tarjetas ?? [])
+              .filter((t) => t.activa)
+              .map((t) => ({ valor: t.id, etiqueta: t.nombre }))}
+            valor={tarjetaId}
+            onCambio={(v) => !soloLectura && setTarjetaId(v === tarjetaId ? '' : v)}
+          />
+        </Campo>
+      )}
       <CampoTexto
         etiqueta="Fecha (AAAA-MM-DD)"
         value={fecha}

@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react"
-import { Plus } from "lucide-react"
-import Spinner from "../../components/ui/Spinner"
-import ProyeccionCuotasTabla from "./components/ProyeccionCuotasTabla"
-import CuotaEditModal from "./components/CuotaEditModal"
-import CreateCompraTarjetaModal from "./components/CreateCompraTarjetaModal"
-import { construirProyeccionCuotas } from "@finanzasjg/core/tarjetas/proyeccion"
+import { useMemo, useState } from 'react'
+import { Plus } from 'lucide-react'
+import Spinner from '../../components/ui/Spinner'
+import ProyeccionCuotasTabla from './components/ProyeccionCuotasTabla'
+import CuotaEditModal from './components/CuotaEditModal'
+import ResumenesAPagar from './components/ResumenesAPagar'
+import CreateCompraTarjetaModal from './components/CreateCompraTarjetaModal'
+import { construirProyeccionCuotas } from '@finanzasjg/core/tarjetas/proyeccion'
 import {
   useTarjetas,
   useComprasCuotas,
@@ -12,8 +13,8 @@ import {
   useMovimientosDeCompras,
   useActualizarCuotaIndividual,
   useRecalcularCuotasPendientes,
-} from "@finanzasjg/core/tarjetas/hooks"
-import { useFondosPlantilla } from "@finanzasjg/core/presupuesto/hooks"
+} from '@finanzasjg/core/tarjetas/hooks'
+import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
 
 export default function TarjetasPage() {
   const [showCompraCuotasModal, setShowCompraCuotasModal] = useState(false)
@@ -61,6 +62,8 @@ export default function TarjetasPage() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
+      <ResumenesAPagar />
+
       <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -102,7 +105,7 @@ export default function TarjetasPage() {
       )}
 
       <CuotaEditModal
-        key={cuotaSeleccionada?.id ?? "sin-cuota"}
+        key={cuotaSeleccionada?.id ?? 'sin-cuota'}
         isOpen={showCuotaModal}
         onClose={() => {
           setShowCuotaModal(false)
@@ -117,4 +120,3 @@ export default function TarjetasPage() {
     </div>
   )
 }
-
