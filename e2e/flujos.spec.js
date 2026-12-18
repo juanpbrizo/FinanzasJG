@@ -96,6 +96,23 @@ test('conciliar una cuenta con el saldo real', async ({ page }) => {
   })
 })
 
+test('ponerle una meta a un fondo de ahorro', async ({ page }) => {
+  await page.goto(`#/analytics/${PERIODO}`)
+  await page.getByRole('button', { name: 'Ponerle meta' }).click()
+  await page.getByLabel('Objetivo').fill('500000')
+  await page.getByLabel('Para cuándo (opcional)').fill('2027-12')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+
+  await expect(page.getByRole('dialog')).toBeHidden()
+  const [cambio] = escrituras('/rest/v1/fondos_plantilla')
+  expect(cambio.metodo).toBe('PATCH')
+  expect(cambio.cuerpo).toMatchObject({
+    meta_monto: 500000,
+    meta_fecha: '2027-12-01',
+    meta_inicial: 0,
+  })
+})
+
 test('el botón + recuerda el último fondo y categoría', async ({ page }) => {
   await page.goto(`#/mes/${PERIODO}`)
   await page.getByRole('button', { name: 'Cargar gasto' }).click()

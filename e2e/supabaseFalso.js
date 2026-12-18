@@ -77,6 +77,19 @@ function datosIniciales() {
         es_fijo: true,
       },
     ],
+    metas: [
+      {
+        plantilla_id: 'fp-ahorro',
+        nombre: 'Ahorro',
+        tipo: 'ahorro',
+        monto_sugerido: 20000,
+        meta_monto: null,
+        meta_fecha: null,
+        meta_inicial: 0,
+        acumulado: 60000,
+        meses: 3,
+      },
+    ],
     cuentas: [
       {
         cuenta_id: 'cta-banco',
@@ -192,6 +205,7 @@ export async function instalarSupabaseFalso(context) {
     else if (ruta === '/rest/v1/tarjetas_credito') cuerpo = datos.tarjetas
     else if (ruta === '/rest/v1/cotizaciones_usuario') cuerpo = datos.cotizaciones
     else if (ruta === '/rest/v1/v_saldos_cuentas') cuerpo = datos.cuentas
+    else if (ruta === '/rest/v1/v_metas_ahorro') cuerpo = datos.metas
     else if (ruta === '/rest/v1/movimientos_cuenta' && metodo === 'POST') {
       cuerpo = null
       estado = 201

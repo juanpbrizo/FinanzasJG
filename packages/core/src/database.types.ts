@@ -80,6 +80,13 @@ export type Database = {
             referencedRelation: 'fondos_plantilla'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'categorias_plantilla_fondo_plantilla_id_fkey'
+            columns: ['fondo_plantilla_id']
+            isOneToOne: false
+            referencedRelation: 'v_metas_ahorro'
+            referencedColumns: ['plantilla_id']
+          },
         ]
       }
       compras_cuotas: {
@@ -270,6 +277,13 @@ export type Database = {
             referencedRelation: 'fondos_plantilla'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'fondos_mensuales_plantilla_id_fkey'
+            columns: ['plantilla_id']
+            isOneToOne: false
+            referencedRelation: 'v_metas_ahorro'
+            referencedColumns: ['plantilla_id']
+          },
         ]
       }
       fondos_plantilla: {
@@ -277,6 +291,9 @@ export type Database = {
           activo: boolean
           created_at: string
           id: string
+          meta_fecha: string | null
+          meta_inicial: number
+          meta_monto: number | null
           monto_sugerido: number
           nombre: string
           prioridad: number
@@ -288,6 +305,9 @@ export type Database = {
           activo?: boolean
           created_at?: string
           id?: string
+          meta_fecha?: string | null
+          meta_inicial?: number
+          meta_monto?: number | null
           monto_sugerido?: number
           nombre: string
           prioridad?: number
@@ -298,6 +318,9 @@ export type Database = {
           activo?: boolean
           created_at?: string
           id?: string
+          meta_fecha?: string | null
+          meta_inicial?: number
+          meta_monto?: number | null
           monto_sugerido?: number
           nombre?: string
           prioridad?: number
@@ -917,6 +940,21 @@ export type Database = {
             referencedColumns: ['tarjeta_id']
           },
         ]
+      }
+      v_metas_ahorro: {
+        Row: {
+          acumulado: number | null
+          meses: number
+          meta_fecha: string | null
+          meta_inicial: number
+          meta_monto: number | null
+          monto_sugerido: number
+          nombre: string
+          plantilla_id: string
+          tipo: Database['public']['Enums']['tipo_fondo']
+        }
+        ComputedFields: never
+        Relationships: []
       }
       v_resumen_periodo: {
         Row: {
