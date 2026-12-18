@@ -188,6 +188,8 @@ export function useRecalcularCuotasPendientes() {
     mutationFn: ({ compraId, nuevoSaldo }) =>
       api.recalcularCuotasPendientes(compraId, nuevoSaldo),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['compras_cuotas'] })
+      queryClient.invalidateQueries({ queryKey: ['tarjetas_resumen'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_compra'] })
       queryClient.invalidateQueries({ queryKey: ['estado_compra'] })
       queryClient.invalidateQueries({ queryKey: ['estado_compras'] })
