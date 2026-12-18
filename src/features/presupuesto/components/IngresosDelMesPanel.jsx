@@ -1,6 +1,7 @@
 import { Trash2, Edit2 } from 'lucide-react'
 import { formatCurrency, formatDate } from '../../../lib/formatters'
 import Button from '../../../components/ui/Button'
+import { useConfirm } from '../../../components/ui/confirmContext'
 
 export default function IngresosDelMesPanel({
   ingresos,
@@ -9,6 +10,7 @@ export default function IngresosDelMesPanel({
   onDelete,
   isDisabled,
 }) {
+  const confirm = useConfirm()
   if (isLoading) {
     return (
       <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
@@ -67,14 +69,14 @@ export default function IngresosDelMesPanel({
                   <Edit2 className="w-4 h-4 text-slate-600" />
                 </button>
                 <button
-                  onClick={() => {
-                    if (
-                      confirm(
-                        `¿Estás seguro de que deseas eliminar el ingreso "${ingreso.descripcion}"?`
-                      )
-                    ) {
-                      onDelete(ingreso.id)
-                    }
+                  onClick={async () => {
+                    const ok = await confirm({
+                      titulo: 'Eliminar ingreso',
+                      mensaje: `¿Eliminar el ingreso "${ingreso.descripcion}"?`,
+                      textoConfirmar: 'Eliminar',
+                      peligro: true,
+                    })
+                    if (ok) onDelete(ingreso.id)
                   }}
                   disabled={isDisabled}
                   className="rounded p-1.5 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"

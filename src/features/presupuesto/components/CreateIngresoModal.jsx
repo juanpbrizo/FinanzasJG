@@ -1,3 +1,4 @@
+import { hoyLocal } from '../../../lib/formatters'
 import { useState } from 'react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
@@ -14,9 +15,11 @@ export default function CreateIngresoModal({
       descripcion: '',
       monto: '',
       es_fijo: false,
-      fecha: new Date().toISOString().split('T')[0],
+      fecha: hoyLocal(),
     }
   )
+
+  const [error, setError] = useState(null)
 
   if (!isOpen) return null
 
@@ -33,32 +36,34 @@ export default function CreateIngresoModal({
   const handleSubmit = async (e) => {
     e.preventDefault()
 
+    setError(null)
+
     // Validaciones
     if (!formData.descripcion?.trim()) {
-      alert('La descripción es requerida')
+      setError('La descripción es requerida')
       return
     }
     if (!formData.monto || parseFloat(formData.monto) <= 0) {
-      alert('El monto debe ser mayor a $0')
+      setError('El monto debe ser mayor a $0')
       return
     }
     if (!formData.fecha) {
-      alert('La fecha es requerida')
+      setError('La fecha es requerida')
       return
     }
 
-    await onSubmit({
+    const ok = await onSubmit({
       ...formData,
       monto: parseFloat(formData.monto),
     })
 
-    // Limpiar formulario después del envío exitoso
-    if (!isEditing) {
+    // Limpiar formulario solo si se guardó (onSubmit devuelve false si falló)
+    if (ok !== false && !isEditing) {
       setFormData({
         descripcion: '',
         monto: '',
         es_fijo: false,
-        fecha: new Date().toISOString().split('T')[0],
+        fecha: hoyLocal(),
       })
     }
   }
@@ -117,6 +122,8 @@ export default function CreateIngresoModal({
               Ingreso fijo (clonar en meses futuros)
             </label>
           </div>
+
+          {error && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
 
           <div className="flex gap-3 justify-end pt-2">
             <Button type="button" variant="secondary" onClick={onClose} disabled={isLoading}>

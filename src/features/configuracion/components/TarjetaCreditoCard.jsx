@@ -2,6 +2,7 @@ import { Edit2, Trash2 } from 'lucide-react'
 import { getCardStyle } from './cardStylesConfig'
 import { BrandLogo } from './CardBrands'
 import { BankLogo } from './BankLogos'
+import { useConfirm } from '../../../components/ui/confirmContext'
 
 /**
  * TarjetaCreditoCard: Simula el aspecto de una tarjeta de crédito real.
@@ -10,6 +11,7 @@ import { BankLogo } from './BankLogos'
  * Muestra: Límite total, monto consumido en cuotas, límite disponible, barra de progreso.
  */
 export default function TarjetaCreditoCard({ tarjeta, resumen, onEdit, onDelete, isLoading }) {
+  const confirm = useConfirm()
   const limite_total = resumen?.limite_total || tarjeta.limite_total || 0
   const comprometido = resumen?.comprometido || 0
   const disponible = resumen?.disponible ?? limite_total - comprometido
@@ -57,10 +59,14 @@ export default function TarjetaCreditoCard({ tarjeta, resumen, onEdit, onDelete,
               <Edit2 className="h-3.5 w-3.5" />
             </button>
             <button
-              onClick={() => {
-                if (confirm(`¿Eliminar la tarjeta ${tarjeta.nombre}?`)) {
-                  onDelete(tarjeta.id)
-                }
+              onClick={async () => {
+                const ok = await confirm({
+                  titulo: 'Eliminar tarjeta',
+                  mensaje: `¿Eliminar la tarjeta ${tarjeta.nombre}?`,
+                  textoConfirmar: 'Eliminar',
+                  peligro: true,
+                })
+                if (ok) onDelete(tarjeta.id)
               }}
               disabled={isLoading}
               title="Eliminar tarjeta"

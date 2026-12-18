@@ -9,6 +9,7 @@ import { queryClient } from './lib/queryClient'
 import EnvErrorScreen from './components/EnvErrorScreen'
 import AuthProvider from './features/auth/AuthProvider'
 import AppRoutes from './routes'
+import ConfirmProvider from './components/ui/ConfirmProvider'
 
 const root = createRoot(document.getElementById('root'))
 
@@ -24,9 +25,11 @@ if (!isSupabaseConfigured) {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <HashRouter>
-            <AppRoutes />
-          </HashRouter>
+          <ConfirmProvider>
+            <HashRouter>
+              <AppRoutes />
+            </HashRouter>
+          </ConfirmProvider>
         </AuthProvider>
       </QueryClientProvider>
     </StrictMode>,

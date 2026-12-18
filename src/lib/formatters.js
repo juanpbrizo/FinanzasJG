@@ -52,6 +52,18 @@ export function formatDate(fecha) {
   return dateFormatter.format(parseLocalDate(fecha))
 }
 
+/**
+ * Fecha de hoy en la zona horaria del dispositivo, como "YYYY-MM-DD".
+ * Usar SIEMPRE esto en vez de `new Date().toISOString()`, que esta en UTC y
+ * en Argentina despues de las 21:00 devuelve el dia siguiente.
+ */
+export function hoyLocal() {
+  const d = new Date()
+  const mes = String(d.getMonth() + 1).padStart(2, '0')
+  const dia = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${mes}-${dia}`
+}
+
 /** Normaliza cualquier fecha al primer dia de su mes: "2026-08-01". */
 export function toPeriodo(fecha = new Date()) {
   const d = parseLocalDate(fecha)

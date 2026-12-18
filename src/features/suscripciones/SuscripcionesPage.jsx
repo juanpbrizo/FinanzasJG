@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Spinner from '../../components/ui/Spinner'
 import Modal from '../../components/ui/Modal'
+import Toast from '../../components/ui/Toast'
 import SuscripcionesForm from './components/SuscripcionesForm'
 import SuscripcionesList from './components/SuscripcionesList'
 import {
@@ -12,12 +13,15 @@ import {
 } from './hooks'
 import { useTarjetas } from '../tarjetas/hooks'
 import { useFondosPlantilla } from '../presupuesto/hooks'
+import { useConfirm } from '../../components/ui/confirmContext'
 
 /**
  * SuscripcionesPage: Gestión de suscripciones recurrentes.
  */
 export default function SuscripcionesPage() {
+  const confirm = useConfirm()
   const [suscripcionEnEdicion, setSuscripcionEnEdicion] = useState(null)
+  const [toast, setToast] = useState(null)
 
   // Queries
   const { data: suscripciones, isLoading: suscripcionesLoading } = useSuscripciones()
@@ -54,14 +58,33 @@ export default function SuscripcionesPage() {
   }
 
   const handleDesactivarSuscripcion = async (suscripcionId) => {
-    if (confirm('¿Desactivar esta suscripción?')) {
+    const ok = await confirm({
+      titulo: 'Desactivar suscripción',
+      mensaje: 'Deja de cobrarse a partir del próximo mes que inicialices o sincronices.',
+      textoConfirmar: 'Desactivar',
+    })
+    if (!ok) return
+    try {
       await desactivarSuscripcion.mutateAsync(suscripcionId)
+      setToast({ variant: 'success', message: 'Suscripción desactivada' })
+    } catch (error) {
+      setToast({ variant: 'error', message: error?.message ?? 'No se pudo desactivar' })
     }
   }
 
   const handleEliminarSuscripcion = async (suscripcionId) => {
-    if (confirm('¿Eliminar esta suscripción? No se puede deshacer.')) {
+    const ok = await confirm({
+      titulo: 'Eliminar suscripción',
+      mensaje: '¿Eliminar esta suscripción? No se puede deshacer.',
+      textoConfirmar: 'Eliminar',
+      peligro: true,
+    })
+    if (!ok) return
+    try {
       await eliminarSuscripcion.mutateAsync(suscripcionId)
+      setToast({ variant: 'success', message: 'Suscripción eliminada' })
+    } catch (error) {
+      setToast({ variant: 'error', message: error?.message ?? 'No se pudo eliminar' })
     }
   }
 
@@ -153,6 +176,12 @@ export default function SuscripcionesPage() {
           />
         )}
       </Modal>
+
+      <Toast
+        message={toast?.message}
+        variant={toast?.variant}
+        onDismiss={() => setToast(null)}
+      />
     </div>
   )
 }

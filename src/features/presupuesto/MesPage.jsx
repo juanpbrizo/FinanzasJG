@@ -5,6 +5,7 @@ import { esPeriodoValido, periodoActual } from '../../lib/formatters'
 import Spinner from '../../components/ui/Spinner'
 import Button from '../../components/ui/Button'
 import Toast from '../../components/ui/Toast'
+import { useConfirm } from '../../components/ui/confirmContext'
 import PeriodSelector from './components/PeriodSelector'
 import EmptyState from './components/EmptyState'
 import InitializeModal from './components/InitializeModal'
@@ -35,6 +36,7 @@ import {
 } from './hooks'
 
 export default function MesPage() {
+  const confirm = useConfirm()
   const { periodo } = useParams()
   const [showInitModal, setShowInitModal] = useState(false)
   const [showGastoModal, setShowGastoModal] = useState(false)
@@ -150,8 +152,13 @@ export default function MesPage() {
       })
       return
     }
-    if (!window.confirm(`¿Eliminar el gasto "${gasto.descripcion}"? Esta acción no se puede deshacer.`))
-      return
+    const ok = await confirm({
+      titulo: 'Eliminar gasto',
+      mensaje: `¿Eliminar el gasto "${gasto.descripcion}"? Esta acción no se puede deshacer.`,
+      textoConfirmar: 'Eliminar',
+      peligro: true,
+    })
+    if (!ok) return
 
     try {
       await eliminarGasto.mutateAsync(gasto.id)
@@ -192,6 +199,7 @@ export default function MesPage() {
       })
     } catch (error) {
       console.error('Error al actualizar presupuesto:', error?.message, error)
+      setToast({ variant: 'error', message: error?.message ?? 'No se pudo actualizar el presupuesto' })
     }
   }
 
@@ -203,8 +211,12 @@ export default function MesPage() {
       })
       setShowIngresoModal(false)
       setEditingIngreso(null)
+      setToast({ variant: 'success', message: 'Ingreso registrado correctamente' })
+      return true
     } catch (error) {
       console.error('Error al crear ingreso:', error)
+      setToast({ variant: 'error', message: error?.message ?? 'No se pudo registrar el ingreso' })
+      return false
     }
   }
 
@@ -216,16 +228,22 @@ export default function MesPage() {
       })
       setShowIngresoModal(false)
       setEditingIngreso(null)
+      setToast({ variant: 'success', message: 'Ingreso actualizado correctamente' })
+      return true
     } catch (error) {
       console.error('Error al actualizar ingreso:', error)
+      setToast({ variant: 'error', message: error?.message ?? 'No se pudo actualizar el ingreso' })
+      return false
     }
   }
 
   const handleEliminarIngreso = async (ingresoId) => {
     try {
       await eliminarIngreso.mutateAsync(ingresoId)
+      setToast({ variant: 'success', message: 'Ingreso eliminado' })
     } catch (error) {
       console.error('Error al eliminar ingreso:', error)
+      setToast({ variant: 'error', message: error?.message ?? 'No se pudo eliminar el ingreso' })
     }
   }
 

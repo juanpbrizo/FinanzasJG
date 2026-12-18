@@ -10,6 +10,7 @@ import Modal from '../../../components/ui/Modal'
  */
 export default function BotonCerrarPeriodo({ periodo, periodoEstado, onSuccess }) {
   const [showConfirm, setShowConfirm] = useState(false)
+  const [error, setError] = useState(null)
   const cerrar = useCerrarPeriodo()
 
   if (periodoEstado === 'cerrado') {
@@ -17,13 +18,14 @@ export default function BotonCerrarPeriodo({ periodo, periodoEstado, onSuccess }
   }
 
   const handleConfirm = async () => {
+    setError(null)
     try {
       await cerrar.mutateAsync(periodo)
       setShowConfirm(false)
       onSuccess?.()
-    } catch (error) {
-      console.error('Error al cerrar período:', error)
-      alert('Error: ' + error.message)
+    } catch (err) {
+      console.error('Error al cerrar período:', err)
+      setError(err?.message ?? 'No se pudo cerrar el período')
     }
   }
 
@@ -61,6 +63,8 @@ export default function BotonCerrarPeriodo({ periodo, periodoEstado, onSuccess }
             Los datos históricos se conservan para auditoría y análisis. Si necesitás corregir algo,
             podés reabrir el mes desde este mismo botón.
           </p>
+
+          {error && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
 
           <div className="flex gap-2 justify-end">
             <Button variant="outline" onClick={() => setShowConfirm(false)}>

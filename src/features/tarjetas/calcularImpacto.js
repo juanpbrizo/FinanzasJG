@@ -20,11 +20,17 @@ export function calcularImpacto(fechaCompra, diaCierre) {
   // Normaliza entrada a Date si es string ISO
   let fecha
   if (typeof fechaCompra === 'string') {
-    fecha = new Date(fechaCompra)
+    // 'YYYY-MM-DD' se interpreta como fecha local (no UTC).
+    fecha = parsearFechaLocal(fechaCompra)
+    if (typeof fecha === 'string') fecha = new Date(fechaCompra)
   } else if (fechaCompra instanceof Date) {
     fecha = fechaCompra
   } else {
     throw new TypeError('fechaCompra debe ser Date o string ISO')
+  }
+
+  if (Number.isNaN(fecha.getTime())) {
+    throw new RangeError('fechaCompra no es una fecha válida')
   }
 
   if (typeof diaCierre !== 'number' || diaCierre < 1 || diaCierre > 31) {

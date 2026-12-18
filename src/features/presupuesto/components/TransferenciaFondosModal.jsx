@@ -22,19 +22,21 @@ export default function TransferenciaFondosModal({
   const [destinoId, setDestinoId] = useState('')
   const [monto, setMonto] = useState('')
   const [motivo, setMotivo] = useState('')
+  const [error, setError] = useState(null)
 
   const transferir = useTransferirFondos()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError(null)
 
     if (!origenId || !destinoId || !monto) {
-      alert('Completa todos los campos')
+      setError('Completá todos los campos')
       return
     }
 
     if (origenId === destinoId) {
-      alert('Origen y destino no pueden ser el mismo fondo')
+      setError('Origen y destino no pueden ser el mismo fondo')
       return
     }
 
@@ -55,7 +57,7 @@ export default function TransferenciaFondosModal({
       onSuccess?.()
     } catch (error) {
       console.error('Error al transferir:', error)
-      alert('Error: ' + error.message)
+      setError(error?.message ?? 'No se pudo transferir')
     }
   }
 
@@ -80,6 +82,8 @@ export default function TransferenciaFondosModal({
             ))}
           </select>
         </div>
+
+        {error && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
 
         {/* Icono de transferencia */}
         <div className="flex justify-center">

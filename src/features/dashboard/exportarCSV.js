@@ -4,10 +4,8 @@
  * @param {string} periodoLabel - Label del período (ej. "Agosto 2026")
  */
 export function exportarMovimientosCSV(movimientos, periodoLabel = 'Movimientos') {
-  if (!movimientos || movimientos.length === 0) {
-    alert('Sin movimientos para exportar')
-    return
-  }
+  // El botón ya se deshabilita sin movimientos; esto es solo una guarda.
+  if (!movimientos || movimientos.length === 0) return
 
   // Transforma datos al formato CSV.
   const csvData = movimientos.map((mov) => ({

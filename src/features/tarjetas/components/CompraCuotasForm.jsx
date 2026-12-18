@@ -1,3 +1,4 @@
+import { hoyLocal } from '../../../lib/formatters'
 import { useState, useMemo } from 'react'
 import { calcularPrimerPeriodoImpacto, generarPeriodosCuotas } from '../calcularImpacto'
 import { formatCurrency, formatMonthLabel } from '../../../lib/formatters'
@@ -18,7 +19,7 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
   const [descripcion, setDescripcion] = useState('')
   const [montoTotal, setMontoTotal] = useState('')
   const [cantidadCuotas, setCantidadCuotas] = useState('')
-  const [fechaCompra, setFechaCompra] = useState(new Date().toISOString().split('T')[0])
+  const [fechaCompra, setFechaCompra] = useState(hoyLocal())
   const [primerVencimiento, setPrimerVencimiento] = useState('')
   const [fondoId, setFondoId] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
@@ -114,7 +115,7 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
       setDescripcion('')
       setMontoTotal('')
       setCantidadCuotas('')
-      setFechaCompra(new Date().toISOString().split('T')[0])
+      setFechaCompra(hoyLocal())
       setPrimerVencimiento('')
       setFondoId('')
       setCategoriaId('')

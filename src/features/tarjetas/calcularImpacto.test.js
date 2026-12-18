@@ -134,6 +134,11 @@ describe('calcularImpacto - Regla R2', () => {
       expect(() => calcularImpacto(new Date(2026, 8, 15), 32)).toThrow(RangeError)
     })
 
+    it('interpreta "YYYY-MM-DD" como fecha local, no UTC', () => {
+      // En UTC-3, new Date('2026-09-01') es el 31/08 a las 21:00.
+      expect(calcularImpacto('2026-09-01', 31)).toEqual(new Date(2026, 8, 1))
+    })
+
     it('debe lanzar error si fechaCompra es inválida', () => {
       expect(() => calcularImpacto('invalid-date', 15)).toThrow()
     })

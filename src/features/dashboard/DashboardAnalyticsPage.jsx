@@ -1,5 +1,5 @@
 import { Navigate, useParams } from 'react-router-dom'
-import { esPeriodoValido, periodoActual } from '../../lib/formatters'
+import { esPeriodoValido, formatCurrency, formatDate, periodoActual } from '../../lib/formatters'
 import Spinner from '../../components/ui/Spinner'
 import PeriodSelector from '../presupuesto/components/PeriodSelector'
 import GastoPorFondoDonut from './components/GastoPorFondoDonut'
@@ -83,7 +83,7 @@ export default function DashboardAnalyticsPage() {
                 {movimientos.slice(0, 20).map((mov) => (
                   <tr key={mov.id} className="border-b border-gray-100 hover:bg-gray-50">
                     <td className="py-3 px-4 text-gray-900">
-                      {new Date(mov.fecha_transaccion).toLocaleDateString('es-AR')}
+                      {formatDate(mov.fecha_transaccion)}
                     </td>
                     <td className="py-3 px-4 text-gray-900">{mov.descripcion}</td>
                     <td className="py-3 px-4 text-gray-600">
@@ -91,7 +91,7 @@ export default function DashboardAnalyticsPage() {
                     </td>
                     <td className="py-3 px-4 text-gray-600">{mov.categorias_mensuales?.nombre}</td>
                     <td className="py-3 px-4 text-right text-gray-900 font-medium">
-                      ${mov.monto.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
+                      {formatCurrency(mov.monto)}
                     </td>
                   </tr>
                 ))}
@@ -106,7 +106,7 @@ export default function DashboardAnalyticsPage() {
         </div>
       )}
 
-      {!movimientos || movimientos.length === 0 && (
+      {!movimientosLoading && (!movimientos || movimientos.length === 0) && (
         <div className="bg-gray-50 rounded-lg border border-gray-200 p-8 text-center">
           <p className="text-gray-600">Sin movimientos registrados para este período</p>
         </div>
