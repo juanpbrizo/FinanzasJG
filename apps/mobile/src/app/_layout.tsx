@@ -31,6 +31,26 @@ export default function RootLayout() {
                   options={{ ...modal, title: 'Mover entre fondos' }}
                 />
                 <Stack.Screen name="fondo/[id]" options={{ headerShown: true, title: 'Fondo' }} />
+                <Stack.Screen
+                  name="tarjeta/[id]"
+                  options={{ headerShown: true, title: 'Tarjeta' }}
+                />
+                <Stack.Screen name="tarjeta/editar" options={{ ...modal, title: 'Tarjeta' }} />
+                <Stack.Screen
+                  name="compra/nueva"
+                  options={{ ...modal, title: 'Compra en cuotas' }}
+                />
+                <Stack.Screen name="compra/[id]" options={{ headerShown: true, title: 'Compra' }} />
+                <Stack.Screen
+                  name="suscripciones"
+                  options={{ headerShown: true, title: 'Suscripciones' }}
+                />
+                <Stack.Screen name="suscripcion" options={{ ...modal, title: 'Suscripción' }} />
+                <Stack.Screen
+                  name="plantilla"
+                  options={{ headerShown: true, title: 'Plantilla' }}
+                />
+                <Stack.Screen name="plantilla-fondo" options={{ ...modal, title: 'Fondo' }} />
               </Stack>
             </Bloqueo>
           </PendientesProvider>

@@ -1,6 +1,7 @@
 import Constants from 'expo-constants'
 import { useState } from 'react'
 import { Switch, View } from 'react-native'
+import { router } from 'expo-router'
 import { autenticar, bloqueoDisponible } from '../../componentes/Bloqueo'
 import { Boton, Pantalla, Tarjeta, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
@@ -92,10 +93,11 @@ export default function PantallaAjustes() {
           </Tarjeta>
         )}
         {aviso && <Texto style={{ color: c.errorTexto }}>{aviso}</Texto>}
-        <Texto variante="chico" tenue>
-          Los fondos, la plantilla, los ingresos y el cierre de mes se manejan por ahora desde la
-          web.
-        </Texto>
+        <Boton
+          titulo="Plantilla de fondos y categorías"
+          secundario
+          onPress={() => router.push('/plantilla')}
+        />
         {sinSubir > 0 && (
           <Texto variante="chico" style={{ color: c.errorTexto }}>
             Tenés {sinSubir} {sinSubir === 1 ? 'gasto' : 'gastos'} sin subir: si cerrás sesión se

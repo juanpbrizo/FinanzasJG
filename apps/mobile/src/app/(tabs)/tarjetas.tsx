@@ -1,7 +1,8 @@
-import { RefreshControl, ScrollView, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
+import { router } from 'expo-router'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { useResumenTarjetas, useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
-import { BarraConsumo, Cargando, Pantalla, Tarjeta, Texto } from '../../componentes/ui'
+import { BarraConsumo, Boton, Cargando, Pantalla, Tarjeta, Texto } from '../../componentes/ui'
 import { useColores } from '../../lib/tema'
 
 export default function PantallaTarjetas() {
@@ -11,9 +12,23 @@ export default function PantallaTarjetas() {
 
   return (
     <Pantalla>
-      <Texto variante="titulo" style={{ paddingVertical: 12 }}>
-        Tarjetas
-      </Texto>
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          paddingVertical: 12,
+        }}
+      >
+        <Texto variante="titulo">Tarjetas</Texto>
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => router.push('/tarjeta/editar')}
+        >
+          <Texto style={{ fontWeight: '600' }}>+ Tarjeta</Texto>
+        </Pressable>
+      </View>
       {isLoading ? (
         <Cargando />
       ) : error ? (
@@ -26,6 +41,10 @@ export default function PantallaTarjetas() {
           }
         >
           {!tarjetas?.length && <Texto tenue>Todavía no cargaste tarjetas.</Texto>}
+          {!!tarjetas?.length && (
+            <Boton titulo="Nueva compra en cuotas" onPress={() => router.push('/compra/nueva')} />
+          )}
+          <Boton titulo="Suscripciones" secundario onPress={() => router.push('/suscripciones')} />
           {(tarjetas ?? []).map((t) => {
             const r = resumen?.[t.id]
             const limite = r?.limite_total ?? Number(t.limite_total)
@@ -33,25 +52,33 @@ export default function PantallaTarjetas() {
             const porcentaje = limite > 0 ? (comprometido / limite) * 100 : 0
             const nivel = porcentaje > 100 ? 'excedido' : porcentaje >= 80 ? 'alerta' : 'ok'
             return (
-              <Tarjeta key={t.id}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Texto variante="subtitulo">{t.nombre}</Texto>
-                  <Texto tenue>{[t.marca, t.entidad].filter(Boolean).join(' · ')}</Texto>
-                </View>
-                <BarraConsumo porcentaje={porcentaje} nivel={nivel} />
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Pressable
+                key={t.id}
+                accessibilityRole="button"
+                accessibilityHint="Ver las compras en cuotas"
+                onPress={() => router.push({ pathname: '/tarjeta/[id]', params: { id: t.id } })}
+                style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+              >
+                <Tarjeta>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Texto variante="subtitulo">{t.nombre}</Texto>
+                    <Texto tenue>{[t.marca, t.entidad].filter(Boolean).join(' · ')}</Texto>
+                  </View>
+                  <BarraConsumo porcentaje={porcentaje} nivel={nivel} />
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Texto variante="chico" tenue>
+                      Comprometido {formatCurrency(comprometido)}
+                    </Texto>
+                    <Texto variante="chico" tenue>
+                      Disponible {formatCurrency(r?.disponible ?? limite)}
+                    </Texto>
+                  </View>
                   <Texto variante="chico" tenue>
-                    Comprometido {formatCurrency(comprometido)}
+                    Cierra el {t.dia_cierre} · vence el {t.dia_vencimiento}
+                    {t.activa ? '' : ' · inactiva'}
                   </Texto>
-                  <Texto variante="chico" tenue>
-                    Disponible {formatCurrency(r?.disponible ?? limite)}
-                  </Texto>
-                </View>
-                <Texto variante="chico" tenue>
-                  Cierra el {t.dia_cierre} · vence el {t.dia_vencimiento}
-                  {t.activa ? '' : ' · inactiva'}
-                </Texto>
-              </Tarjeta>
+                </Tarjeta>
+              </Pressable>
             )
           })}
         </ScrollView>
