@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
+import { useConfirm } from '../../../components/ui/confirmContext'
 
 /**
  * Tarjeta estilo "sobre presupuestario" para un fondo de la plantilla.
@@ -15,6 +16,7 @@ export default function FondoConfigCard({
   onDeleteCategoria,
   isLoading,
 }) {
+  const confirm = useConfirm()
   const [showCategoriaForm, setShowCategoriaForm] = useState(false)
   const [categoriaNombre, setCategoriaNombre] = useState('')
   const [isEditing, setIsEditing] = useState(false)
@@ -55,12 +57,18 @@ export default function FondoConfigCard({
     setIsEditing(false)
   }
 
-  const handleEliminar = () => {
+  const handleEliminar = async () => {
     const aviso =
       categoriaCount > 0
         ? `Se eliminará "${fondo.nombre}" y sus ${categoriaCount} categoría(s). ¿Continuar?`
         : `¿Eliminar el fondo "${fondo.nombre}"?`
-    if (confirm(aviso)) onDelete(fondo.id)
+    const ok = await confirm({
+      titulo: 'Eliminar fondo',
+      mensaje: aviso,
+      textoConfirmar: 'Eliminar',
+      peligro: true,
+    })
+    if (ok) onDelete(fondo.id)
   }
 
   // Badge de color según tipo

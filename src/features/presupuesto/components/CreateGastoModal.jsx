@@ -1,3 +1,4 @@
+import { hoyLocal } from '../../../lib/formatters'
 import { useState, useMemo } from 'react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
@@ -19,7 +20,7 @@ export default function CreateGastoModal({
   const [formData, setFormData] = useState({
     monto: initialData?.monto ?? '',
     descripcion: initialData?.descripcion ?? '',
-    fecha_transaccion: initialData?.fecha_transaccion ?? new Date().toISOString().split('T')[0],
+    fecha_transaccion: initialData?.fecha_transaccion ?? hoyLocal(),
     fondo_id: initialData?.fondo_id ?? '',
     categoria_mensual_id: initialData?.categoria_mensual_id ?? '',
     medio_pago: initialData?.medio_pago ?? 'efectivo',
@@ -62,7 +63,7 @@ export default function CreateGastoModal({
     setFormData({
       monto: '',
       descripcion: '',
-      fecha_transaccion: new Date().toISOString().split('T')[0],
+      fecha_transaccion: hoyLocal(),
       fondo_id: '',
       categoria_mensual_id: '',
       medio_pago: 'efectivo',
