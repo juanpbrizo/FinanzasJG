@@ -13,6 +13,10 @@ function periodoActual() {
 }
 
 export const PERIODO = periodoActual()
+const MES_ANTERIOR = (() => {
+  const [a, m] = PERIODO.split('-').map(Number)
+  return m === 1 ? `${a - 1}-12-01` : `${a}-${String(m - 1).padStart(2, '0')}-01`
+})()
 const DIA = (n) => `${PERIODO.slice(0, 8)}${String(n).padStart(2, '0')}`
 
 const USUARIO = {
@@ -35,6 +39,7 @@ function datosIniciales() {
         categorias_mensuales: [
           {
             id: 'c-super',
+            plantilla_id: 'cp-super',
             nombre: 'Super',
             monto_presupuestado: 100000,
             movimientos: [
@@ -56,7 +61,13 @@ function datosIniciales() {
         monto_presupuestado: 50000,
         periodo_id: 'p-1',
         categorias_mensuales: [
-          { id: 'c-plazo', nombre: 'Plazo fijo', monto_presupuestado: 50000, movimientos: [] },
+          {
+            id: 'c-plazo',
+            plantilla_id: 'cp-plazo',
+            nombre: 'Plazo fijo',
+            monto_presupuestado: 50000,
+            movimientos: [],
+          },
         ],
       },
     ],
@@ -76,6 +87,73 @@ function datosIniciales() {
         fecha: DIA(1),
         es_fijo: true,
       },
+    ],
+    reglas: [
+      {
+        id: 'r-1',
+        patron: 'plazo',
+        categoria_plantilla_id: 'cp-plazo',
+        categorias_plantilla: { nombre: 'Plazo fijo', fondos_plantilla: { nombre: 'Ahorro' } },
+      },
+    ],
+    analyticsAnual: [
+      {
+        periodo_id: 'p-1',
+        periodo: PERIODO,
+        total_gastado: 120000,
+        total_ingresos: 300000,
+        total_presupuestado: 250000,
+        monto_ahorro_inversion: 50000,
+        deuda_tc_comprometida: 30000,
+      },
+      {
+        periodo_id: 'p-0',
+        periodo: MES_ANTERIOR,
+        total_gastado: 100000,
+        total_ingresos: 280000,
+        total_presupuestado: 240000,
+        monto_ahorro_inversion: 40000,
+        deuda_tc_comprometida: 20000,
+      },
+    ],
+    metas: [
+      {
+        plantilla_id: 'fp-ahorro',
+        nombre: 'Ahorro',
+        tipo: 'ahorro',
+        monto_sugerido: 20000,
+        meta_monto: null,
+        meta_fecha: null,
+        meta_inicial: 0,
+        acumulado: 60000,
+        meses: 3,
+      },
+    ],
+    cuentas: [
+      {
+        cuenta_id: 'cta-banco',
+        nombre: 'Banco',
+        tipo: 'banco',
+        moneda: 'ARS',
+        activa: true,
+        saldo_inicial: 100000,
+        fecha_saldo_inicial: '2026-01-01',
+        saldo: 250000,
+      },
+      {
+        cuenta_id: 'cta-usd',
+        nombre: 'Dólares',
+        tipo: 'efectivo',
+        moneda: 'USD',
+        activa: true,
+        saldo_inicial: 300,
+        fecha_saldo_inicial: '2026-01-01',
+        saldo: 300,
+      },
+    ],
+    cotizaciones: [
+      { tipo: 'oficial', valor: 1450, actualizado_en: new Date().toISOString() },
+      { tipo: 'tarjeta', valor: 1885, actualizado_en: new Date().toISOString() },
     ],
     tarjetas: [
       {
@@ -132,6 +210,24 @@ export async function instalarSupabaseFalso(context) {
     )
   }, USUARIO)
 
+  // Cotizaciones del dolar: nunca se sale a internet en las pruebas.
+  await context.route('https://dolarapi.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: cabeceras(),
+      body: JSON.stringify([{ casa: 'oficial', venta: 1450 }]),
+    }),
+  )
+
+  // Inflación del INDEC (A3): 10 % en el mes actual.
+  await context.route('https://api.argentinadatos.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: cabeceras(),
+      body: JSON.stringify([{ fecha: `${PERIODO.slice(0, 8)}28`, valor: 10 }]),
+    }),
+  )
+
   await context.route(`${URL_SUPABASE}/**`, async (route) => {
     const req = route.request()
     const url = new URL(req.url())
@@ -155,14 +251,28 @@ export async function instalarSupabaseFalso(context) {
     else if (ruta === '/rest/v1/fondos_mensuales') cuerpo = datos.fondos
     else if (ruta === '/rest/v1/v_resumen_periodo') cuerpo = [datos.resumen]
     else if (ruta === '/rest/v1/tarjetas_credito') cuerpo = datos.tarjetas
-    else if (ruta === '/rest/v1/fondos_plantilla') cuerpo = datos.plantilla
+    else if (ruta === '/rest/v1/cotizaciones_usuario') cuerpo = datos.cotizaciones
+    else if (ruta === '/rest/v1/v_saldos_cuentas') cuerpo = datos.cuentas
+    else if (ruta === '/rest/v1/v_metas_ahorro') cuerpo = datos.metas
+    else if (ruta === '/rest/v1/v_analytics_anual') cuerpo = datos.analyticsAnual
+    else if (ruta === '/rest/v1/reglas_categoria' && metodo === 'GET') cuerpo = datos.reglas
+    else if (ruta === '/rest/v1/reglas_categoria') {
+      cuerpo = null
+      estado = metodo === 'POST' ? 201 : 204
+    } else if (ruta === '/rest/v1/movimientos_cuenta' && metodo === 'POST') {
+      cuerpo = null
+      estado = 201
+    } else if (ruta === '/rest/v1/fondos_plantilla') cuerpo = datos.plantilla
     else if (ruta === '/rest/v1/movimientos' && metodo === 'POST') {
-      const nuevo = { id: `m-${pedidos.length + 10}`, ...(req.postDataJSON()?.[0] ?? {}) }
-      const cat = datos.fondos
-        .flatMap((f) => f.categorias_mensuales)
-        .find((c) => c.id === nuevo.categoria_mensual_id)
-      cat?.movimientos.push(nuevo)
-      cuerpo = [nuevo]
+      const filas = [req.postDataJSON()].flat()
+      cuerpo = filas.map((fila, i) => {
+        const nuevo = { id: `m-${pedidos.length + 10}-${i}`, ...fila }
+        const cat = datos.fondos
+          .flatMap((f) => f.categorias_mensuales)
+          .find((c) => c.id === nuevo.categoria_mensual_id)
+        cat?.movimientos.push(nuevo)
+        return nuevo
+      })
       estado = 201
     } else if (ruta === '/rest/v1/movimientos' && (metodo === 'PATCH' || metodo === 'DELETE')) {
       const id = url.searchParams.get('id')?.replace('eq.', '')
@@ -177,9 +287,10 @@ export async function instalarSupabaseFalso(context) {
     } else if (ruta === '/rest/v1/ingresos') {
       const id = url.searchParams.get('id')?.replace('eq.', '')
       if (metodo === 'POST') {
-        const nuevo = { id: `i-${pedidos.length + 10}`, ...(req.postDataJSON()?.[0] ?? {}) }
-        datos.ingresos.push(nuevo)
-        cuerpo = [nuevo]
+        cuerpo = [req.postDataJSON()]
+          .flat()
+          .map((fila, i) => ({ id: `i-${pedidos.length + 10}-${i}`, ...fila }))
+        datos.ingresos.push(...cuerpo)
         estado = 201
       } else if (metodo === 'PATCH') {
         const i = datos.ingresos.findIndex((x) => x.id === id)

@@ -1,3 +1,5 @@
+import { cotizacionSuscripciones, formatUsd } from '@finanzasjg/core/moneda/cotizaciones'
+import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Redirect, router } from 'expo-router'
 import { formatCurrency } from '@finanzasjg/core/formatters'
@@ -14,6 +16,7 @@ export default function PantallaSuscripciones() {
   const { session } = useAuth()
   const { data: suscripciones, isLoading } = useSuscripciones()
   const { data: tarjetas } = useTarjetas()
+  const { data: cotizaciones } = useCotizaciones()
 
   if (!session) return <Redirect href="/login" />
   if (isLoading) return <Cargando />
@@ -26,6 +29,13 @@ export default function PantallaSuscripciones() {
       style={{ backgroundColor: c.fondo }}
       contentContainerStyle={{ padding: 16, gap: 12 }}
     >
+      {suscripciones?.some((s) => s.activa && s.moneda === 'USD') &&
+        !cotizacionSuscripciones(cotizaciones) && (
+          <Texto style={{ color: c.errorTexto }}>
+            Tenés suscripciones en dólares sin cotización cargada: no se cobran hasta que la cargues
+            en Ajustes › Cotización del dólar.
+          </Texto>
+        )}
       <Boton titulo="Nueva suscripción" onPress={() => router.push('/suscripcion')} />
       {!suscripciones?.length && <Texto tenue>Todavía no cargaste suscripciones.</Texto>}
       {!!suscripciones?.length && (
@@ -43,7 +53,9 @@ export default function PantallaSuscripciones() {
                   {s.nombre}
                   {s.activa ? '' : ' (pausada)'}
                 </Texto>
-                <Texto>{formatCurrency(s.monto)}</Texto>
+                <Texto>
+                  {s.moneda === 'USD' ? formatUsd(Number(s.monto)) : formatCurrency(s.monto)}
+                </Texto>
               </View>
               <Texto variante="chico" tenue>
                 {etiquetaFrecuencia(s.frecuencia)} · {nombreTarjeta(s.tarjeta_id)} · vence el{' '}

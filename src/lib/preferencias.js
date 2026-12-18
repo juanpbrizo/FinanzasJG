@@ -35,8 +35,8 @@ export function leerUltimoGasto() {
 
 export { resolverUltimoGasto } from '@finanzasjg/core/ultimoGasto'
 
-export function guardarUltimoGasto({ fondoNombre, categoriaNombre, medioPago }) {
-  escribir(CLAVE_ULTIMO_GASTO, { fondoNombre, categoriaNombre, medioPago })
+export function guardarUltimoGasto({ fondoNombre, categoriaNombre, medioPago, cuentaId }) {
+  escribir(CLAVE_ULTIMO_GASTO, { fondoNombre, categoriaNombre, medioPago, cuentaId })
 }
 
 export function leerTema() {

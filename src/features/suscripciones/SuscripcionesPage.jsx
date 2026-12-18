@@ -14,6 +14,9 @@ import {
 import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
 import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
 import { useConfirm } from '../../components/ui/confirmContext'
+import { Link } from 'react-router-dom'
+import { cotizacionSuscripciones, suscripcionEnPesos } from '@finanzasjg/core/moneda/cotizaciones'
+import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
 
 /**
  * SuscripcionesPage: Gestión de suscripciones recurrentes.
@@ -37,7 +40,9 @@ export default function SuscripcionesPage() {
   // Extrae categorías de fondos plantilla
   const categorias = fondosPlantilla
     ? fondosPlantilla.flatMap((fondo) =>
-        fondo.categorias_plantilla ? fondo.categorias_plantilla.map((c) => ({ ...c, fondo_nombre: fondo.nombre })) : []
+        fondo.categorias_plantilla
+          ? fondo.categorias_plantilla.map((c) => ({ ...c, fondo_nombre: fondo.nombre }))
+          : [],
       )
     : []
 
@@ -89,22 +94,39 @@ export default function SuscripcionesPage() {
   }
 
   // Calcula total de comprometido por suscripciones activas
+  const { data: cotizaciones } = useCotizaciones()
+  const cotizacion = cotizacionSuscripciones(cotizaciones)
+  const faltaCotizacion = (suscripciones || []).some(
+    (s) => s.activa && s.moneda === 'USD' && !cotizacion,
+  )
   const totalSuscripciones = useMemo(
     () =>
       (suscripciones || [])
         .filter((s) => s.activa)
-        .reduce((sum, s) => sum + Number(s.monto || 0), 0),
-    [suscripciones],
+        .reduce((sum, s) => sum + (suscripcionEnPesos(s, cotizacion) ?? 0), 0),
+    [suscripciones, cotizacion],
   )
 
   if (suscripcionesLoading) return <Spinner />
 
   return (
     <div className="space-y-6 sm:space-y-8">
+      {faltaCotizacion && (
+        <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          Tenés suscripciones en dólares y no hay cotización cargada: no se van a cobrar hasta que
+          la cargues en{' '}
+          <Link to="/configuracion" className="underline">
+            Configuración › Dólar
+          </Link>
+          .
+        </p>
+      )}
       {/* Sección: Resumen */}
       {(suscripciones || []).filter((s) => s.activa).length > 0 && (
         <section className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <h2 className="text-base sm:text-lg font-semibold text-slate-900">Resumen de Suscripciones</h2>
+          <h2 className="text-base sm:text-lg font-semibold text-slate-900">
+            Resumen de Suscripciones
+          </h2>
           <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <p className="text-xs text-slate-600">Suscripciones activas</p>
@@ -115,7 +137,9 @@ export default function SuscripcionesPage() {
             <div>
               <p className="text-xs text-slate-600">Gasto mensual comprometido</p>
               <p className="text-2xl font-bold text-slate-900">
-                {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(totalSuscripciones)}
+                {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(
+                  totalSuscripciones,
+                )}
               </p>
             </div>
           </div>
@@ -141,7 +165,9 @@ export default function SuscripcionesPage() {
 
           {/* Lista */}
           <div>
-            <h3 className="mb-3 text-base sm:text-lg font-semibold text-slate-900">Suscripciones registradas</h3>
+            <h3 className="mb-3 text-base sm:text-lg font-semibold text-slate-900">
+              Suscripciones registradas
+            </h3>
             <SuscripcionesList
               suscripciones={suscripciones}
               tarjetas={tarjetas}
@@ -149,10 +175,7 @@ export default function SuscripcionesPage() {
               onEdit={handleEditarSuscripcion}
               onDesactivar={handleDesactivarSuscripcion}
               onEliminar={handleEliminarSuscripcion}
-              isLoading={
-                desactivarSuscripcion.isPending ||
-                eliminarSuscripcion.isPending
-              }
+              isLoading={desactivarSuscripcion.isPending || eliminarSuscripcion.isPending}
             />
           </div>
         </div>
@@ -177,11 +200,7 @@ export default function SuscripcionesPage() {
         )}
       </Modal>
 
-      <Toast
-        message={toast?.message}
-        variant={toast?.variant}
-        onDismiss={() => setToast(null)}
-      />
+      <Toast message={toast?.message} variant={toast?.variant} onDismiss={() => setToast(null)} />
     </div>
   )
 }

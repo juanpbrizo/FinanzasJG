@@ -66,6 +66,7 @@ export default function PantallaMovimientos() {
                 </Texto>
                 <Texto variante="chico" tenue numberOfLines={1}>
                   {formatDate(item.fecha)} · {item.fondo} › {item.categoria}
+                  {item.enDolares ? ` · ${item.enDolares}` : ''}
                 </Texto>
               </View>
               <Texto style={{ fontWeight: '600' }}>{formatCurrency(item.monto)}</Texto>

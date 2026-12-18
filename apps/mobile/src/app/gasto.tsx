@@ -1,7 +1,22 @@
 import { useEffect, useState } from 'react'
-import { View } from 'react-native'
+import { Switch, View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
-import { hoyLocal, periodoActual } from '@finanzasjg/core/formatters'
+import { formatCurrency, hoyLocal, periodoActual } from '@finanzasjg/core/formatters'
+import {
+  aPesos,
+  NOMBRE_COTIZACION,
+  type Moneda,
+  type TipoCotizacionGasto,
+} from '@finanzasjg/core/moneda/cotizaciones'
+import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
+import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
+import {
+  buscarRegla,
+  categoriaDelMes,
+  patronSugerido,
+  type Regla,
+} from '@finanzasjg/core/reglas/aplicar'
+import { useGuardarRegla, useReglas } from '@finanzasjg/core/reglas/hooks'
 import { validarGasto, type DatosGasto } from '@finanzasjg/core/presupuesto/api'
 import {
   useActualizarGasto,
@@ -35,6 +50,10 @@ interface Inicial {
   monto: string
   descripcion: string
   fecha: string
+  moneda: Moneda
+  cotizacion: string
+  tipoCotizacion: TipoCotizacionGasto
+  cuentaId: string
 }
 
 /** Busca el gasto a editar en los fondos del mes, que ya traen sus movimientos. */
@@ -93,10 +112,16 @@ export default function PantallaGasto() {
       fondoId: original.fondo.id,
       categoriaId: original.categoria.id,
       medioPago: original.mov.medio_pago,
-      monto: montoParaEditar(original.mov.monto),
+      monto: montoParaEditar(
+        original.mov.moneda === 'USD' ? original.mov.monto_original : original.mov.monto,
+      ),
       descripcion: original.mov.descripcion,
       fecha: original.mov.fecha_transaccion,
       tarjetaId: original.mov.tarjeta_id ?? '',
+      moneda: original.mov.moneda === 'USD' ? 'USD' : 'ARS',
+      cotizacion: montoParaEditar(original.mov.cotizacion),
+      tipoCotizacion: (original.mov.tipo_cotizacion as TipoCotizacionGasto | null) ?? 'oficial',
+      cuentaId: original.mov.cuenta_id ?? '',
     }
   } else {
     // Gasto nuevo: arranca con el fondo, la categoria y el medio de pago de la ultima vez.
@@ -109,6 +134,10 @@ export default function PantallaGasto() {
       descripcion: '',
       fecha: hoyLocal(),
       tarjetaId: '',
+      moneda: 'ARS',
+      cotizacion: '',
+      tipoCotizacion: 'oficial',
+      cuentaId: previo.cuenta_id,
     }
   }
 
@@ -158,6 +187,51 @@ function FormularioGasto({
   const [tarjetaId, setTarjetaId] = useState(inicial.tarjetaId)
   const { data: tarjetas } = useTarjetas()
   const [error, setError] = useState<string | null>(null)
+  // F1: gasto en dolares.
+  const [moneda, setMoneda] = useState<Moneda>(inicial.moneda)
+  const [cotizacion, setCotizacion] = useState(inicial.cotizacion)
+  const [tipoCotizacion, setTipoCotizacion] = useState<TipoCotizacionGasto>(inicial.tipoCotizacion)
+  const { data: cotizaciones } = useCotizaciones()
+  // F5: reglas de categoria por descripcion.
+  const { data: reglas } = useReglas()
+  const guardarRegla = useGuardarRegla()
+  const [categoriaManual, setCategoriaManual] = useState(editando)
+  const [reglaAplicada, setReglaAplicada] = useState<Regla | null>(null)
+  const [recordar, setRecordar] = useState(false)
+
+  const cambiarDescripcion = (texto: string) => {
+    setDescripcion(texto)
+    if (categoriaManual) return
+    const regla = buscarRegla(texto, reglas ?? [])
+    const destino = regla ? categoriaDelMes(fondos, regla.categoria_plantilla_id) : null
+    setReglaAplicada(destino ? regla : null)
+    if (destino) {
+      setFondoId(destino.fondo_id)
+      setCategoriaId(destino.categoria_mensual_id)
+    }
+  }
+  // F2: cuenta de donde sale la plata (una cuenta en dolares solo acepta dolares).
+  const [cuentaId, setCuentaId] = useState(inicial.cuentaId)
+  const { data: cuentas } = useSaldosCuentas()
+  const cuentasPosibles = (cuentas ?? []).filter(
+    (c) => (c.activa || c.id === cuentaId) && (moneda === 'USD' || c.moneda === 'ARS'),
+  )
+  const enPesos =
+    moneda === 'USD' && leerMonto(monto) > 0 && leerMonto(cotizacion) > 0
+      ? aPesos(leerMonto(monto), leerMonto(cotizacion))
+      : null
+
+  const elegirCotizacion = (tipo: TipoCotizacionGasto) => {
+    setTipoCotizacion(tipo)
+    const valor = tipo === 'manual' ? undefined : cotizaciones?.[tipo]?.valor
+    if (valor) setCotizacion(String(valor).replace('.', ','))
+  }
+
+  const elegirMoneda = (m: Moneda) => {
+    setMoneda(m)
+    if (m === 'USD' && !cotizacion)
+      elegirCotizacion(medioPago === 'credito' ? 'tarjeta' : 'oficial')
+  }
 
   const fondo = fondos.find((f) => f.id === fondoId)
   const categorias = fondo?.categorias_mensuales ?? []
@@ -171,19 +245,41 @@ function FormularioGasto({
         fondoNombre: fondo.nombre,
         categoriaNombre: categoria.nombre,
         medioPago,
+        cuentaId: cuentaId || null,
       })
+      if (recordar && categoria.plantilla_id) {
+        guardarRegla
+          .mutateAsync({
+            patron: patronSugerido(descripcion),
+            categoriaPlantillaId: categoria.plantilla_id,
+          })
+          .catch(() => undefined)
+      }
     }
   }
+
+  const categoriaElegida = categorias.find((cat) => cat.id === categoriaId)
+  const puedeRecordar =
+    !editando &&
+    !reglaAplicada &&
+    Boolean(categoriaElegida?.plantilla_id) &&
+    patronSugerido(descripcion).length >= 2
 
   const guardar = async () => {
     setError(null)
     const datos: DatosGasto = {
       categoria_mensual_id: categoriaId,
       descripcion,
-      monto: leerMonto(monto),
+      monto: moneda === 'USD' ? (enPesos ?? 0) : leerMonto(monto),
       fecha_transaccion: fecha,
       medio_pago: medioPago,
       tarjeta_id: medioPago === 'credito' ? tarjetaId || null : null,
+      moneda,
+      monto_original: moneda === 'USD' ? leerMonto(monto) : null,
+      cotizacion: moneda === 'USD' ? leerMonto(cotizacion) : null,
+      tipo_cotizacion: moneda === 'USD' ? tipoCotizacion : null,
+      cuenta_id:
+        medioPago !== 'credito' && cuentasPosibles.some((c) => c.id === cuentaId) ? cuentaId : null,
     }
     try {
       // Se valida antes para no guardar sin conexion un gasto que despues se rechace.
@@ -239,8 +335,19 @@ function FormularioGasto({
           Es la cuota {cuota} de una compra con tarjeta: se cambia desde Tarjetas.
         </Texto>
       )}
+      {!esCuota && (
+        <Chips
+          etiquetaAccesible="Moneda"
+          opciones={[
+            { valor: 'ARS', etiqueta: 'Pesos' },
+            { valor: 'USD', etiqueta: 'Dólares' },
+          ]}
+          valor={moneda}
+          onCambio={(v) => !soloLectura && elegirMoneda(v as Moneda)}
+        />
+      )}
       <CampoTexto
-        etiqueta="Monto"
+        etiqueta={moneda === 'USD' ? 'Monto en dólares' : 'Monto'}
         grande
         value={monto}
         onChangeText={setMonto}
@@ -249,10 +356,40 @@ function FormularioGasto({
         autoFocus={!editando}
         editable={!soloLectura}
       />
+      {moneda === 'USD' && (
+        <>
+          <Campo etiqueta="Dólar">
+            <Chips
+              etiquetaAccesible="Tipo de dólar"
+              opciones={Object.entries(NOMBRE_COTIZACION).map(([valor, etiqueta]) => ({
+                valor,
+                etiqueta,
+              }))}
+              valor={tipoCotizacion}
+              onCambio={(v) => !soloLectura && elegirCotizacion(v as TipoCotizacionGasto)}
+            />
+          </Campo>
+          <CampoTexto
+            etiqueta="Cotización"
+            value={cotizacion}
+            onChangeText={(v) => {
+              setCotizacion(v)
+              setTipoCotizacion('manual')
+            }}
+            keyboardType="decimal-pad"
+            editable={!soloLectura}
+          />
+          <Texto tenue>
+            {enPesos != null
+              ? `Se registran ${formatCurrency(enPesos)} en el presupuesto.`
+              : 'Cargá el monto y la cotización para ver cuánto es en pesos.'}
+          </Texto>
+        </>
+      )}
       <CampoTexto
         etiqueta="Descripción"
         value={descripcion}
-        onChangeText={setDescripcion}
+        onChangeText={cambiarDescripcion}
         placeholder="Supermercado, nafta…"
         editable={!soloLectura}
       />
@@ -263,6 +400,8 @@ function FormularioGasto({
           valor={fondoId}
           onCambio={(id) => {
             if (soloLectura) return
+            setCategoriaManual(true)
+            setReglaAplicada(null)
             setFondoId(id)
             setCategoriaId('')
           }}
@@ -275,12 +414,34 @@ function FormularioGasto({
               etiquetaAccesible="Categoría"
               opciones={categorias.map((cat) => ({ valor: cat.id, etiqueta: cat.nombre }))}
               valor={categoriaId}
-              onCambio={(id) => !soloLectura && setCategoriaId(id)}
+              onCambio={(id) => {
+                if (soloLectura) return
+                setCategoriaManual(true)
+                setReglaAplicada(null)
+                setCategoriaId(id)
+              }}
             />
           ) : (
             <Texto tenue>Este fondo no tiene categorías.</Texto>
           )}
         </Campo>
+      )}
+      {reglaAplicada && (
+        <Texto variante="chico" tenue>
+          Categoría elegida por la regla «{reglaAplicada.patron}».
+        </Texto>
+      )}
+      {puedeRecordar && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Texto variante="chico" style={{ flex: 1 }}>
+            Usar siempre esta categoría para «{patronSugerido(descripcion)}»
+          </Texto>
+          <Switch
+            accessibilityLabel="Usar siempre esta categoría"
+            value={recordar}
+            onValueChange={setRecordar}
+          />
+        </View>
       )}
       <Campo etiqueta="Medio de pago">
         <Chips
@@ -299,6 +460,19 @@ function FormularioGasto({
               .map((t) => ({ valor: t.id, etiqueta: t.nombre }))}
             valor={tarjetaId}
             onCambio={(v) => !soloLectura && setTarjetaId(v === tarjetaId ? '' : v)}
+          />
+        </Campo>
+      )}
+      {medioPago !== 'credito' && !esCuota && cuentasPosibles.length > 0 && (
+        <Campo etiqueta="Cuenta">
+          <Chips
+            etiquetaAccesible="Cuenta"
+            opciones={cuentasPosibles.map((c) => ({
+              valor: c.id,
+              etiqueta: c.moneda === 'USD' ? `${c.nombre} (USD)` : c.nombre,
+            }))}
+            valor={cuentaId}
+            onCambio={(v) => !soloLectura && setCuentaId(v === cuentaId ? '' : v)}
           />
         </Campo>
       )}

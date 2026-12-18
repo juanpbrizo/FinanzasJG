@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer'
 import { expect, test } from '@playwright/test'
 import { instalarSupabaseFalso, PERIODO } from './supabaseFalso'
 
@@ -29,6 +30,111 @@ test('cargar un gasto con el botón +', async ({ page }) => {
     descripcion: 'Panadería',
     monto: 1500,
     medio_pago: 'efectivo',
+  })
+})
+
+test('cargar un gasto en dólares', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByRole('radio', { name: 'Dólares' }).click()
+  await page.getByLabel('Monto en dólares').fill('20')
+  // Propone el dolar oficial guardado; se cambia por el de tarjeta.
+  await expect(page.getByLabel('Cotización')).toHaveValue('1450')
+  await page.getByLabel('Dólar', { exact: true }).selectOption('tarjeta')
+  await expect(page.getByText(/Se registran \$\s?37\.700,00/)).toBeVisible()
+  await page.getByLabel('Descripción').fill('Libro')
+  await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
+  await page.getByLabel('Categoría').selectOption({ label: 'Super' })
+  await page.getByRole('button', { name: 'Guardar' }).click()
+
+  await expect(page.getByText('Gasto registrado')).toBeVisible()
+  const [alta] = escrituras('/rest/v1/movimientos')
+  expect(alta.cuerpo[0]).toMatchObject({
+    descripcion: 'Libro',
+    monto: 37700,
+    moneda: 'USD',
+    monto_original: 20,
+    cotizacion: 1885,
+    tipo_cotizacion: 'tarjeta',
+  })
+})
+
+test('cargar un gasto desde una cuenta', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByLabel('Monto').fill('800')
+  await page.getByLabel('Descripción').fill('Farmacia')
+  await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
+  await page.getByLabel('Categoría').selectOption({ label: 'Super' })
+  // En pesos no se ofrece la cuenta en dolares.
+  await expect(page.getByLabel('Cuenta', { exact: true }).locator('option')).toHaveText([
+    'Sin cuenta',
+    'Banco',
+  ])
+  await page.getByLabel('Cuenta', { exact: true }).selectOption({ label: 'Banco' })
+  await page.getByRole('button', { name: 'Guardar' }).click()
+
+  await expect(page.getByText('Gasto registrado')).toBeVisible()
+  const [alta] = escrituras('/rest/v1/movimientos')
+  expect(alta.cuerpo[0]).toMatchObject({ descripcion: 'Farmacia', cuenta_id: 'cta-banco' })
+})
+
+test('conciliar una cuenta con el saldo real', async ({ page }) => {
+  await page.goto('#/cuentas')
+  await expect(page.getByText('$ 250.000,00').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Conciliar' }).first().click()
+  await page.getByLabel('Saldo real').fill('245000')
+  await expect(page.getByText(/Ajuste de −\$\s?5\.000,00/)).toBeVisible()
+  await page.getByRole('button', { name: 'Conciliar' }).last().click()
+
+  await expect(page.getByText('Saldo conciliado')).toBeVisible()
+  const [ajuste] = escrituras('/rest/v1/movimientos_cuenta')
+  expect(ajuste.cuerpo[0]).toMatchObject({
+    tipo: 'ajuste',
+    desde_cuenta_id: 'cta-banco',
+    hacia_cuenta_id: null,
+    monto: 5000,
+  })
+})
+
+test('ponerle una meta a un fondo de ahorro', async ({ page }) => {
+  await page.goto(`#/analytics/${PERIODO}`)
+  await page.getByRole('button', { name: 'Ponerle meta' }).click()
+  await page.getByLabel('Objetivo').fill('500000')
+  await page.getByLabel('Para cuándo (opcional)').fill('2027-12')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+
+  await expect(page.getByRole('dialog')).toBeHidden()
+  const [cambio] = escrituras('/rest/v1/fondos_plantilla')
+  expect(cambio.metodo).toBe('PATCH')
+  expect(cambio.cuerpo).toMatchObject({
+    meta_monto: 500000,
+    meta_fecha: '2027-12-01',
+    meta_inicial: 0,
+  })
+})
+
+test('las reglas eligen la categoría y se pueden crear al cargar', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByLabel('Monto').fill('1000')
+  await page.getByLabel('Descripción').fill('Renovación Plazo fijo')
+  await expect(page.getByLabel('Fondo')).toHaveValue('f-ahorro')
+  await expect(page.getByLabel('Categoría')).toHaveValue('c-plazo')
+  await expect(page.getByText('Categoría elegida por la regla «plazo».')).toBeVisible()
+
+  // Sin regla: se elige a mano y se pide recordarla.
+  await page.getByLabel('Descripción').fill('Carrefour Express')
+  await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
+  await page.getByLabel('Categoría').selectOption({ label: 'Super' })
+  await page.getByLabel('Usar siempre esta categoría para «carrefour express»').check()
+  await page.getByRole('button', { name: 'Guardar' }).click()
+
+  await expect(page.getByText('Gasto registrado')).toBeVisible()
+  await expect.poll(() => escrituras('/rest/v1/reglas_categoria').length).toBe(1)
+  expect(escrituras('/rest/v1/reglas_categoria')[0].cuerpo[0]).toEqual({
+    patron: 'carrefour express',
+    categoria_plantilla_id: 'cp-super',
   })
 })
 
@@ -111,4 +217,46 @@ test('buscar movimientos en todos los meses', async ({ page }) => {
       ),
     )
     .toBe(true)
+})
+
+test('importar un extracto en CSV', async ({ page }) => {
+  const [anio, mes] = PERIODO.split('-')
+  const csv = [
+    'Fecha;Concepto;Importe',
+    `03/${mes}/${anio};COTO;-40.000,00`,
+    `05/${mes}/${anio};PLAZO FIJO BANCO;-150.000,00`,
+    `06/${mes}/${anio};Farmacia;-2.500,50`,
+    `07/${mes}/${anio};Transferencia recibida;80.000,00`,
+  ].join('\n')
+
+  await page.goto(`#/importar/${PERIODO}`)
+  await page.getByLabel('Archivo a importar').setInputFiles({
+    name: 'extracto.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv, 'utf-8'),
+  })
+  await expect(page.getByText('4 movimientos leídos')).toBeVisible()
+  // Coto ya está cargado, el ingreso viene destildado y la regla eligió Plazo fijo.
+  await expect(page.getByLabel('Importar COTO')).not.toBeChecked()
+  await expect(page.getByLabel('Importar Transferencia recibida')).not.toBeChecked()
+  await expect(page.getByLabel('Categoría de PLAZO FIJO BANCO')).toHaveValue('c-plazo')
+  await page.getByLabel('Categoría de Farmacia').selectOption({ label: 'Super' })
+  await page.getByRole('button', { name: 'Importar 2' }).click()
+
+  await expect(page.getByRole('status')).toContainText('se importaron 2 gastos')
+  const insert = escrituras('/rest/v1/movimientos').find((p) => Array.isArray(p.cuerpo))
+  expect(insert.cuerpo).toMatchObject([
+    { descripcion: 'PLAZO FIJO BANCO', monto: 150000, categoria_mensual_id: 'c-plazo' },
+    { descripcion: 'Farmacia', monto: 2500.5, categoria_mensual_id: 'c-super' },
+  ])
+})
+
+test('ver la evolución anual en pesos de hoy', async ({ page }) => {
+  await page.goto(`#/analytics/${PERIODO}`)
+  await page.getByRole('button', { name: 'Pesos de hoy' }).click()
+  await expect(page.getByText('Montos ajustados por inflación')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pesos de hoy' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
 })

@@ -18,13 +18,24 @@ describe('resolverUltimoGasto', () => {
       fondoNombre: 'Casa',
       categoriaNombre: 'Luz',
       medioPago: 'debito',
+      cuentaId: 'cta-1',
     })
-    expect(r).toEqual({ fondo_id: 'f1', categoria_mensual_id: 'c2', medio_pago: 'debito' })
+    expect(r).toEqual({
+      fondo_id: 'f1',
+      categoria_mensual_id: 'c2',
+      medio_pago: 'debito',
+      cuenta_id: 'cta-1',
+    })
   })
 
   it('si la categoria ya no existe deja el fondo y la categoria vacia', () => {
     const r = resolverUltimoGasto(fondos, { fondoNombre: 'Casa', categoriaNombre: 'Gas' })
-    expect(r).toEqual({ fondo_id: 'f1', categoria_mensual_id: '', medio_pago: 'efectivo' })
+    expect(r).toEqual({
+      fondo_id: 'f1',
+      categoria_mensual_id: '',
+      medio_pago: 'efectivo',
+      cuenta_id: '',
+    })
   })
 
   it('sin datos previos devuelve todo vacio', () => {
@@ -32,6 +43,7 @@ describe('resolverUltimoGasto', () => {
       fondo_id: '',
       categoria_mensual_id: '',
       medio_pago: 'efectivo',
+      cuenta_id: '',
     })
   })
 })

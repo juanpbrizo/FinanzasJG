@@ -1,3 +1,4 @@
+import { detalleMoneda } from '../moneda/cotizaciones'
 import { getSupabase } from '../supabase'
 import {
   escaparLike,
@@ -29,6 +30,9 @@ export async function buscarMovimientos(
       descripcion,
       monto,
       medio_pago,
+      moneda,
+      monto_original,
+      cotizacion,
       numero_cuota,
       total_cuotas,
       categorias_mensuales!inner(
@@ -59,6 +63,8 @@ export async function buscarMovimientos(
     descripcion: m.descripcion,
     monto: Number(m.monto),
     medioPago: m.medio_pago,
+    /** F1: "USD 10,00 a $ 1.500" en gastos en dolares. */
+    enDolares: detalleMoneda(m),
     cuota: m.numero_cuota ? `${m.numero_cuota}/${m.total_cuotas}` : null,
     categoria: m.categorias_mensuales?.nombre ?? '',
     fondo: m.categorias_mensuales?.fondos_mensuales?.nombre ?? '',

@@ -21,6 +21,7 @@ export default function SuscripcionesForm({
   const esEdicion = Boolean(suscripcionInicial)
   const [nombre, setNombre] = useState(suscripcionInicial?.nombre || '')
   const [monto, setMonto] = useState(suscripcionInicial?.monto ?? '')
+  const [moneda, setMoneda] = useState(suscripcionInicial?.moneda || 'ARS')
   const [tarjetaId, setTarjetaId] = useState(suscripcionInicial?.tarjeta_id || '')
   const [categoriaId, setCategoriaId] = useState(suscripcionInicial?.categoria_plantilla_id || '')
   const [frecuencia, setFrecuencia] = useState(suscripcionInicial?.frecuencia || 'MENSUAL')
@@ -71,6 +72,7 @@ export default function SuscripcionesForm({
       const payload = {
         nombre: nombre.trim(),
         monto: parseFloat(monto),
+        moneda,
         tarjeta_id: tarjetaId,
         categoria_plantilla_id: categoriaId,
         frecuencia,
@@ -84,6 +86,7 @@ export default function SuscripcionesForm({
       if (!esEdicion) {
         setNombre('')
         setMonto('')
+        setMoneda('ARS')
         setTarjetaId('')
         setCategoriaId('')
         setFrecuencia('MENSUAL')
@@ -96,7 +99,10 @@ export default function SuscripcionesForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-4 rounded-lg border border-slate-200 bg-white p-4"
+    >
       <div>
         <label className="block text-sm font-medium text-slate-900">Nombre del servicio</label>
         <Input
@@ -109,14 +115,33 @@ export default function SuscripcionesForm({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-slate-900">Monto ($)</label>
-          <Input
-            type="number"
-            value={monto}
-            onChange={(e) => setMonto(e.target.value)}
-            placeholder="10000"
-            step="0.01"
-          />
+          <label htmlFor="suscripcion-monto" className="block text-sm font-medium text-slate-900">
+            Monto
+          </label>
+          <div className="flex gap-2">
+            <select
+              aria-label="Moneda"
+              value={moneda}
+              onChange={(e) => setMoneda(e.target.value)}
+              className="rounded-md border-0 px-2 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300"
+            >
+              <option value="ARS">$</option>
+              <option value="USD">USD</option>
+            </select>
+            <Input
+              id="suscripcion-monto"
+              type="number"
+              value={monto}
+              onChange={(e) => setMonto(e.target.value)}
+              placeholder={moneda === 'USD' ? '9,99' : '10000'}
+              step="0.01"
+            />
+          </div>
+          {moneda === 'USD' && (
+            <p className="mt-1 text-xs text-slate-500">
+              Cada mes se pasa a pesos con el dólar tarjeta (o el oficial) de Ajustes.
+            </p>
+          )}
         </div>
 
         <div>
@@ -187,9 +212,7 @@ export default function SuscripcionesForm({
 
       {categorias && categorias.length > 0 && (
         <div>
-          <label className="block text-sm font-medium text-slate-900">
-            Categoría
-          </label>
+          <label className="block text-sm font-medium text-slate-900">Categoría</label>
           <select
             value={categoriaId}
             onChange={(e) => setCategoriaId(e.target.value)}

@@ -6,6 +6,7 @@ import GastoPorFondoDonut from './components/GastoPorFondoDonut'
 import PresupuestadoVsRealBar from './components/PresupuestadoVsRealBar'
 import EvolucionFinancieraLine from './components/EvolucionFinancieraLine'
 import BotonExportarCSV from './components/BotonExportarCSV'
+import MetasAhorro from './components/MetasAhorro'
 import {
   usePeriodo,
   useFondosMensuales,
@@ -35,12 +36,12 @@ export default function DashboardAnalyticsPage() {
   return (
     <div className="space-y-6">
       {/* Encabezado con selector de período */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Análisis Financiero</h1>
           <p className="text-sm text-gray-600 mt-1">Dashboard de gastos, tendencias y proyecciones</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <PeriodSelector periodo={periodo} />
           <BotonExportarCSV
             movimientos={movimientos}
@@ -58,6 +59,8 @@ export default function DashboardAnalyticsPage() {
         {/* Barras: Presupuestado vs Real */}
         <PresupuestadoVsRealBar fondos={fondos} isLoading={fondosLoading} />
       </div>
+
+      <MetasAhorro />
 
       {/* Línea: Evolución anual */}
       <EvolucionFinancieraLine analyticsAnual={analyticsAnual} isLoading={analyticsLoading} />

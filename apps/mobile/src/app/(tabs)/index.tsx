@@ -16,6 +16,7 @@ import {
   useResumenPeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
 import { AnalisisMes } from '../../componentes/AnalisisMes'
+import { MetasAhorro } from '../../componentes/MetasAhorro'
 import { CierreMes } from '../../componentes/CierreMes'
 import { IngresosDelMes } from '../../componentes/IngresosDelMes'
 import { Pendientes } from '../../componentes/Pendientes'
@@ -174,6 +175,7 @@ export default function PantallaMes() {
               onPress={() => router.push({ pathname: '/transferencia', params: { periodo } })}
             />
           )}
+          <MetasAhorro />
           <CierreMes periodo={periodo} cerrado={cerrado} />
         </ScrollView>
       )}

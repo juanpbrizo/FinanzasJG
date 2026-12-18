@@ -194,6 +194,7 @@ export default function MovimientosPage() {
                     <p className="mt-0.5 text-xs text-slate-500">
                       {formatDate(f.fecha)} · {f.fondo} / {f.categoria} ·{' '}
                       {MEDIO_LABEL[f.medioPago] ?? f.medioPago}
+                      {f.enDolares && ` · ${f.enDolares}`}
                     </p>
                     {f.periodo && (
                       <Link

@@ -2,6 +2,8 @@ export interface UltimoGasto {
   fondoNombre: string
   categoriaNombre: string
   medioPago?: string
+  /** F2: las cuentas no cambian de id entre meses, se guarda el id. */
+  cuentaId?: string | null
 }
 
 interface FondoConCategorias {
@@ -23,6 +25,7 @@ export function resolverUltimoGasto(
     fondo_id: '',
     categoria_mensual_id: '',
     medio_pago: ultimo?.medioPago || 'efectivo',
+    cuenta_id: ultimo?.cuentaId || '',
   }
   if (!ultimo || !fondos?.length) return vacio
   const fondo = fondos.find((f) => f.nombre === ultimo.fondoNombre)
@@ -34,5 +37,6 @@ export function resolverUltimoGasto(
     fondo_id: fondo.id,
     categoria_mensual_id: categoria?.id ?? '',
     medio_pago: vacio.medio_pago,
+    cuenta_id: vacio.cuenta_id,
   }
 }

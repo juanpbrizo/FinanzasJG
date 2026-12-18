@@ -1,3 +1,4 @@
+import { formatUsd } from '@finanzasjg/core/moneda/cotizaciones'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 
 /**
@@ -46,7 +47,10 @@ export default function SuscripcionesList({
             Tarjeta: {obtenerNombreTarjeta(suscripcion.tarjeta_id)}
           </p>
           <p className="text-xs text-slate-600">
-            Categoría: {suscripcion.categoria_plantilla_id ? obtenerNombreCategoria(suscripcion.categoria_plantilla_id) : 'A asignar'}
+            Categoría:{' '}
+            {suscripcion.categoria_plantilla_id
+              ? obtenerNombreCategoria(suscripcion.categoria_plantilla_id)
+              : 'A asignar'}
           </p>
           <p className="text-xs text-slate-600">
             Frecuencia: {suscripcion.frecuencia}
@@ -58,7 +62,9 @@ export default function SuscripcionesList({
 
         <div className="flex flex-col items-end gap-2">
           <span className="font-semibold text-slate-900">
-            {formatCurrency(suscripcion.monto)}
+            {suscripcion.moneda === 'USD'
+              ? formatUsd(Number(suscripcion.monto))
+              : formatCurrency(suscripcion.monto)}
           </span>
           <div className="flex gap-2">
             <button
@@ -95,19 +101,19 @@ export default function SuscripcionesList({
     <div className="space-y-4">
       {suscripcionesActivas.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-slate-900">Activas ({suscripcionesActivas.length})</h3>
-          <div className="space-y-2">
-            {suscripcionesActivas.map(renderSuscripcion)}
-          </div>
+          <h3 className="mb-2 text-sm font-semibold text-slate-900">
+            Activas ({suscripcionesActivas.length})
+          </h3>
+          <div className="space-y-2">{suscripcionesActivas.map(renderSuscripcion)}</div>
         </div>
       )}
 
       {suscripcionesInactivas.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-slate-600">Inactivas ({suscripcionesInactivas.length})</h3>
-          <div className="space-y-2">
-            {suscripcionesInactivas.map(renderSuscripcion)}
-          </div>
+          <h3 className="mb-2 text-sm font-semibold text-slate-600">
+            Inactivas ({suscripcionesInactivas.length})
+          </h3>
+          <div className="space-y-2">{suscripcionesInactivas.map(renderSuscripcion)}</div>
         </div>
       )}
     </div>

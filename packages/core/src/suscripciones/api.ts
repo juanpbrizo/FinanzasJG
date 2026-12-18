@@ -19,6 +19,8 @@ export interface DatosSuscripcion {
   mes_cobro_anual?: number | string | null
   dia_vencimiento: number | string
   activa?: boolean
+  /** F1: moneda del monto. Las de USD se pasan a pesos al liquidar cada mes. */
+  moneda?: 'ARS' | 'USD'
 }
 
 /**
@@ -113,6 +115,7 @@ export async function crearSuscripcion(payload: DatosSuscripcion) {
         frecuencia,
         mes_cobro_anual: frecuencia === 'ANUAL' ? mes_cobro_anual : null,
         dia_vencimiento,
+        moneda: payload.moneda === 'USD' ? 'USD' : 'ARS',
       },
     ])
     .select()
@@ -154,6 +157,10 @@ export async function actualizarSuscripcion(
 
   if ('activa' in payload) {
     update.activa = Boolean(payload.activa)
+  }
+
+  if ('moneda' in payload) {
+    update.moneda = payload.moneda === 'USD' ? 'USD' : 'ARS'
   }
 
   if ('tarjeta_id' in payload) {

@@ -1,3 +1,4 @@
+import { detalleMoneda } from '@finanzasjg/core/moneda/cotizaciones'
 import { useMemo } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import Modal from '../../../components/ui/Modal'
@@ -74,6 +75,7 @@ export default function DetalleGastosFondoModal({
                     <p className="truncate text-xs text-slate-500">
                       {formatDate(gasto.fecha_transaccion)} · {gasto.categoria_nombre} ·{' '}
                       {MEDIOS_PAGO[gasto.medio_pago] ?? gasto.medio_pago}
+                      {detalleMoneda(gasto) && ` · ${detalleMoneda(gasto)}`}
                     </p>
                   </div>
 
