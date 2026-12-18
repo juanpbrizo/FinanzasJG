@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
-import { History, Plus, RefreshCw } from 'lucide-react'
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { History, Plus, RefreshCw, Upload } from 'lucide-react'
 import { esPeriodoValido, periodoActual } from '@finanzasjg/core/formatters'
 import Spinner from '../../components/ui/Spinner'
 import Button from '../../components/ui/Button'
@@ -307,6 +307,15 @@ export default function MesPage() {
               <Plus className="w-4 h-4" />
               Agregar Ingreso
             </Button>
+            {!estaCerrado && (
+              <Link
+                to={`/importar/${periodo}`}
+                className="inline-flex min-h-[2.5rem] items-center gap-2 rounded-md bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
+              >
+                <Upload className="w-4 h-4" />
+                Importar
+              </Link>
+            )}
             <Button
               variant="outline"
               size="sm"

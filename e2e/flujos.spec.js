@@ -217,3 +217,35 @@ test('buscar movimientos en todos los meses', async ({ page }) => {
     )
     .toBe(true)
 })
+
+test('importar un extracto en CSV', async ({ page }) => {
+  const [anio, mes] = PERIODO.split('-')
+  const csv = [
+    'Fecha;Concepto;Importe',
+    `03/${mes}/${anio};COTO;-40.000,00`,
+    `05/${mes}/${anio};PLAZO FIJO BANCO;-150.000,00`,
+    `06/${mes}/${anio};Farmacia;-2.500,50`,
+    `07/${mes}/${anio};Transferencia recibida;80.000,00`,
+  ].join('\n')
+
+  await page.goto(`#/importar/${PERIODO}`)
+  await page.getByLabel('Archivo a importar').setInputFiles({
+    name: 'extracto.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv, 'utf-8'),
+  })
+  await expect(page.getByText('4 movimientos leídos')).toBeVisible()
+  // Coto ya está cargado, el ingreso viene destildado y la regla eligió Plazo fijo.
+  await expect(page.getByLabel('Importar COTO')).not.toBeChecked()
+  await expect(page.getByLabel('Importar Transferencia recibida')).not.toBeChecked()
+  await expect(page.getByLabel('Categoría de PLAZO FIJO BANCO')).toHaveValue('c-plazo')
+  await page.getByLabel('Categoría de Farmacia').selectOption({ label: 'Super' })
+  await page.getByRole('button', { name: 'Importar 2' }).click()
+
+  await expect(page.getByRole('status')).toContainText('se importaron 2 gastos')
+  const insert = escrituras('/rest/v1/movimientos').find((p) => Array.isArray(p.cuerpo))
+  expect(insert.cuerpo).toMatchObject([
+    { descripcion: 'PLAZO FIJO BANCO', monto: 150000, categoria_mensual_id: 'c-plazo' },
+    { descripcion: 'Farmacia', monto: 2500.5, categoria_mensual_id: 'c-super' },
+  ])
+})

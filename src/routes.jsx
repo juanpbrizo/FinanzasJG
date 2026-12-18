@@ -20,6 +20,7 @@ const MesPage = lazy(() => import('./features/presupuesto/MesPage'))
 const TarjetasPage = lazy(() => import('./features/tarjetas/TarjetasPage'))
 const SuscripcionesPage = lazy(() => import('./features/suscripciones/SuscripcionesPage'))
 const MovimientosPage = lazy(() => import('./features/movimientos/MovimientosPage'))
+const ImportarPage = lazy(() => import('./features/importar/ImportarPage'))
 const CuentasPage = lazy(() => import('./features/cuentas/CuentasPage'))
 const ConfiguracionPage = lazy(() => import('./features/configuracion/ConfiguracionPage'))
 
@@ -78,6 +79,14 @@ export default function AppRoutes() {
             element={
               <Pagina>
                 <SuscripcionesPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="importar/:periodo"
+            element={
+              <Pagina>
+                <ImportarPage />
               </Pagina>
             }
           />

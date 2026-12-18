@@ -225,18 +225,20 @@ export async function instalarSupabaseFalso(context) {
     else if (ruta === '/rest/v1/reglas_categoria') {
       cuerpo = null
       estado = metodo === 'POST' ? 201 : 204
-    }
-    else if (ruta === '/rest/v1/movimientos_cuenta' && metodo === 'POST') {
+    } else if (ruta === '/rest/v1/movimientos_cuenta' && metodo === 'POST') {
       cuerpo = null
       estado = 201
     } else if (ruta === '/rest/v1/fondos_plantilla') cuerpo = datos.plantilla
     else if (ruta === '/rest/v1/movimientos' && metodo === 'POST') {
-      const nuevo = { id: `m-${pedidos.length + 10}`, ...(req.postDataJSON()?.[0] ?? {}) }
-      const cat = datos.fondos
-        .flatMap((f) => f.categorias_mensuales)
-        .find((c) => c.id === nuevo.categoria_mensual_id)
-      cat?.movimientos.push(nuevo)
-      cuerpo = [nuevo]
+      const filas = [req.postDataJSON()].flat()
+      cuerpo = filas.map((fila, i) => {
+        const nuevo = { id: `m-${pedidos.length + 10}-${i}`, ...fila }
+        const cat = datos.fondos
+          .flatMap((f) => f.categorias_mensuales)
+          .find((c) => c.id === nuevo.categoria_mensual_id)
+        cat?.movimientos.push(nuevo)
+        return nuevo
+      })
       estado = 201
     } else if (ruta === '/rest/v1/movimientos' && (metodo === 'PATCH' || metodo === 'DELETE')) {
       const id = url.searchParams.get('id')?.replace('eq.', '')
@@ -251,9 +253,10 @@ export async function instalarSupabaseFalso(context) {
     } else if (ruta === '/rest/v1/ingresos') {
       const id = url.searchParams.get('id')?.replace('eq.', '')
       if (metodo === 'POST') {
-        const nuevo = { id: `i-${pedidos.length + 10}`, ...(req.postDataJSON()?.[0] ?? {}) }
-        datos.ingresos.push(nuevo)
-        cuerpo = [nuevo]
+        cuerpo = [req.postDataJSON()]
+          .flat()
+          .map((fila, i) => ({ id: `i-${pedidos.length + 10}-${i}`, ...fila }))
+        datos.ingresos.push(...cuerpo)
         estado = 201
       } else if (metodo === 'PATCH') {
         const i = datos.ingresos.findIndex((x) => x.id === id)
