@@ -39,6 +39,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Tipos
+        run: npm run typecheck
+
       - name: Tests
         run: npm test
 
@@ -48,6 +51,12 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Sentry: el DSN es publico (solo sirve para enviar errores).
+          VITE_SENTRY_DSN: https://f1b8061770e70e0f3a7eb474adde78e7@o4512624170696704.ingest.us.sentry.io/4512624198221824
+          VITE_SENTRY_ENVIRONMENT: production
+          VITE_SENTRY_RELEASE: finanzasjg-web@${{ github.sha }}
+          # Con este secreto el build sube los source maps a Sentry. Sin el, se saltea.
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v4

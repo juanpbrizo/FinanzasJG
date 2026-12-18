@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { buscarMovimientos } from './api'
-import { normalizarFiltros } from './filtros'
+import { normalizarFiltros, type FiltrosMovimientos } from './filtros'
 
 /** Devuelve `valor` recien cuando dejo de cambiar durante `ms`. */
-export function useDebounce(valor, ms = 300) {
+export function useDebounce<T>(valor: T, ms = 300): T {
   const [estable, setEstable] = useState(valor)
   useEffect(() => {
     const t = setTimeout(() => setEstable(valor), ms)
@@ -13,7 +13,7 @@ export function useDebounce(valor, ms = 300) {
   return estable
 }
 
-export function useBuscarMovimientos(filtros) {
+export function useBuscarMovimientos(filtros: Partial<FiltrosMovimientos>) {
   const normalizados = normalizarFiltros(filtros)
   return useQuery({
     // Se usa la clave 'movimientos_periodo' como prefijo para que crear,

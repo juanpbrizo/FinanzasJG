@@ -10,9 +10,9 @@ import {
   useActualizarSuscripcion,
   useDesactivarSuscripcion,
   useEliminarSuscripcion,
-} from './hooks'
-import { useTarjetas } from '../tarjetas/hooks'
-import { useFondosPlantilla } from '../presupuesto/hooks'
+} from '@finanzasjg/core/suscripciones/hooks'
+import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
+import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
 import { useConfirm } from '../../components/ui/confirmContext'
 
 /**

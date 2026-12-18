@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { estadoFondo, fondosEnAlerta, gastoDelFondo } from './estadoFondo'
 
-const fondo = (presupuesto, ...montos) => ({
+const fondo = (presupuesto: number, ...montos: (number | string)[]) => ({
   nombre: `F${presupuesto}`,
   monto_presupuestado: presupuesto,
   categorias_mensuales: [{ movimientos: montos.map((monto) => ({ monto })) }],

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes as RoutesBase } from 'react-router-dom'
+import { withSentryReactRouterV7Routing } from '@sentry/react'
 import AppLayout from './components/AppLayout'
 import NotFoundPage from './components/NotFoundPage'
 import Spinner from './components/ui/Spinner'
@@ -7,10 +8,13 @@ import LoginPage from './features/auth/LoginPage'
 import NuevaPasswordPage from './features/auth/NuevaPasswordPage'
 import { useAuth } from './features/auth/useAuth'
 import ProtectedRoute from './features/auth/ProtectedRoute'
-import { periodoActual } from './lib/formatters'
+import { periodoActual } from '@finanzasjg/core/formatters'
 
 // Cada pagina se descarga recien cuando se visita: el dashboard (con Recharts)
 // ya no pesa en la carga inicial, lo que importa sobre todo en el celular.
+// Con Sentry activo, cada cambio de pantalla se mide como una transaccion.
+const Routes = withSentryReactRouterV7Routing(RoutesBase)
+
 const DashboardAnalyticsPage = lazy(() => import('./features/dashboard/DashboardAnalyticsPage'))
 const MesPage = lazy(() => import('./features/presupuesto/MesPage'))
 const TarjetasPage = lazy(() => import('./features/tarjetas/TarjetasPage'))

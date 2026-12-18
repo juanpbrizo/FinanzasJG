@@ -3,20 +3,20 @@ import * as api from './api'
 
 // Query keys
 const queryKeys = {
-  periodo: (periodo) => ['periodo', periodo],
-  resumen: (periodoId) => ['resumen', periodoId],
-  fondos: (periodoId) => ['fondos', periodoId],
-  ingresos: (periodoId) => ['ingresos', periodoId],
+  periodo: (periodo: string | null | undefined) => ['periodo', periodo],
+  resumen: (periodoId: string | null | undefined) => ['resumen', periodoId],
+  fondos: (periodoId: string | null | undefined) => ['fondos', periodoId],
+  ingresos: (periodoId: string | null | undefined) => ['ingresos', periodoId],
   fondosPlantilla: () => ['fondosPlantilla'],
 }
 
 /**
  * Obtiene un periodo especifico: verifica si existe.
  */
-export function usePeriodo(periodo) {
+export function usePeriodo(periodo: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.periodo(periodo),
-    queryFn: () => api.obtenerPeriodo(periodo),
+    queryFn: () => api.obtenerPeriodo(periodo as string),
     enabled: !!periodo,
     staleTime: 1000 * 60 * 5,
   })
@@ -25,10 +25,10 @@ export function usePeriodo(periodo) {
 /**
  * Obtiene el resumen del periodo: ingresos, presupuesto, gasto, dinero sin asignar.
  */
-export function useResumenPeriodo(periodoId) {
+export function useResumenPeriodo(periodoId: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.resumen(periodoId),
-    queryFn: () => api.obtenerResumenPeriodo(periodoId),
+    queryFn: () => api.obtenerResumenPeriodo(periodoId as string),
     enabled: !!periodoId,
     staleTime: 1000 * 60 * 5,
   })
@@ -37,10 +37,10 @@ export function useResumenPeriodo(periodoId) {
 /**
  * Obtiene los fondos mensuales con sus categorias y movimientos del periodo.
  */
-export function useFondosMensuales(periodoId) {
+export function useFondosMensuales(periodoId: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.fondos(periodoId),
-    queryFn: () => api.obtenerFondosMensuales(periodoId),
+    queryFn: () => api.obtenerFondosMensuales(periodoId as string),
     enabled: !!periodoId,
     staleTime: 1000 * 60 * 5,
   })
@@ -49,10 +49,10 @@ export function useFondosMensuales(periodoId) {
 /**
  * Obtiene los ingresos registrados en el periodo.
  */
-export function useIngresos(periodoId) {
+export function useIngresos(periodoId: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.ingresos(periodoId),
-    queryFn: () => api.obtenerIngresos(periodoId),
+    queryFn: () => api.obtenerIngresos(periodoId as string),
     enabled: !!periodoId,
     staleTime: 1000 * 60 * 5,
   })
@@ -79,7 +79,7 @@ export function useMutateInicializarPeriodo() {
   return useMutation({
     // Se envuelve para evitar que TanStack Query pase su objeto de contexto
     // como segundo argumento (p_arrastrar_saldos).
-    mutationFn: (periodo) => api.inicializarPeriodo(periodo),
+    mutationFn: (periodo: string) => api.inicializarPeriodo(periodo),
     onSuccess: (periodoId, periodo) => {
       // Invalida las queries relacionadas para que se refresquen.
       queryClient.invalidateQueries({ queryKey: queryKeys.periodo(periodo) })
@@ -100,7 +100,7 @@ export function useSincronizarFondos() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (periodo) => api.sincronizarFondosDesdePlantilla(periodo),
+    mutationFn: (periodo: string) => api.sincronizarFondosDesdePlantilla(periodo),
     onSuccess: (_creados, periodo) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.periodo(periodo) })
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
@@ -122,7 +122,13 @@ export function useActualizarFondoMensual() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ fondoId, payload }) => api.actualizarFondoMensual(fondoId, payload),
+    mutationFn: ({
+      fondoId,
+      payload,
+    }: {
+      fondoId: string
+      payload: Parameters<typeof api.actualizarFondoMensual>[1]
+    }) => api.actualizarFondoMensual(fondoId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
@@ -160,7 +166,13 @@ export function useActualizarGasto() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ movimientoId, payload }) => api.actualizarGasto(movimientoId, payload),
+    mutationFn: ({
+      movimientoId,
+      payload,
+    }: {
+      movimientoId: string
+      payload: Parameters<typeof api.actualizarGasto>[1]
+    }) => api.actualizarGasto(movimientoId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
@@ -225,7 +237,13 @@ export function useActualizarFondoPlantilla() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ fondoId, payload }) => api.actualizarFondoPlantilla(fondoId, payload),
+    mutationFn: ({
+      fondoId,
+      payload,
+    }: {
+      fondoId: string
+      payload: Parameters<typeof api.actualizarFondoPlantilla>[1]
+    }) => api.actualizarFondoPlantilla(fondoId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fondosPlantilla() })
     },
@@ -303,10 +321,10 @@ export function useCerrarPeriodo() {
 /**
  * Obtiene el historial de transferencias de un periodo (Fase 3).
  */
-export function useHistorialTransferencias(periodoId) {
+export function useHistorialTransferencias(periodoId: string | null | undefined) {
   return useQuery({
     queryKey: ['transferencias', periodoId],
-    queryFn: () => api.obtenerHistorialTransferencias(periodoId),
+    queryFn: () => api.obtenerHistorialTransferencias(periodoId as string),
     enabled: !!periodoId,
     staleTime: 1000 * 60 * 5,
   })
@@ -315,10 +333,10 @@ export function useHistorialTransferencias(periodoId) {
 /**
  * Obtiene todos los movimientos de un período para análisis y exportación (Fase 4).
  */
-export function useMovimientosDelPeriodo(periodoId) {
+export function useMovimientosDelPeriodo(periodoId: string | null | undefined) {
   return useQuery({
     queryKey: ['movimientos_periodo', periodoId],
-    queryFn: () => api.obtenerMovimientosDelPeriodo(periodoId),
+    queryFn: () => api.obtenerMovimientosDelPeriodo(periodoId as string),
     enabled: !!periodoId,
     staleTime: 1000 * 60 * 5,
   })
@@ -360,7 +378,13 @@ export function useActualizarIngreso() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ ingresoId, payload }) => api.actualizarIngreso(ingresoId, payload),
+    mutationFn: ({
+      ingresoId,
+      payload,
+    }: {
+      ingresoId: string
+      payload: Parameters<typeof api.actualizarIngreso>[1]
+    }) => api.actualizarIngreso(ingresoId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: ['ingresos'] })

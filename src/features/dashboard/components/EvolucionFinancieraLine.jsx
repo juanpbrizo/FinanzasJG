@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { formatMonthLabel } from '../../../lib/formatters'
+import { formatMonthLabel } from '@finanzasjg/core/formatters'
 
 /**
  * Gráfico de línea: Evolución de Ahorro acumulado y Deuda TC (Tareas 4.4-4.5).

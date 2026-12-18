@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { captureException } from '@sentry/react'
 
 /**
  * Si una pantalla falla al dibujarse, muestra un aviso con opcion de recargar
@@ -16,6 +17,10 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error('[app] Error al dibujar la pantalla:', error, info?.componentStack)
+    // Sin DSN configurado, Sentry ignora la llamada.
+    captureException(error, {
+      contexts: { react: { componentStack: info?.componentStack } },
+    })
   }
 
   render() {

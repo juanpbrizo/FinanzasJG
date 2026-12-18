@@ -1,4 +1,4 @@
-import { formatCurrency } from '../../../lib/formatters'
+import { formatCurrency } from '@finanzasjg/core/formatters'
 
 /**
  * TarjetasList: Muestra lista de tarjetas con indicador de límite disponible.

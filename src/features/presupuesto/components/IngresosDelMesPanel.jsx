@@ -1,5 +1,5 @@
 import { Trash2, Edit2 } from 'lucide-react'
-import { formatCurrency, formatDate } from '../../../lib/formatters'
+import { formatCurrency, formatDate } from '@finanzasjg/core/formatters'
 import Button from '../../../components/ui/Button'
 import { useConfirm } from '../../../components/ui/confirmContext'
 

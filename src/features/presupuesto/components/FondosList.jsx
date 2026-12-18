@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, Pencil, X } from 'lucide-react'
-import { formatCurrency } from '../../../lib/formatters'
-import { estadoFondo } from '../estadoFondo'
+import { formatCurrency } from '@finanzasjg/core/formatters'
+import { estadoFondo } from '@finanzasjg/core/presupuesto/estadoFondo'
 
 const COLOR_BARRA = {
   ok: 'bg-emerald-500',

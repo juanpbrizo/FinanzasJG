@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { formatCurrency, formatMonthLabel } from '../../../lib/formatters'
+import { formatCurrency, formatMonthLabel } from '@finanzasjg/core/formatters'
 
 /**
  * ProyeccionCuotasTabla: Muestra una tabla de proyección de cuotas a 12 meses.

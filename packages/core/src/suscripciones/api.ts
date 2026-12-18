@@ -1,4 +1,25 @@
-import { getSupabase } from '../../lib/supabase'
+import { getSupabase } from '../supabase'
+import type { CambiosFila, Enum } from '../tipos'
+
+export type Frecuencia = Enum<'frecuencia_suscripcion'>
+
+const FRECUENCIAS: readonly string[] = ['MENSUAL', 'BIMESTRAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL']
+
+function esFrecuencia(valor: string | undefined): valor is Frecuencia {
+  return valor !== undefined && FRECUENCIAS.includes(valor)
+}
+
+/** Datos del formulario de suscripcion (los numeros pueden venir como texto). */
+export interface DatosSuscripcion {
+  nombre: string
+  monto: number | string
+  tarjeta_id: string
+  categoria_plantilla_id?: string | null
+  frecuencia: string
+  mes_cobro_anual?: number | string | null
+  dia_vencimiento: number | string
+  activa?: boolean
+}
 
 /**
  * API para gestionar suscripciones recurrentes.
@@ -22,7 +43,7 @@ export async function obtenerSuscripciones() {
   return data || []
 }
 
-export async function obtenerSuscripcionesPorTarjeta(tarjetaId) {
+export async function obtenerSuscripcionesPorTarjeta(tarjetaId: string) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('suscripciones')
@@ -34,7 +55,7 @@ export async function obtenerSuscripcionesPorTarjeta(tarjetaId) {
   return data || []
 }
 
-export async function obtenerSuscripcion(suscripcionId) {
+export async function obtenerSuscripcion(suscripcionId: string) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('suscripciones')
@@ -46,7 +67,7 @@ export async function obtenerSuscripcion(suscripcionId) {
   return data
 }
 
-export async function crearSuscripcion(payload) {
+export async function crearSuscripcion(payload: DatosSuscripcion) {
   const supabase = getSupabase()
 
   const nombre = payload.nombre?.trim()
@@ -57,9 +78,9 @@ export async function crearSuscripcion(payload) {
     : null
   const frecuencia = payload.frecuencia?.toUpperCase()
   const mes_cobro_anual = payload.mes_cobro_anual
-    ? parseInt(payload.mes_cobro_anual, 10)
+    ? parseInt(String(payload.mes_cobro_anual), 10)
     : null
-  const dia_vencimiento = parseInt(payload.dia_vencimiento, 10)
+  const dia_vencimiento = parseInt(String(payload.dia_vencimiento), 10)
 
   if (!nombre) throw new Error('El nombre de la suscripción es obligatorio')
   if (!categoria_plantilla_id || !RE_UUID.test(categoria_plantilla_id)) {
@@ -71,7 +92,7 @@ export async function crearSuscripcion(payload) {
   if (!tarjeta_id || !RE_UUID.test(tarjeta_id)) {
     throw new Error('Seleccioná una tarjeta válida')
   }
-  if (!['MENSUAL', 'BIMESTRAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL'].includes(frecuencia)) {
+  if (!esFrecuencia(frecuencia)) {
     throw new Error('Frecuencia inválida')
   }
   if (frecuencia === 'ANUAL' && (!mes_cobro_anual || mes_cobro_anual < 1 || mes_cobro_anual > 12)) {
@@ -101,10 +122,13 @@ export async function crearSuscripcion(payload) {
   return data
 }
 
-export async function actualizarSuscripcion(suscripcionId, payload) {
+export async function actualizarSuscripcion(
+  suscripcionId: string,
+  payload: Partial<DatosSuscripcion>,
+) {
   const supabase = getSupabase()
 
-  const update = {}
+  const update: CambiosFila<'suscripciones'> = {}
 
   if ('nombre' in payload) {
     const nombre = payload.nombre?.trim()
@@ -121,7 +145,7 @@ export async function actualizarSuscripcion(suscripcionId, payload) {
   }
 
   if ('dia_vencimiento' in payload) {
-    const dia = parseInt(payload.dia_vencimiento, 10)
+    const dia = parseInt(String(payload.dia_vencimiento), 10)
     if (!Number.isInteger(dia) || dia < 1 || dia > 31) {
       throw new Error('El día debe ser un entero entre 1 y 31')
     }
@@ -151,13 +175,13 @@ export async function actualizarSuscripcion(suscripcionId, payload) {
 
   if ('frecuencia' in payload) {
     const frecuencia = payload.frecuencia?.toUpperCase()
-    if (!['MENSUAL', 'BIMESTRAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL'].includes(frecuencia)) {
+    if (!esFrecuencia(frecuencia)) {
       throw new Error('Frecuencia inválida')
     }
     update.frecuencia = frecuencia
 
     if ('mes_cobro_anual' in payload) {
-      const mes = payload.mes_cobro_anual ? parseInt(payload.mes_cobro_anual, 10) : null
+      const mes = payload.mes_cobro_anual ? parseInt(String(payload.mes_cobro_anual), 10) : null
       if (frecuencia === 'ANUAL' && (!mes || mes < 1 || mes > 12)) {
         throw new Error('Las suscripciones anuales requieren un mes de cobro válido')
       }
@@ -176,11 +200,11 @@ export async function actualizarSuscripcion(suscripcionId, payload) {
   return data
 }
 
-export async function desactivarSuscripcion(suscripcionId) {
+export async function desactivarSuscripcion(suscripcionId: string) {
   return actualizarSuscripcion(suscripcionId, { activa: false })
 }
 
-export async function eliminarSuscripcion(suscripcionId) {
+export async function eliminarSuscripcion(suscripcionId: string) {
   const supabase = getSupabase()
   const { error } = await supabase.from('suscripciones').delete().eq('id', suscripcionId)
 

@@ -18,19 +18,19 @@ export function useSuscripciones() {
   })
 }
 
-export function useSuscripcionesPorTarjeta(tarjetaId) {
+export function useSuscripcionesPorTarjeta(tarjetaId: string | null | undefined) {
   return useQuery({
     queryKey: ['suscripciones', tarjetaId],
-    queryFn: () => api.obtenerSuscripcionesPorTarjeta(tarjetaId),
+    queryFn: () => api.obtenerSuscripcionesPorTarjeta(tarjetaId as string),
     staleTime: 1000 * 60,
     enabled: !!tarjetaId,
   })
 }
 
-export function useSuscripcion(suscripcionId) {
+export function useSuscripcion(suscripcionId: string | null | undefined) {
   return useQuery({
     queryKey: ['suscripcion', suscripcionId],
-    queryFn: () => api.obtenerSuscripcion(suscripcionId),
+    queryFn: () => api.obtenerSuscripcion(suscripcionId as string),
     staleTime: 1000 * 60,
     enabled: !!suscripcionId,
   })
@@ -64,7 +64,13 @@ export function useActualizarSuscripcion() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ suscripcionId, payload }) => api.actualizarSuscripcion(suscripcionId, payload),
+    mutationFn: ({
+      suscripcionId,
+      payload,
+    }: {
+      suscripcionId: string
+      payload: Parameters<typeof api.actualizarSuscripcion>[1]
+    }) => api.actualizarSuscripcion(suscripcionId, payload),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['suscripciones'] })
       queryClient.invalidateQueries({ queryKey: ['cargos_sin_categoria'] })

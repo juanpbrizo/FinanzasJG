@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolverUltimoGasto } from './preferencias'
+import { resolverUltimoGasto } from './ultimoGasto'
 
 const fondos = [
   {

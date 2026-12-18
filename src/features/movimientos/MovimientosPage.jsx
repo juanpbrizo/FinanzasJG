@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, X } from 'lucide-react'
 import Spinner from '../../components/ui/Spinner'
-import { formatCurrency, formatDate, formatMonthLabel } from '../../lib/formatters'
-import { useFondosPlantilla } from '../presupuesto/hooks'
-import { FILTROS_VACIOS, hayFiltros } from './filtros'
-import { LIMITE_RESULTADOS } from './api'
-import { useBuscarMovimientos, useDebounce } from './hooks'
+import { formatCurrency, formatDate, formatMonthLabel } from '@finanzasjg/core/formatters'
+import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
+import { FILTROS_VACIOS, hayFiltros } from '@finanzasjg/core/movimientos/filtros'
+import { LIMITE_RESULTADOS } from '@finanzasjg/core/movimientos/api'
+import { useBuscarMovimientos, useDebounce } from '@finanzasjg/core/movimientos/hooks'
 
 const MEDIOS = [
   ['', 'Todos'],

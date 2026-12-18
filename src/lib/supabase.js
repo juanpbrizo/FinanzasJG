@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { configurarSupabase, getSupabase } from '@finanzasjg/core/supabase'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -56,12 +57,7 @@ export const supabase = isSupabaseConfigured
     })
   : null
 
-/** Acceso seguro al cliente para capas de datos que no toleran `null`. */
-export function getSupabase() {
-  if (!supabase) {
-    throw new Error(
-      `Supabase no esta configurado. Variables faltantes: ${missingEnvVars.join(', ')}`,
-    )
-  }
-  return supabase
-}
+// El codigo compartido (packages/core) usa este cliente via getSupabase().
+configurarSupabase(supabase)
+
+export { getSupabase }

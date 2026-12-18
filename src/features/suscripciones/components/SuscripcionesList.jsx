@@ -1,4 +1,4 @@
-import { formatCurrency } from '../../../lib/formatters'
+import { formatCurrency } from '@finanzasjg/core/formatters'
 
 /**
  * SuscripcionesList: Muestra lista de suscripciones activas e inactivas.

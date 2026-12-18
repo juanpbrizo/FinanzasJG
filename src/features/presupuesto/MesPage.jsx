@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { History, Plus, RefreshCw } from 'lucide-react'
-import { esPeriodoValido, periodoActual } from '../../lib/formatters'
+import { esPeriodoValido, periodoActual } from '@finanzasjg/core/formatters'
 import Spinner from '../../components/ui/Spinner'
 import Button from '../../components/ui/Button'
 import Toast from '../../components/ui/Toast'
@@ -34,7 +34,7 @@ import {
   useCrearIngreso,
   useActualizarIngreso,
   useEliminarIngreso,
-} from './hooks'
+} from '@finanzasjg/core/presupuesto/hooks'
 
 export default function MesPage() {
   const confirm = useConfirm()

@@ -4,7 +4,7 @@ import Button from './ui/Button'
 import BotonTema from './BotonTema'
 import GastoRapidoButton from './GastoRapidoButton'
 import { useAuth } from '../features/auth/useAuth'
-import { periodoActual } from '../lib/formatters'
+import { periodoActual } from '@finanzasjg/core/formatters'
 
 // Se arma en cada render: si la app queda abierta al cambiar de mes,
 // "Mes" y "Analítica" apuntan al mes nuevo.
