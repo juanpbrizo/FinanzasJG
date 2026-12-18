@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput } from 'react-native'
-import { router, useLocalSearchParams } from 'expo-router'
+import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { hoyLocal, periodoActual } from '@finanzasjg/core/formatters'
+import { validarGasto, type DatosGasto } from '@finanzasjg/core/presupuesto/api'
 import { useCrearGasto, useFondosMensuales, usePeriodo } from '@finanzasjg/core/presupuesto/hooks'
 import type { MedioPago } from '@finanzasjg/core/tipos'
 import { resolverUltimoGasto } from '@finanzasjg/core/ultimoGasto'
 import { Chips } from '../componentes/Chips'
 import { Boton, Campo, Cargando, Texto, estilosCampo } from '../componentes/ui'
+import { useAuth } from '../lib/auth'
+import { avisarSiCruzaUmbral } from '../lib/avisos'
+import { esErrorDeRed } from '../lib/cola'
 import { leerMonto } from '../lib/monto'
+import { usePendientes } from '../lib/pendientes'
 import { guardarUltimoGasto, leerUltimoGasto } from '../lib/ultimoGasto'
 import { useColores } from '../lib/tema'
 
@@ -25,6 +30,8 @@ export default function CargarGasto() {
   const { data: periodoData } = usePeriodo(periodo)
   const { data: fondos, isLoading } = useFondosMensuales(periodoData?.id)
   const crearGasto = useCrearGasto()
+  const { session } = useAuth()
+  const { agregar } = usePendientes()
 
   const [fondoId, setFondoId] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
@@ -53,30 +60,50 @@ export default function CargarGasto() {
   const fondo = useMemo(() => fondos?.find((f) => f.id === fondoId), [fondos, fondoId])
   const categorias = fondo?.categorias_mensuales ?? []
 
+  const recordarSeleccion = async () => {
+    const categoria = categorias.find((cat) => cat.id === categoriaId)
+    if (fondo && categoria) {
+      await guardarUltimoGasto({
+        fondoNombre: fondo.nombre,
+        categoriaNombre: categoria.nombre,
+        medioPago,
+      })
+    }
+  }
+
   const guardar = async () => {
     setError(null)
+    const datos: DatosGasto = {
+      categoria_mensual_id: categoriaId,
+      descripcion,
+      monto: leerMonto(monto),
+      fecha_transaccion: fecha,
+      medio_pago: medioPago,
+    }
     try {
-      await crearGasto.mutateAsync({
-        categoria_mensual_id: categoriaId,
-        descripcion,
-        monto: leerMonto(monto),
-        fecha_transaccion: fecha,
-        medio_pago: medioPago,
-      })
-      const categoria = categorias.find((cat) => cat.id === categoriaId)
-      if (fondo && categoria) {
-        await guardarUltimoGasto({
-          fondoNombre: fondo.nombre,
-          categoriaNombre: categoria.nombre,
-          medioPago,
-        })
+      // Se valida antes para no guardar sin conexion un gasto que despues se rechace.
+      const montoValido = validarGasto(datos)
+      try {
+        await crearGasto.mutateAsync(datos)
+      } catch (e) {
+        if (!esErrorDeRed(e)) throw e
+        // N4: sin conexion queda guardado y se sube solo al volver la red.
+        const categoria = categorias.find((cat) => cat.id === categoriaId)
+        await agregar(datos, `${fondo?.nombre ?? ''} › ${categoria?.nombre ?? ''}`)
+        await recordarSeleccion()
+        router.back()
+        return
       }
+      await recordarSeleccion()
       router.back()
+      // N1: el aviso usa el fondo como estaba antes de este gasto.
+      avisarSiCruzaUmbral(fondo, montoValido).catch(() => undefined)
     } catch (e) {
       setError((e as Error).message)
     }
   }
 
+  if (!session) return <Redirect href="/login" />
   if (isLoading) return <Cargando />
   if (!fondos?.length) {
     return (
@@ -91,7 +118,10 @@ export default function CargarGasto() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={{ flex: 1, backgroundColor: c.fondo }}
     >
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={{ padding: 16, gap: 16 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <Campo etiqueta="Monto">
           <TextInput
             accessibilityLabel="Monto"
@@ -157,7 +187,14 @@ export default function CargarGasto() {
           />
         </Campo>
         {error && (
-          <Texto style={{ color: c.errorTexto, backgroundColor: c.errorFondo, padding: 12, borderRadius: 8 }}>
+          <Texto
+            style={{
+              color: c.errorTexto,
+              backgroundColor: c.errorFondo,
+              padding: 12,
+              borderRadius: 8,
+            }}
+          >
             {error}
           </Texto>
         )}

@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import { queryClient } from './queryClient'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { CLAVE_PENDIENTES } from './cola'
+import { persister, queryClient } from './queryClient'
 
 interface EstadoAuth {
   session: Session | null
@@ -14,7 +16,8 @@ const AuthContext = createContext<EstadoAuth | null>(null)
 
 function mensajeError(error: { code?: string; status?: number; message?: string }) {
   if (error.code === 'invalid_credentials') return 'Email o contraseña incorrectos.'
-  if (error.code === 'email_not_confirmed') return 'El email todavía no está confirmado en Supabase.'
+  if (error.code === 'email_not_confirmed')
+    return 'El email todavía no está confirmado en Supabase.'
   if (error.message?.includes('Invalid API key') || error.status === 401) {
     return 'La clave de Supabase de la app no es válida: revisá EXPO_PUBLIC_SUPABASE_ANON_KEY.'
   }
@@ -50,7 +53,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async salir() {
         await supabase?.auth.signOut()
+        // Nada del usuario queda en el telefono: datos guardados y gastos pendientes.
         queryClient.clear()
+        await persister.removeClient()
+        await AsyncStorage.removeItem(CLAVE_PENDIENTES)
       },
     }),
     [session, cargando],

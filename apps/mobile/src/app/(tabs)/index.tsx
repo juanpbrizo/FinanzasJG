@@ -15,6 +15,7 @@ import {
   usePeriodo,
   useResumenPeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
+import { Pendientes } from '../../componentes/Pendientes'
 import { BarraConsumo, Boton, Cargando, Pantalla, Tarjeta, Texto } from '../../componentes/ui'
 import { useColores } from '../../lib/tema'
 
@@ -87,8 +88,11 @@ export default function PantallaMes() {
       ) : (
         <ScrollView
           contentContainerStyle={{ gap: 12, paddingBottom: 96 }}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+          refreshControl={
+            <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
+          }
         >
+          <Pendientes />
           {cerrado && (
             <Texto tenue style={{ textAlign: 'center' }}>
               Mes cerrado: solo lectura.

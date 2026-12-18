@@ -21,7 +21,9 @@ export default function PantallaTarjetas() {
       ) : (
         <ScrollView
           contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+          refreshControl={
+            <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
+          }
         >
           {!tarjetas?.length && <Texto tenue>Todavía no cargaste tarjetas.</Texto>}
           {(tarjetas ?? []).map((t) => {
