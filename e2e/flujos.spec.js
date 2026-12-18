@@ -32,6 +32,32 @@ test('cargar un gasto con el botón +', async ({ page }) => {
   })
 })
 
+test('cargar un gasto en dólares', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByRole('radio', { name: 'Dólares' }).click()
+  await page.getByLabel('Monto en dólares').fill('20')
+  // Propone el dolar oficial guardado; se cambia por el de tarjeta.
+  await expect(page.getByLabel('Cotización')).toHaveValue('1450')
+  await page.getByLabel('Dólar', { exact: true }).selectOption('tarjeta')
+  await expect(page.getByText(/Se registran \$\s?37\.700,00/)).toBeVisible()
+  await page.getByLabel('Descripción').fill('Libro')
+  await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
+  await page.getByLabel('Categoría').selectOption({ label: 'Super' })
+  await page.getByRole('button', { name: 'Guardar' }).click()
+
+  await expect(page.getByText('Gasto registrado')).toBeVisible()
+  const [alta] = escrituras('/rest/v1/movimientos')
+  expect(alta.cuerpo[0]).toMatchObject({
+    descripcion: 'Libro',
+    monto: 37700,
+    moneda: 'USD',
+    monto_original: 20,
+    cotizacion: 1885,
+    tipo_cotizacion: 'tarjeta',
+  })
+})
+
 test('el botón + recuerda el último fondo y categoría', async ({ page }) => {
   await page.goto(`#/mes/${PERIODO}`)
   await page.getByRole('button', { name: 'Cargar gasto' }).click()

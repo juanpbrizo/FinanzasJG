@@ -77,6 +77,10 @@ function datosIniciales() {
         es_fijo: true,
       },
     ],
+    cotizaciones: [
+      { tipo: 'oficial', valor: 1450, actualizado_en: new Date().toISOString() },
+      { tipo: 'tarjeta', valor: 1885, actualizado_en: new Date().toISOString() },
+    ],
     tarjetas: [
       {
         id: '11111111-1111-4111-8111-111111111111',
@@ -132,6 +136,15 @@ export async function instalarSupabaseFalso(context) {
     )
   }, USUARIO)
 
+  // Cotizaciones del dolar: nunca se sale a internet en las pruebas.
+  await context.route('https://dolarapi.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: cabeceras(),
+      body: JSON.stringify([{ casa: 'oficial', venta: 1450 }]),
+    }),
+  )
+
   await context.route(`${URL_SUPABASE}/**`, async (route) => {
     const req = route.request()
     const url = new URL(req.url())
@@ -155,6 +168,7 @@ export async function instalarSupabaseFalso(context) {
     else if (ruta === '/rest/v1/fondos_mensuales') cuerpo = datos.fondos
     else if (ruta === '/rest/v1/v_resumen_periodo') cuerpo = [datos.resumen]
     else if (ruta === '/rest/v1/tarjetas_credito') cuerpo = datos.tarjetas
+    else if (ruta === '/rest/v1/cotizaciones_usuario') cuerpo = datos.cotizaciones
     else if (ruta === '/rest/v1/fondos_plantilla') cuerpo = datos.plantilla
     else if (ruta === '/rest/v1/movimientos' && metodo === 'POST') {
       const nuevo = { id: `m-${pedidos.length + 10}`, ...(req.postDataJSON()?.[0] ?? {}) }

@@ -1,3 +1,4 @@
+import { detalleMoneda } from '@finanzasjg/core/moneda/cotizaciones'
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
@@ -127,6 +128,7 @@ export default function PantallaFondo() {
                   </Texto>
                   <Texto variante="chico" tenue>
                     {formatDate(m.fecha_transaccion)}
+                    {detalleMoneda(m) ? ` · ${detalleMoneda(m)}` : ''}
                   </Texto>
                 </View>
                 <Texto>{formatCurrency(m.monto)}</Texto>

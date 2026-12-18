@@ -118,6 +118,7 @@ export default function PantallaAjustes() {
           secundario
           onPress={() => router.push('/plantilla')}
         />
+        <Boton titulo="Cotización del dólar" secundario onPress={() => router.push('/dolar')} />
         {sinSubir > 0 && (
           <Texto variante="chico" style={{ color: c.errorTexto }}>
             Tenés {sinSubir} {sinSubir === 1 ? 'gasto' : 'gastos'} sin subir: si cerrás sesión se

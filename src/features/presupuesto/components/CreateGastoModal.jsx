@@ -3,6 +3,9 @@ import { useState, useMemo } from 'react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
+import { formatCurrency } from '@finanzasjg/core/formatters'
+import { aPesos, NOMBRE_COTIZACION } from '@finanzasjg/core/moneda/cotizaciones'
+import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
 import { guardarUltimoGasto } from '../../../lib/preferencias'
 
 /**
@@ -20,8 +23,12 @@ export default function CreateGastoModal({
   defaults = null,
 }) {
   const esEdicion = Boolean(initialData)
+  const enDolares = initialData?.moneda === 'USD'
   const [formData, setFormData] = useState({
-    monto: initialData?.monto ?? '',
+    monto: (enDolares ? initialData?.monto_original : initialData?.monto) ?? '',
+    moneda: enDolares ? 'USD' : 'ARS',
+    cotizacion: enDolares ? String(initialData?.cotizacion ?? '') : '',
+    tipo_cotizacion: enDolares ? (initialData?.tipo_cotizacion ?? 'manual') : 'oficial',
     descripcion: initialData?.descripcion ?? '',
     fecha_transaccion: initialData?.fecha_transaccion ?? hoyLocal(),
     fondo_id: initialData?.fondo_id ?? defaults?.fondo_id ?? '',
@@ -31,6 +38,29 @@ export default function CreateGastoModal({
   })
   const { data: tarjetas } = useTarjetas()
   const tarjetasActivas = (tarjetas ?? []).filter((t) => t.activa)
+  const { data: cotizaciones } = useCotizaciones()
+  const montoEnPesos =
+    formData.moneda === 'USD' && Number(formData.monto) > 0 && Number(formData.cotizacion) > 0
+      ? aPesos(Number(formData.monto), Number(formData.cotizacion))
+      : null
+
+  /** F1: al elegir un tipo de cotizacion se propone su valor guardado. */
+  const elegirCotizacion = (tipo) =>
+    setFormData((prev) => ({
+      ...prev,
+      tipo_cotizacion: tipo,
+      cotizacion:
+        tipo === 'manual'
+          ? prev.cotizacion
+          : String(cotizaciones?.[tipo]?.valor ?? prev.cotizacion),
+    }))
+
+  const elegirMoneda = (moneda) => {
+    setFormData((prev) => ({ ...prev, moneda }))
+    if (moneda === 'USD' && !formData.cotizacion) {
+      elegirCotizacion(formData.medio_pago === 'credito' ? 'tarjeta' : 'oficial')
+    }
+  }
 
   // Categorías filtradas según fondo seleccionado
   const categoriasFiltradas = useMemo(() => {
@@ -57,8 +87,13 @@ export default function CreateGastoModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    const usd = formData.moneda === 'USD'
     const guardado = await onSubmit({
-      monto: parseFloat(formData.monto),
+      monto: usd ? montoEnPesos : parseFloat(formData.monto),
+      moneda: formData.moneda,
+      monto_original: usd ? parseFloat(formData.monto) : null,
+      cotizacion: usd ? parseFloat(formData.cotizacion) : null,
+      tipo_cotizacion: usd ? formData.tipo_cotizacion : null,
       descripcion: formData.descripcion,
       fecha_transaccion: formData.fecha_transaccion,
       categoria_mensual_id: formData.categoria_mensual_id,
@@ -97,12 +132,34 @@ export default function CreateGastoModal({
         </h3>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <div role="radiogroup" aria-label="Moneda" className="flex gap-2">
+            {[
+              ['ARS', 'Pesos'],
+              ['USD', 'Dólares'],
+            ].map(([valor, texto]) => (
+              <button
+                key={valor}
+                type="button"
+                role="radio"
+                aria-checked={formData.moneda === valor}
+                onClick={() => elegirMoneda(valor)}
+                className={`rounded-full px-3 py-1 text-sm font-medium ring-1 ${
+                  formData.moneda === valor
+                    ? 'bg-slate-900 text-white ring-slate-900'
+                    : 'bg-white text-slate-700 ring-slate-300'
+                }`}
+              >
+                {texto}
+              </button>
+            ))}
+          </div>
+
           <Input
             name="monto"
             id="gasto-monto"
             type="number"
             inputMode="decimal"
-            label="Monto"
+            label={formData.moneda === 'USD' ? 'Monto en dólares' : 'Monto'}
             placeholder="0,00"
             value={formData.monto}
             onChange={handleChange}
@@ -111,6 +168,56 @@ export default function CreateGastoModal({
             autoFocus={!esEdicion}
             required
           />
+
+          {formData.moneda === 'USD' && (
+            <div className="space-y-2 rounded-md bg-slate-50 p-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="gasto-tipo-cotizacion"
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                  >
+                    Dólar
+                  </label>
+                  <select
+                    id="gasto-tipo-cotizacion"
+                    className="block w-full rounded-md border-0 px-3 py-3 text-base text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-slate-900"
+                    value={formData.tipo_cotizacion}
+                    onChange={(e) => elegirCotizacion(e.target.value)}
+                  >
+                    {Object.entries(NOMBRE_COTIZACION).map(([tipo, nombre]) => (
+                      <option key={tipo} value={tipo}>
+                        {nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <Input
+                  id="gasto-cotizacion"
+                  name="cotizacion"
+                  type="number"
+                  inputMode="decimal"
+                  label="Cotización"
+                  value={formData.cotizacion}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      cotizacion: e.target.value,
+                      tipo_cotizacion: 'manual',
+                    }))
+                  }
+                  step="0.01"
+                  min="0"
+                  required
+                />
+              </div>
+              <p className="text-sm text-slate-600" aria-live="polite">
+                {montoEnPesos != null
+                  ? `Se registran ${formatCurrency(montoEnPesos)} en el presupuesto.`
+                  : 'Cargá el monto y la cotización para ver cuánto es en pesos.'}
+              </p>
+            </div>
+          )}
 
           <Input
             id="gasto-descripcion"

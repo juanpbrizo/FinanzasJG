@@ -8,6 +8,7 @@ import CreateFondoModal from './components/CreateFondoModal'
 import FondoConfigCard from './components/FondoConfigCard'
 import CreateTarjetaModal from './components/CreateTarjetaModal'
 import TarjetaCreditoCard from './components/TarjetaCreditoCard'
+import CotizacionesDolar from './components/CotizacionesDolar'
 import {
   useCrearCategoriaPlantilla,
   useCrearFondoPlantilla,
@@ -55,8 +56,7 @@ export default function ConfiguracionPage() {
         setTarjetaEnEdicion(null)
       }
     },
-    onError: (err) =>
-      setToast({ variant: 'error', message: err?.message ?? 'La operación falló' }),
+    onError: (err) => setToast({ variant: 'error', message: err?.message ?? 'La operación falló' }),
   })
 
   if (fondosLoading || tarjetasLoading) return <Spinner />
@@ -103,13 +103,11 @@ export default function ConfiguracionPage() {
             <FondoConfigCard
               key={fondo.id}
               fondo={fondo}
-              onDelete={(id) =>
-                eliminarFondo.mutate(id, mutationOptions('Fondo eliminado'))
-              }
+              onDelete={(id) => eliminarFondo.mutate(id, mutationOptions('Fondo eliminado'))}
               onUpdate={(id, payload) =>
                 actualizarFondo.mutate(
                   { fondoId: id, payload },
-                  mutationOptions('Fondo actualizado')
+                  mutationOptions('Fondo actualizado'),
                 )
               }
               onCreateCategoria={(data) =>
@@ -168,10 +166,13 @@ export default function ConfiguracionPage() {
           if (tarjetaEnEdicion) {
             return actualizarTarjeta.mutateAsync(
               { tarjetaId: tarjetaEnEdicion.id, payload: data },
-              mutationOptions('Tarjeta actualizada', { closeModal: true })
+              mutationOptions('Tarjeta actualizada', { closeModal: true }),
             )
           }
-          return crearTarjeta.mutateAsync(data, mutationOptions('Tarjeta creada', { closeModal: true }))
+          return crearTarjeta.mutateAsync(
+            data,
+            mutationOptions('Tarjeta creada', { closeModal: true }),
+          )
         }}
         isLoading={crearTarjeta.isPending || actualizarTarjeta.isPending}
         tarjetaInicial={tarjetaEnEdicion}
@@ -184,18 +185,20 @@ export default function ConfiguracionPage() {
             <TarjetaCreditoCard
               key={tarjeta.id}
               tarjeta={tarjeta}
-              resumen={resumenTarjetas?.[tarjeta.id] || { limite_total: tarjeta.limite_total, comprometido: 0, disponible: tarjeta.limite_total }}
+              resumen={
+                resumenTarjetas?.[tarjeta.id] || {
+                  limite_total: tarjeta.limite_total,
+                  comprometido: 0,
+                  disponible: tarjeta.limite_total,
+                }
+              }
               onEdit={(t) => {
                 setTarjetaEnEdicion(t)
                 setShowCreateTarjetaModal(true)
               }}
-              onDelete={(id) =>
-                eliminarTarjeta.mutate(id, mutationOptions('Tarjeta eliminada'))
-              }
+              onDelete={(id) => eliminarTarjeta.mutate(id, mutationOptions('Tarjeta eliminada'))}
               isLoading={
-                crearTarjeta.isPending ||
-                actualizarTarjeta.isPending ||
-                eliminarTarjeta.isPending
+                crearTarjeta.isPending || actualizarTarjeta.isPending || eliminarTarjeta.isPending
               }
             />
           ))}
@@ -219,17 +222,24 @@ export default function ConfiguracionPage() {
           tabs={[
             { id: 'fondos', label: 'Fondos', content: tabFondos },
             { id: 'tarjetas', label: 'Tarjetas', content: tabTarjetas },
+            {
+              id: 'dolar',
+              label: 'Dólar',
+              content: (
+                <CotizacionesDolar
+                  onGuardado={() =>
+                    setToast({ variant: 'success', message: 'Cotizaciones guardadas' })
+                  }
+                />
+              ),
+            },
           ]}
           activeTab={activeTab}
           onTabChange={setActiveTab}
         />
       </div>
 
-      <Toast
-        message={toast?.message}
-        variant={toast?.variant}
-        onDismiss={() => setToast(null)}
-      />
+      <Toast message={toast?.message} variant={toast?.variant} onDismiss={() => setToast(null)} />
     </div>
   )
 }

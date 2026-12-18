@@ -1,5 +1,6 @@
 import { getSupabase } from '../supabase'
 import type { CambiosFila, FechaISO, MedioPago, NuevaFila, Periodo } from '../tipos'
+import { aPesos, type Moneda, type TipoCotizacionGasto } from '../moneda/cotizaciones'
 
 /** Datos del formulario de gasto. */
 export interface DatosGasto {
@@ -10,6 +11,11 @@ export interface DatosGasto {
   medio_pago?: MedioPago | ''
   /** Tarjeta de un gasto en un pago con credito (F4). Se ignora con otros medios. */
   tarjeta_id?: string | null
+  /** F1: si es USD, `monto` se calcula con monto_original * cotizacion. */
+  moneda?: Moneda
+  monto_original?: number | string | null
+  cotizacion?: number | string | null
+  tipo_cotizacion?: TipoCotizacionGasto | null
 }
 
 /** La tarjeta solo se guarda en gastos con credito (lo exige la base). */
@@ -17,8 +23,35 @@ function tarjetaDelGasto(payload: DatosGasto): string | null {
   return payload.medio_pago === 'credito' ? payload.tarjeta_id || null : null
 }
 
-/** Valida el formulario y devuelve el monto como numero; lanza un Error si falta algo. */
+/** Columnas de moneda de un gasto: en pesos van vacias (lo exige la base). */
+function camposMoneda(payload: DatosGasto) {
+  if (payload.moneda !== 'USD') {
+    return { moneda: 'ARS', monto_original: null, cotizacion: null, tipo_cotizacion: null }
+  }
+  return {
+    moneda: 'USD',
+    monto_original: Number(payload.monto_original),
+    cotizacion: Number(payload.cotizacion),
+    tipo_cotizacion: payload.tipo_cotizacion || 'manual',
+  }
+}
+
+/**
+ * Valida el formulario y devuelve el monto en pesos; lanza un Error si falta
+ * algo. En un gasto en dolares el monto sale de monto_original * cotizacion.
+ */
 export function validarGasto(payload: DatosGasto): number {
+  if (payload.moneda === 'USD') {
+    const original = Number(payload.monto_original)
+    const cotizacion = Number(payload.cotizacion)
+    if (!Number.isFinite(original) || original <= 0) {
+      throw new Error('El monto en dólares debe ser un número mayor a 0.')
+    }
+    if (!Number.isFinite(cotizacion) || cotizacion <= 0) {
+      throw new Error('Falta la cotización del dólar.')
+    }
+    payload = { ...payload, monto: aPesos(original, cotizacion) }
+  }
   const monto = Number(payload.monto)
   const camposFaltantes = [
     ['categoría', payload.categoria_mensual_id],
@@ -73,6 +106,10 @@ export async function obtenerFondosMensuales(periodoId: string) {
           fecha_transaccion,
           medio_pago,
           tarjeta_id,
+          moneda,
+          monto_original,
+          cotizacion,
+          tipo_cotizacion,
           compra_cuota_id,
           numero_cuota,
           total_cuotas
@@ -189,6 +226,7 @@ export async function crearGasto(payload: DatosGasto) {
         fecha_transaccion: payload.fecha_transaccion,
         medio_pago: payload.medio_pago || 'efectivo',
         tarjeta_id: tarjetaDelGasto(payload),
+        ...camposMoneda(payload),
       },
     ])
     .select()
@@ -218,6 +256,7 @@ export async function actualizarGasto(movimientoId: string, payload: DatosGasto)
       fecha_transaccion: payload.fecha_transaccion,
       medio_pago: payload.medio_pago || 'efectivo',
       tarjeta_id: tarjetaDelGasto(payload),
+      ...camposMoneda(payload),
     })
     .eq('id', movimientoId)
     .select()

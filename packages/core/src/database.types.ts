@@ -150,6 +150,28 @@ export type Database = {
           },
         ]
       }
+      cotizaciones_usuario: {
+        Row: {
+          actualizado_en: string
+          tipo: string
+          usuario_id: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          tipo: string
+          usuario_id?: string
+          valor: number
+        }
+        Update: {
+          actualizado_en?: string
+          tipo?: string
+          usuario_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
       fondos_mensuales: {
         Row: {
           created_at: string
@@ -305,17 +327,21 @@ export type Database = {
           ajustado_manualmente: boolean
           categoria_mensual_id: string
           compra_cuota_id: string | null
+          cotizacion: number | null
           created_at: string
           descripcion: string
           fecha_transaccion: string
           id: string
           medio_pago: Database['public']['Enums']['medio_pago']
+          moneda: string
           monto: number
+          monto_original: number | null
           monto_teorico: number | null
           numero_cuota: number | null
           periodo_suscripcion: string | null
           suscripcion_id: string | null
           tarjeta_id: string | null
+          tipo_cotizacion: string | null
           total_cuotas: number | null
           usuario_id: string
         }
@@ -324,17 +350,21 @@ export type Database = {
           ajustado_manualmente?: boolean
           categoria_mensual_id: string
           compra_cuota_id?: string | null
+          cotizacion?: number | null
           created_at?: string
           descripcion: string
           fecha_transaccion: string
           id?: string
           medio_pago?: Database['public']['Enums']['medio_pago']
+          moneda?: string
           monto: number
+          monto_original?: number | null
           monto_teorico?: number | null
           numero_cuota?: number | null
           periodo_suscripcion?: string | null
           suscripcion_id?: string | null
           tarjeta_id?: string | null
+          tipo_cotizacion?: string | null
           total_cuotas?: number | null
           usuario_id?: string
         }
@@ -342,17 +372,21 @@ export type Database = {
           ajustado_manualmente?: boolean
           categoria_mensual_id?: string
           compra_cuota_id?: string | null
+          cotizacion?: number | null
           created_at?: string
           descripcion?: string
           fecha_transaccion?: string
           id?: string
           medio_pago?: Database['public']['Enums']['medio_pago']
+          moneda?: string
           monto?: number
+          monto_original?: number | null
           monto_teorico?: number | null
           numero_cuota?: number | null
           periodo_suscripcion?: string | null
           suscripcion_id?: string | null
           tarjeta_id?: string | null
+          tipo_cotizacion?: string | null
           total_cuotas?: number | null
           usuario_id?: string
         }
@@ -488,6 +522,7 @@ export type Database = {
           frecuencia: Database['public']['Enums']['frecuencia_suscripcion']
           id: string
           mes_cobro_anual: number | null
+          moneda: string
           monto: number
           nombre: string
           tarjeta_id: string
@@ -502,6 +537,7 @@ export type Database = {
           frecuencia?: Database['public']['Enums']['frecuencia_suscripcion']
           id?: string
           mes_cobro_anual?: number | null
+          moneda?: string
           monto: number
           nombre: string
           tarjeta_id: string
@@ -515,6 +551,7 @@ export type Database = {
           frecuencia?: Database['public']['Enums']['frecuencia_suscripcion']
           id?: string
           mes_cobro_anual?: number | null
+          moneda?: string
           monto?: number
           nombre?: string
           tarjeta_id?: string

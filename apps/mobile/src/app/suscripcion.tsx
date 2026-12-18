@@ -49,6 +49,7 @@ function FormularioSuscripcion({ original }: { original?: Suscripcion }) {
 
   const [nombre, setNombre] = useState(original?.nombre ?? '')
   const [monto, setMonto] = useState(montoParaEditar(original?.monto))
+  const [moneda, setMoneda] = useState<'ARS' | 'USD'>(original?.moneda === 'USD' ? 'USD' : 'ARS')
   const [tarjetaId, setTarjetaId] = useState(original?.tarjeta_id ?? '')
   const [frecuencia, setFrecuencia] = useState<string>(original?.frecuencia ?? 'MENSUAL')
   const [mesAnual, setMesAnual] = useState(
@@ -65,6 +66,7 @@ function FormularioSuscripcion({ original }: { original?: Suscripcion }) {
     const datos = {
       nombre,
       monto: leerMonto(monto),
+      moneda,
       tarjeta_id: tarjetaId,
       frecuencia,
       mes_cobro_anual: frecuencia === 'ANUAL' ? mesAnual : null,
@@ -96,8 +98,24 @@ function FormularioSuscripcion({ original }: { original?: Suscripcion }) {
   return (
     <Formulario>
       <CampoTexto etiqueta="Nombre" value={nombre} onChangeText={setNombre} placeholder="Netflix" />
+      <Campo etiqueta="Moneda">
+        <Chips
+          etiquetaAccesible="Moneda"
+          opciones={[
+            { valor: 'ARS', etiqueta: 'Pesos' },
+            { valor: 'USD', etiqueta: 'Dólares' },
+          ]}
+          valor={moneda}
+          onCambio={(v) => setMoneda(v as 'ARS' | 'USD')}
+        />
+      </Campo>
+      {moneda === 'USD' && (
+        <Texto variante="chico" tenue>
+          Cada mes se pasa a pesos con el dólar tarjeta (o el oficial) de Ajustes › Dólar.
+        </Texto>
+      )}
       <CampoTexto
-        etiqueta="Monto"
+        etiqueta={moneda === 'USD' ? 'Monto en dólares' : 'Monto'}
         value={monto}
         onChangeText={setMonto}
         keyboardType="decimal-pad"

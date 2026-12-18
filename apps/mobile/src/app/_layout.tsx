@@ -51,6 +51,7 @@ export default function RootLayout() {
                   options={{ headerShown: true, title: 'Plantilla' }}
                 />
                 <Stack.Screen name="plantilla-fondo" options={{ ...modal, title: 'Fondo' }} />
+                <Stack.Screen name="dolar" options={{ headerShown: true, title: 'Dólar' }} />
               </Stack>
             </Bloqueo>
           </PendientesProvider>

@@ -428,6 +428,10 @@ export default function MesPage() {
                     categoria_mensual_id: editingGasto.categoria_mensual_id,
                     medio_pago: editingGasto.medio_pago,
                     tarjeta_id: editingGasto.tarjeta_id,
+                    moneda: editingGasto.moneda,
+                    monto_original: editingGasto.monto_original,
+                    cotizacion: editingGasto.cotizacion,
+                    tipo_cotizacion: editingGasto.tipo_cotizacion,
                   }
                 : null
             }
