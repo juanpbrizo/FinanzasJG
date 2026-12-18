@@ -1,0 +1,34 @@
+name: Pruebas de base de datos
+
+# Aplica todas las migraciones desde cero sobre un Postgres limpio y corre las
+# pruebas de integridad de supabase/tests. Si una migracion no se puede aplicar
+# en una base nueva, este workflow falla.
+on:
+  pull_request:
+  push:
+    branches: ['main']
+
+jobs:
+  migraciones:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aplicar migraciones y correr pruebas
+        run: supabase/tests/run.sh

@@ -62,6 +62,9 @@ export async function crearSuscripcion(payload) {
   const dia_vencimiento = parseInt(payload.dia_vencimiento, 10)
 
   if (!nombre) throw new Error('El nombre de la suscripción es obligatorio')
+  if (!categoria_plantilla_id || !RE_UUID.test(categoria_plantilla_id)) {
+    throw new Error('Elegí la categoría del presupuesto donde se cobrará la suscripción')
+  }
   if (!Number.isFinite(monto) || monto <= 0) {
     throw new Error('El monto debe ser un número mayor a 0')
   }
@@ -139,8 +142,9 @@ export async function actualizarSuscripcion(suscripcionId, payload) {
 
   if ('categoria_plantilla_id' in payload) {
     const categoria_plantilla_id = payload.categoria_plantilla_id?.trim() || null
-    if (categoria_plantilla_id && !RE_UUID.test(categoria_plantilla_id)) {
-      throw new Error('Seleccioná una categoría válida')
+    // Sin categoría la suscripción nunca se cobra en ningún mes.
+    if (!categoria_plantilla_id || !RE_UUID.test(categoria_plantilla_id)) {
+      throw new Error('Elegí la categoría del presupuesto donde se cobrará la suscripción')
     }
     update.categoria_plantilla_id = categoria_plantilla_id
   }

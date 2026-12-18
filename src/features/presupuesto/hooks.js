@@ -370,3 +370,44 @@ export function useEliminarIngreso() {
     },
   })
 }
+
+/**
+ * Reabre un periodo cerrado (RPC `reabrir_periodo`).
+ */
+export function useReabrirPeriodo() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: api.reabrirPeriodo,
+    onSuccess: (_, periodo) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.periodo(periodo) })
+      queryClient.invalidateQueries({ queryKey: ['tarjetas_resumen'] })
+    },
+  })
+}
+
+/**
+ * Suscripciones y compras en cuotas que no se cobran por no tener categoria.
+ */
+export function useCargosSinCategoria() {
+  return useQuery({
+    queryKey: ['cargos_sin_categoria'],
+    queryFn: api.obtenerCargosSinCategoria,
+  })
+}
+
+/**
+ * Asigna categoria a un cargo sin categoria.
+ */
+export function useAsignarCategoriaCargo() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: api.asignarCategoriaCargo,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cargos_sin_categoria'] })
+      queryClient.invalidateQueries({ queryKey: ['suscripciones'] })
+      queryClient.invalidateQueries({ queryKey: ['compras_cuotas'] })
+    },
+  })
+}
