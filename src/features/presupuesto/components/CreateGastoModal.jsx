@@ -6,6 +6,7 @@ import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { aPesos, NOMBRE_COTIZACION } from '@finanzasjg/core/moneda/cotizaciones'
 import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
+import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
 import { guardarUltimoGasto } from '../../../lib/preferencias'
 
 /**
@@ -35,10 +36,18 @@ export default function CreateGastoModal({
     categoria_mensual_id: initialData?.categoria_mensual_id ?? defaults?.categoria_mensual_id ?? '',
     medio_pago: initialData?.medio_pago ?? defaults?.medio_pago ?? 'efectivo',
     tarjeta_id: initialData?.tarjeta_id ?? '',
+    cuenta_id: initialData ? (initialData.cuenta_id ?? '') : (defaults?.cuenta_id ?? ''),
   })
   const { data: tarjetas } = useTarjetas()
   const tarjetasActivas = (tarjetas ?? []).filter((t) => t.activa)
   const { data: cotizaciones } = useCotizaciones()
+  const { data: cuentas } = useSaldosCuentas()
+  // Una cuenta en dolares solo acepta gastos en dolares.
+  const cuentasPosibles = (cuentas ?? []).filter(
+    (c) =>
+      (c.activa || c.id === formData.cuenta_id) &&
+      (formData.moneda === 'USD' || c.moneda === 'ARS'),
+  )
   const montoEnPesos =
     formData.moneda === 'USD' && Number(formData.monto) > 0 && Number(formData.cotizacion) > 0
       ? aPesos(Number(formData.monto), Number(formData.cotizacion))
@@ -99,6 +108,11 @@ export default function CreateGastoModal({
       categoria_mensual_id: formData.categoria_mensual_id,
       medio_pago: formData.medio_pago,
       tarjeta_id: formData.medio_pago === 'credito' ? formData.tarjeta_id || null : null,
+      cuenta_id:
+        formData.medio_pago !== 'credito' &&
+        cuentasPosibles.some((c) => c.id === formData.cuenta_id)
+          ? formData.cuenta_id
+          : null,
     })
     // Si el guardado falla se conservan los datos para reintentar.
     if (guardado === false || esEdicion) return
@@ -112,6 +126,7 @@ export default function CreateGastoModal({
         fondoNombre: fondo.nombre,
         categoriaNombre: categoria.nombre,
         medioPago: formData.medio_pago,
+        cuentaId: formData.cuenta_id || null,
       })
     }
     // Se limpian monto y descripcion pero se mantiene donde se cargo,
@@ -324,6 +339,32 @@ export default function CreateGastoModal({
                 {tarjetasActivas.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {formData.medio_pago !== 'credito' && cuentasPosibles.length > 0 && (
+            <div>
+              <label
+                htmlFor="gasto-cuenta"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                Cuenta
+              </label>
+              <select
+                id="gasto-cuenta"
+                name="cuenta_id"
+                className="block w-full rounded-md border-0 px-3 py-3 text-base text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-slate-900"
+                value={formData.cuenta_id}
+                onChange={handleChange}
+              >
+                <option value="">Sin cuenta</option>
+                {cuentasPosibles.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                    {c.moneda === 'USD' ? ' (USD)' : ''}
                   </option>
                 ))}
               </select>

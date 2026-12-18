@@ -16,11 +16,18 @@ export interface DatosGasto {
   monto_original?: number | string | null
   cotizacion?: number | string | null
   tipo_cotizacion?: TipoCotizacionGasto | null
+  /** F2: cuenta de donde salio la plata. Los gastos con credito no llevan cuenta. */
+  cuenta_id?: string | null
 }
 
 /** La tarjeta solo se guarda en gastos con credito (lo exige la base). */
 function tarjetaDelGasto(payload: DatosGasto): string | null {
   return payload.medio_pago === 'credito' ? payload.tarjeta_id || null : null
+}
+
+/** Un gasto con credito no sale de ninguna cuenta hasta pagar el resumen. */
+function cuentaDelGasto(payload: DatosGasto): string | null {
+  return payload.medio_pago === 'credito' ? null : payload.cuenta_id || null
 }
 
 /** Columnas de moneda de un gasto: en pesos van vacias (lo exige la base). */
@@ -110,6 +117,7 @@ export async function obtenerFondosMensuales(periodoId: string) {
           monto_original,
           cotizacion,
           tipo_cotizacion,
+          cuenta_id,
           compra_cuota_id,
           numero_cuota,
           total_cuotas
@@ -226,6 +234,7 @@ export async function crearGasto(payload: DatosGasto) {
         fecha_transaccion: payload.fecha_transaccion,
         medio_pago: payload.medio_pago || 'efectivo',
         tarjeta_id: tarjetaDelGasto(payload),
+        cuenta_id: cuentaDelGasto(payload),
         ...camposMoneda(payload),
       },
     ])
@@ -256,6 +265,7 @@ export async function actualizarGasto(movimientoId: string, payload: DatosGasto)
       fecha_transaccion: payload.fecha_transaccion,
       medio_pago: payload.medio_pago || 'efectivo',
       tarjeta_id: tarjetaDelGasto(payload),
+      cuenta_id: cuentaDelGasto(payload),
       ...camposMoneda(payload),
     })
     .eq('id', movimientoId)

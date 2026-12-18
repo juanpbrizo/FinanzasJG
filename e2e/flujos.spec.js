@@ -58,6 +58,44 @@ test('cargar un gasto en dólares', async ({ page }) => {
   })
 })
 
+test('cargar un gasto desde una cuenta', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByLabel('Monto').fill('800')
+  await page.getByLabel('Descripción').fill('Farmacia')
+  await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
+  await page.getByLabel('Categoría').selectOption({ label: 'Super' })
+  // En pesos no se ofrece la cuenta en dolares.
+  await expect(page.getByLabel('Cuenta', { exact: true }).locator('option')).toHaveText([
+    'Sin cuenta',
+    'Banco',
+  ])
+  await page.getByLabel('Cuenta', { exact: true }).selectOption({ label: 'Banco' })
+  await page.getByRole('button', { name: 'Guardar' }).click()
+
+  await expect(page.getByText('Gasto registrado')).toBeVisible()
+  const [alta] = escrituras('/rest/v1/movimientos')
+  expect(alta.cuerpo[0]).toMatchObject({ descripcion: 'Farmacia', cuenta_id: 'cta-banco' })
+})
+
+test('conciliar una cuenta con el saldo real', async ({ page }) => {
+  await page.goto('#/cuentas')
+  await expect(page.getByText('$ 250.000,00').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Conciliar' }).first().click()
+  await page.getByLabel('Saldo real').fill('245000')
+  await expect(page.getByText(/Ajuste de −\$\s?5\.000,00/)).toBeVisible()
+  await page.getByRole('button', { name: 'Conciliar' }).last().click()
+
+  await expect(page.getByText('Saldo conciliado')).toBeVisible()
+  const [ajuste] = escrituras('/rest/v1/movimientos_cuenta')
+  expect(ajuste.cuerpo[0]).toMatchObject({
+    tipo: 'ajuste',
+    desde_cuenta_id: 'cta-banco',
+    hacia_cuenta_id: null,
+    monto: 5000,
+  })
+})
+
 test('el botón + recuerda el último fondo y categoría', async ({ page }) => {
   await page.goto(`#/mes/${PERIODO}`)
   await page.getByRole('button', { name: 'Cargar gasto' }).click()

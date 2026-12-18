@@ -77,6 +77,28 @@ function datosIniciales() {
         es_fijo: true,
       },
     ],
+    cuentas: [
+      {
+        cuenta_id: 'cta-banco',
+        nombre: 'Banco',
+        tipo: 'banco',
+        moneda: 'ARS',
+        activa: true,
+        saldo_inicial: 100000,
+        fecha_saldo_inicial: '2026-01-01',
+        saldo: 250000,
+      },
+      {
+        cuenta_id: 'cta-usd',
+        nombre: 'Dólares',
+        tipo: 'efectivo',
+        moneda: 'USD',
+        activa: true,
+        saldo_inicial: 300,
+        fecha_saldo_inicial: '2026-01-01',
+        saldo: 300,
+      },
+    ],
     cotizaciones: [
       { tipo: 'oficial', valor: 1450, actualizado_en: new Date().toISOString() },
       { tipo: 'tarjeta', valor: 1885, actualizado_en: new Date().toISOString() },
@@ -169,7 +191,11 @@ export async function instalarSupabaseFalso(context) {
     else if (ruta === '/rest/v1/v_resumen_periodo') cuerpo = [datos.resumen]
     else if (ruta === '/rest/v1/tarjetas_credito') cuerpo = datos.tarjetas
     else if (ruta === '/rest/v1/cotizaciones_usuario') cuerpo = datos.cotizaciones
-    else if (ruta === '/rest/v1/fondos_plantilla') cuerpo = datos.plantilla
+    else if (ruta === '/rest/v1/v_saldos_cuentas') cuerpo = datos.cuentas
+    else if (ruta === '/rest/v1/movimientos_cuenta' && metodo === 'POST') {
+      cuerpo = null
+      estado = 201
+    } else if (ruta === '/rest/v1/fondos_plantilla') cuerpo = datos.plantilla
     else if (ruta === '/rest/v1/movimientos' && metodo === 'POST') {
       const nuevo = { id: `m-${pedidos.length + 10}`, ...(req.postDataJSON()?.[0] ?? {}) }
       const cat = datos.fondos

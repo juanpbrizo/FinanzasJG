@@ -172,6 +172,43 @@ export type Database = {
         }
         Relationships: []
       }
+      cuentas: {
+        Row: {
+          activa: boolean
+          created_at: string
+          fecha_saldo_inicial: string
+          id: string
+          moneda: string
+          nombre: string
+          saldo_inicial: number
+          tipo: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activa?: boolean
+          created_at?: string
+          fecha_saldo_inicial?: string
+          id?: string
+          moneda?: string
+          nombre: string
+          saldo_inicial?: number
+          tipo?: string
+          usuario_id?: string
+        }
+        Update: {
+          activa?: boolean
+          created_at?: string
+          fecha_saldo_inicial?: string
+          id?: string
+          moneda?: string
+          nombre?: string
+          saldo_inicial?: number
+          tipo?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       fondos_mensuales: {
         Row: {
           created_at: string
@@ -272,6 +309,7 @@ export type Database = {
       ingresos: {
         Row: {
           created_at: string
+          cuenta_id: string | null
           descripcion: string
           es_fijo: boolean
           fecha: string
@@ -282,6 +320,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          cuenta_id?: string | null
           descripcion: string
           es_fijo?: boolean
           fecha?: string
@@ -291,6 +330,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          cuenta_id?: string | null
           descripcion?: string
           es_fijo?: boolean
           fecha?: string
@@ -299,6 +339,20 @@ export type Database = {
           periodo_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: 'ingresos_cuenta_id_fkey'
+            columns: ['cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'cuentas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'ingresos_cuenta_id_fkey'
+            columns: ['cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'v_saldos_cuentas'
+            referencedColumns: ['cuenta_id']
+          },
           {
             foreignKeyName: 'ingresos_periodo_id_fkey'
             columns: ['periodo_id']
@@ -329,6 +383,7 @@ export type Database = {
           compra_cuota_id: string | null
           cotizacion: number | null
           created_at: string
+          cuenta_id: string | null
           descripcion: string
           fecha_transaccion: string
           id: string
@@ -352,6 +407,7 @@ export type Database = {
           compra_cuota_id?: string | null
           cotizacion?: number | null
           created_at?: string
+          cuenta_id?: string | null
           descripcion: string
           fecha_transaccion: string
           id?: string
@@ -374,6 +430,7 @@ export type Database = {
           compra_cuota_id?: string | null
           cotizacion?: number | null
           created_at?: string
+          cuenta_id?: string | null
           descripcion?: string
           fecha_transaccion?: string
           id?: string
@@ -420,6 +477,20 @@ export type Database = {
             referencedColumns: ['compra_cuota_id']
           },
           {
+            foreignKeyName: 'movimientos_cuenta_id_fkey'
+            columns: ['cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'cuentas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'movimientos_cuenta_id_fkey'
+            columns: ['cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'v_saldos_cuentas'
+            referencedColumns: ['cuenta_id']
+          },
+          {
             foreignKeyName: 'movimientos_suscripcion_id_fkey'
             columns: ['suscripcion_id']
             isOneToOne: false
@@ -439,6 +510,75 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'v_resumen_tarjetas'
             referencedColumns: ['tarjeta_id']
+          },
+        ]
+      }
+      movimientos_cuenta: {
+        Row: {
+          created_at: string
+          descripcion: string | null
+          desde_cuenta_id: string | null
+          fecha: string
+          hacia_cuenta_id: string | null
+          id: string
+          monto: number
+          monto_destino: number | null
+          tipo: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          descripcion?: string | null
+          desde_cuenta_id?: string | null
+          fecha?: string
+          hacia_cuenta_id?: string | null
+          id?: string
+          monto: number
+          monto_destino?: number | null
+          tipo: string
+          usuario_id?: string
+        }
+        Update: {
+          created_at?: string
+          descripcion?: string | null
+          desde_cuenta_id?: string | null
+          fecha?: string
+          hacia_cuenta_id?: string | null
+          id?: string
+          monto?: number
+          monto_destino?: number | null
+          tipo?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'movimientos_cuenta_desde_cuenta_id_fkey'
+            columns: ['desde_cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'cuentas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'movimientos_cuenta_desde_cuenta_id_fkey'
+            columns: ['desde_cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'v_saldos_cuentas'
+            referencedColumns: ['cuenta_id']
+          },
+          {
+            foreignKeyName: 'movimientos_cuenta_hacia_cuenta_id_fkey'
+            columns: ['hacia_cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'cuentas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'movimientos_cuenta_hacia_cuenta_id_fkey'
+            columns: ['hacia_cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'v_saldos_cuentas'
+            referencedColumns: ['cuenta_id']
           },
         ]
       }
@@ -803,6 +943,40 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_saldos_cuentas: {
+        Row: {
+          activa: boolean
+          cuenta_id: string
+          fecha_saldo_inicial: string
+          moneda: string
+          nombre: string
+          saldo: number | null
+          saldo_inicial: number
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          activa?: boolean | null
+          cuenta_id?: string | null
+          fecha_saldo_inicial?: string | null
+          moneda?: string | null
+          nombre?: string | null
+          saldo?: never
+          saldo_inicial?: number | null
+          tipo?: string | null
+        }
+        Update: {
+          activa?: boolean | null
+          cuenta_id?: string | null
+          fecha_saldo_inicial?: string | null
+          moneda?: string | null
+          nombre?: string | null
+          saldo?: never
+          saldo_inicial?: number | null
+          tipo?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       actualizar_cuota_individual: {
@@ -817,6 +991,7 @@ export type Database = {
       es_categoria_mensual_propia: { Args: { p_id: string }; Returns: boolean }
       es_categoria_plantilla_propia: { Args: { p_id: string }; Returns: boolean }
       es_compra_cuota_propia: { Args: { p_id: string }; Returns: boolean }
+      es_cuenta_propia: { Args: { p_id: string }; Returns: boolean }
       es_fondo_mensual_propio: { Args: { p_id: string }; Returns: boolean }
       es_fondo_plantilla_propio: { Args: { p_id: string }; Returns: boolean }
       es_periodo_propio: { Args: { p_id: string }; Returns: boolean }

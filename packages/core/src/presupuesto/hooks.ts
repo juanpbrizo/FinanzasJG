@@ -107,6 +107,7 @@ export function useSincronizarFondos() {
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_periodo'] })
       queryClient.invalidateQueries({ queryKey: ['analytics_anual'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
       queryClient.invalidateQueries({ queryKey: ['fondos_mensuales'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_compra'] })
       queryClient.invalidateQueries({ queryKey: ['estado_compras'] })
@@ -134,6 +135,7 @@ export function useActualizarFondoMensual() {
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_periodo'] })
       queryClient.invalidateQueries({ queryKey: ['analytics_anual'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
       queryClient.invalidateQueries({ queryKey: ['ingresos'] })
     },
   })
@@ -154,6 +156,7 @@ export function useCrearGasto() {
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_periodo'] })
       queryClient.invalidateQueries({ queryKey: ['analytics_anual'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
     },
   })
 }
@@ -178,6 +181,7 @@ export function useActualizarGasto() {
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_periodo'] })
       queryClient.invalidateQueries({ queryKey: ['analytics_anual'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
     },
   })
 }
@@ -195,6 +199,7 @@ export function useEliminarGasto() {
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_periodo'] })
       queryClient.invalidateQueries({ queryKey: ['analytics_anual'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
     },
   })
 }
@@ -292,6 +297,7 @@ export function useTransferirFondos() {
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_periodo'] })
       queryClient.invalidateQueries({ queryKey: ['analytics_anual'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
       queryClient.invalidateQueries({ queryKey: ['transferencias'] })
     },
   })
@@ -312,6 +318,7 @@ export function useCerrarPeriodo() {
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_periodo'] })
       queryClient.invalidateQueries({ queryKey: ['analytics_anual'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
       // Las cuotas del periodo cerrado dejan de comprometer limite de tarjeta.
       queryClient.invalidateQueries({ queryKey: ['tarjetas_resumen'] })
     },
@@ -366,6 +373,7 @@ export function useCrearIngreso() {
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: ['ingresos'] })
       queryClient.invalidateQueries({ queryKey: ['analytics_anual'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
     },
   })
 }
@@ -389,6 +397,7 @@ export function useActualizarIngreso() {
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: ['ingresos'] })
       queryClient.invalidateQueries({ queryKey: ['analytics_anual'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
     },
   })
 }
@@ -406,6 +415,7 @@ export function useEliminarIngreso() {
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: ['ingresos'] })
       queryClient.invalidateQueries({ queryKey: ['analytics_anual'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
     },
   })
 }

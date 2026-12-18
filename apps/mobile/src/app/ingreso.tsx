@@ -10,7 +10,9 @@ import {
   usePeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
 import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
-import { Boton, Cargando, Texto } from '../componentes/ui'
+import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
+import { Chips } from '../componentes/Chips'
+import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
 import { useAuth } from '../lib/auth'
 import { confirmar } from '../lib/confirmar'
 import { leerMonto } from '../lib/monto'
@@ -52,6 +54,7 @@ export default function PantallaIngreso() {
           monto: montoParaEditar(original?.monto),
           fecha: original?.fecha ?? hoyLocal(),
           esFijo: original?.es_fijo ?? false,
+          cuentaId: original?.cuenta_id ?? '',
         }}
       />
     </>
@@ -67,7 +70,7 @@ function FormularioIngreso({
   idIngreso?: string
   periodoId?: string
   cerrado: boolean
-  inicial: { descripcion: string; monto: string; fecha: string; esFijo: boolean }
+  inicial: { descripcion: string; monto: string; fecha: string; esFijo: boolean; cuentaId: string }
 }) {
   const editando = !!idIngreso
   const crear = useCrearIngreso()
@@ -77,6 +80,12 @@ function FormularioIngreso({
   const [monto, setMonto] = useState(inicial.monto)
   const [fecha, setFecha] = useState(inicial.fecha)
   const [esFijo, setEsFijo] = useState(inicial.esFijo)
+  const [cuentaId, setCuentaId] = useState(inicial.cuentaId)
+  const { data: cuentas } = useSaldosCuentas()
+  // F2: los ingresos van a cuentas en pesos.
+  const cuentasPesos = (cuentas ?? []).filter(
+    (c) => c.moneda === 'ARS' && (c.activa || c.id === cuentaId),
+  )
   const [error, setError] = useState<string | null>(null)
 
   const ocupado = crear.isPending || actualizar.isPending || eliminar.isPending
@@ -87,7 +96,13 @@ function FormularioIngreso({
     if (!descripcion.trim()) return setError('Falta la descripción.')
     if (!Number.isFinite(valor) || valor <= 0) return setError('El monto debe ser mayor a 0.')
     if (!periodoId) return setError('El mes todavía no está armado.')
-    const datos = { descripcion: descripcion.trim(), monto: valor, fecha, es_fijo: esFijo }
+    const datos = {
+      descripcion: descripcion.trim(),
+      monto: valor,
+      fecha,
+      es_fijo: esFijo,
+      cuenta_id: cuentaId || null,
+    }
     try {
       if (idIngreso) await actualizar.mutateAsync({ ingresoId: idIngreso, payload: datos })
       else await crear.mutateAsync({ ...datos, periodo_id: periodoId })
@@ -135,6 +150,16 @@ function FormularioIngreso({
         keyboardType="numbers-and-punctuation"
         editable={!cerrado}
       />
+      {cuentasPesos.length > 0 && (
+        <Campo etiqueta="Cuenta donde entra">
+          <Chips
+            etiquetaAccesible="Cuenta"
+            opciones={cuentasPesos.map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
+            valor={cuentaId}
+            onCambio={(v) => !cerrado && setCuentaId(v === cuentaId ? '' : v)}
+          />
+        </Campo>
+      )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Texto>Ingreso fijo</Texto>

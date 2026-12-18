@@ -2,6 +2,7 @@ import { hoyLocal } from '@finanzasjg/core/formatters'
 import { useState } from 'react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
+import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
 
 export default function CreateIngresoModal({
   isOpen,
@@ -16,7 +17,13 @@ export default function CreateIngresoModal({
       monto: '',
       es_fijo: false,
       fecha: hoyLocal(),
+      cuenta_id: '',
     },
+  )
+  const { data: cuentas } = useSaldosCuentas()
+  // F2: los ingresos van a cuentas en pesos.
+  const cuentasPesos = (cuentas ?? []).filter(
+    (c) => c.moneda === 'ARS' && (c.activa || c.id === formData.cuenta_id),
   )
 
   const [error, setError] = useState(null)
@@ -55,6 +62,7 @@ export default function CreateIngresoModal({
     const ok = await onSubmit({
       ...formData,
       monto: parseFloat(formData.monto),
+      cuenta_id: formData.cuenta_id || null,
     })
 
     // Limpiar formulario solo si se guardó (onSubmit devuelve false si falló)
@@ -64,6 +72,7 @@ export default function CreateIngresoModal({
         monto: '',
         es_fijo: false,
         fecha: hoyLocal(),
+        cuenta_id: formData.cuenta_id,
       })
     }
   }
@@ -108,6 +117,31 @@ export default function CreateIngresoModal({
             onChange={handleChange}
             required
           />
+
+          {cuentasPesos.length > 0 && (
+            <div>
+              <label
+                htmlFor="ingreso-cuenta"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                Cuenta donde entra
+              </label>
+              <select
+                id="ingreso-cuenta"
+                name="cuenta_id"
+                className="block w-full rounded-md border-0 px-3 py-3 text-base text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-slate-900"
+                value={formData.cuenta_id ?? ''}
+                onChange={handleChange}
+              >
+                <option value="">Sin cuenta</option>
+                {cuentasPesos.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex items-center gap-2">
             <input

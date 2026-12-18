@@ -9,6 +9,7 @@ import {
   type TipoCotizacionGasto,
 } from '@finanzasjg/core/moneda/cotizaciones'
 import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
+import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
 import { validarGasto, type DatosGasto } from '@finanzasjg/core/presupuesto/api'
 import {
   useActualizarGasto,
@@ -45,6 +46,7 @@ interface Inicial {
   moneda: Moneda
   cotizacion: string
   tipoCotizacion: TipoCotizacionGasto
+  cuentaId: string
 }
 
 /** Busca el gasto a editar en los fondos del mes, que ya traen sus movimientos. */
@@ -112,6 +114,7 @@ export default function PantallaGasto() {
       moneda: original.mov.moneda === 'USD' ? 'USD' : 'ARS',
       cotizacion: montoParaEditar(original.mov.cotizacion),
       tipoCotizacion: (original.mov.tipo_cotizacion as TipoCotizacionGasto | null) ?? 'oficial',
+      cuentaId: original.mov.cuenta_id ?? '',
     }
   } else {
     // Gasto nuevo: arranca con el fondo, la categoria y el medio de pago de la ultima vez.
@@ -127,6 +130,7 @@ export default function PantallaGasto() {
       moneda: 'ARS',
       cotizacion: '',
       tipoCotizacion: 'oficial',
+      cuentaId: previo.cuenta_id,
     }
   }
 
@@ -181,6 +185,12 @@ function FormularioGasto({
   const [cotizacion, setCotizacion] = useState(inicial.cotizacion)
   const [tipoCotizacion, setTipoCotizacion] = useState<TipoCotizacionGasto>(inicial.tipoCotizacion)
   const { data: cotizaciones } = useCotizaciones()
+  // F2: cuenta de donde sale la plata (una cuenta en dolares solo acepta dolares).
+  const [cuentaId, setCuentaId] = useState(inicial.cuentaId)
+  const { data: cuentas } = useSaldosCuentas()
+  const cuentasPosibles = (cuentas ?? []).filter(
+    (c) => (c.activa || c.id === cuentaId) && (moneda === 'USD' || c.moneda === 'ARS'),
+  )
   const enPesos =
     moneda === 'USD' && leerMonto(monto) > 0 && leerMonto(cotizacion) > 0
       ? aPesos(leerMonto(monto), leerMonto(cotizacion))
@@ -210,6 +220,7 @@ function FormularioGasto({
         fondoNombre: fondo.nombre,
         categoriaNombre: categoria.nombre,
         medioPago,
+        cuentaId: cuentaId || null,
       })
     }
   }
@@ -227,6 +238,8 @@ function FormularioGasto({
       monto_original: moneda === 'USD' ? leerMonto(monto) : null,
       cotizacion: moneda === 'USD' ? leerMonto(cotizacion) : null,
       tipo_cotizacion: moneda === 'USD' ? tipoCotizacion : null,
+      cuenta_id:
+        medioPago !== 'credito' && cuentasPosibles.some((c) => c.id === cuentaId) ? cuentaId : null,
     }
     try {
       // Se valida antes para no guardar sin conexion un gasto que despues se rechace.
@@ -383,6 +396,19 @@ function FormularioGasto({
               .map((t) => ({ valor: t.id, etiqueta: t.nombre }))}
             valor={tarjetaId}
             onCambio={(v) => !soloLectura && setTarjetaId(v === tarjetaId ? '' : v)}
+          />
+        </Campo>
+      )}
+      {medioPago !== 'credito' && !esCuota && cuentasPosibles.length > 0 && (
+        <Campo etiqueta="Cuenta">
+          <Chips
+            etiquetaAccesible="Cuenta"
+            opciones={cuentasPosibles.map((c) => ({
+              valor: c.id,
+              etiqueta: c.moneda === 'USD' ? `${c.nombre} (USD)` : c.nombre,
+            }))}
+            valor={cuentaId}
+            onCambio={(v) => !soloLectura && setCuentaId(v === cuentaId ? '' : v)}
           />
         </Campo>
       )}

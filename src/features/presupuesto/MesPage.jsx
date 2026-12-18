@@ -432,6 +432,7 @@ export default function MesPage() {
                     monto_original: editingGasto.monto_original,
                     cotizacion: editingGasto.cotizacion,
                     tipo_cotizacion: editingGasto.tipo_cotizacion,
+                    cuenta_id: editingGasto.cuenta_id,
                   }
                 : null
             }
@@ -453,6 +454,7 @@ export default function MesPage() {
                     monto: String(editingIngreso.monto ?? ''),
                     es_fijo: editingIngreso.es_fijo,
                     fecha: editingIngreso.fecha,
+                    cuenta_id: editingIngreso.cuenta_id ?? '',
                   }
                 : null
             }

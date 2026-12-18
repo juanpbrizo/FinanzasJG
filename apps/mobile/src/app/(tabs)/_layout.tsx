@@ -71,6 +71,10 @@ export default function LayoutPestanas() {
         options={{ title: 'Movimientos', tabBarIcon: icono('search-outline') }}
       />
       <Tabs.Screen
+        name="cuentas"
+        options={{ title: 'Cuentas', tabBarIcon: icono('wallet-outline') }}
+      />
+      <Tabs.Screen
         name="tarjetas"
         options={{ title: 'Tarjetas', tabBarIcon: icono('card-outline') }}
       />
