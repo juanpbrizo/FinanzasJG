@@ -6,7 +6,10 @@ import { useColores, type Colores } from '../lib/tema'
 export function Pantalla({ children }: { children: ReactNode }) {
   const c = useColores()
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.fondo, paddingHorizontal: 16 }}>
+    <SafeAreaView
+      edges={['top']}
+      style={{ flex: 1, backgroundColor: c.fondo, paddingHorizontal: 16 }}
+    >
       {children}
     </SafeAreaView>
   )
@@ -34,7 +37,10 @@ export function Texto({
 }) {
   const c = useColores()
   return (
-    <Text numberOfLines={numberOfLines} style={[VARIANTES[variante], { color: tenue ? c.textoSuave : c.texto }, style]}>
+    <Text
+      numberOfLines={numberOfLines}
+      style={[VARIANTES[variante], { color: tenue ? c.textoSuave : c.texto }, style]}
+    >
       {children}
     </Text>
   )
@@ -85,7 +91,9 @@ export function Boton({
         opacity: desactivado ? 0.5 : pressed ? 0.8 : 1,
       })}
     >
-      <Text style={{ color: secundario ? c.texto : c.sobrePrimario, fontWeight: '600', fontSize: 15 }}>
+      <Text
+        style={{ color: secundario ? c.texto : c.sobrePrimario, fontWeight: '600', fontSize: 15 }}
+      >
         {titulo}
       </Text>
     </Pressable>

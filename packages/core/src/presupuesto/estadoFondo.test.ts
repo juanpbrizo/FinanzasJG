@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estadoFondo, fondosEnAlerta, gastoDelFondo } from './estadoFondo'
+import { cruceDeUmbral, estadoFondo, fondosEnAlerta, gastoDelFondo } from './estadoFondo'
 
 const fondo = (presupuesto: number, ...montos: (number | string)[]) => ({
   nombre: `F${presupuesto}`,
@@ -42,5 +42,24 @@ describe('estadoFondo', () => {
   it('fondosEnAlerta ordena del mas pasado al menos', () => {
     const lista = fondosEnAlerta([fondo(100, 10), fondo(200, 170), fondo(300, 400)])
     expect(lista.map((e) => e.fondo.nombre)).toEqual(['F300', 'F200'])
+  })
+})
+
+describe('cruceDeUmbral', () => {
+  const fondo = (gastado: number, presupuesto = 1000) => ({
+    monto_presupuestado: presupuesto,
+    categorias_mensuales: [{ movimientos: [{ monto: gastado }] }],
+  })
+
+  it('avisa al pasar al 80 %', () => {
+    expect(cruceDeUmbral(fondo(700), 150)).toMatchObject({ nivel: 'alerta', porcentaje: 85 })
+  })
+  it('avisa al pasarse del presupuesto aunque ya estuviera en alerta', () => {
+    expect(cruceDeUmbral(fondo(850), 200)).toMatchObject({ nivel: 'excedido', disponible: -50 })
+  })
+  it('no repite el aviso si el nivel no cambia', () => {
+    expect(cruceDeUmbral(fondo(100), 50)).toBeNull()
+    expect(cruceDeUmbral(fondo(850), 50)).toBeNull()
+    expect(cruceDeUmbral(fondo(1100), 50)).toBeNull()
   })
 })

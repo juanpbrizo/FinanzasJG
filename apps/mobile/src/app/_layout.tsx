@@ -1,27 +1,61 @@
-import { QueryClientProvider } from '@tanstack/react-query'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { Bloqueo } from '../componentes/Bloqueo'
 import { AuthProvider } from '../lib/auth'
-import { queryClient } from '../lib/queryClient'
+import { PendientesProvider } from '../lib/pendientes'
+import { MAXIMA_EDAD_CACHE, persister, queryClient } from '../lib/queryClient'
 import '../lib/supabase'
+
+const modal = { presentation: 'modal', headerShown: true } as const
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{ persister, maxAge: MAXIMA_EDAD_CACHE }}
+      >
         <AuthProvider>
-          <StatusBar style="auto" />
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="login" />
-            <Stack.Screen
-              name="gasto"
-              options={{ presentation: 'modal', headerShown: true, title: 'Cargar gasto' }}
-            />
-          </Stack>
+          <PendientesProvider>
+            <StatusBar style="auto" />
+            <Bloqueo>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="login" />
+                <Stack.Screen name="gasto" options={{ ...modal, title: 'Cargar gasto' }} />
+                <Stack.Screen name="ingreso" options={{ ...modal, title: 'Cargar ingreso' }} />
+                <Stack.Screen
+                  name="transferencia"
+                  options={{ ...modal, title: 'Mover entre fondos' }}
+                />
+                <Stack.Screen name="fondo/[id]" options={{ headerShown: true, title: 'Fondo' }} />
+                <Stack.Screen
+                  name="tarjeta/[id]"
+                  options={{ headerShown: true, title: 'Tarjeta' }}
+                />
+                <Stack.Screen name="tarjeta/editar" options={{ ...modal, title: 'Tarjeta' }} />
+                <Stack.Screen
+                  name="compra/nueva"
+                  options={{ ...modal, title: 'Compra en cuotas' }}
+                />
+                <Stack.Screen name="compra/[id]" options={{ headerShown: true, title: 'Compra' }} />
+                <Stack.Screen
+                  name="suscripciones"
+                  options={{ headerShown: true, title: 'Suscripciones' }}
+                />
+                <Stack.Screen name="suscripcion" options={{ ...modal, title: 'Suscripción' }} />
+                <Stack.Screen
+                  name="plantilla"
+                  options={{ headerShown: true, title: 'Plantilla' }}
+                />
+                <Stack.Screen name="plantilla-fondo" options={{ ...modal, title: 'Fondo' }} />
+              </Stack>
+            </Bloqueo>
+          </PendientesProvider>
         </AuthProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </SafeAreaProvider>
   )
 }

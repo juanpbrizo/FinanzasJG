@@ -2,6 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import type { ColorValue } from 'react-native'
 import { Redirect } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
+import * as QuickActions from 'expo-quick-actions'
+import { useQuickActionRouting } from 'expo-quick-actions/router'
+import { useEffect } from 'react'
 import { Cargando } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { useColores } from '../../lib/tema'
@@ -14,9 +17,28 @@ function icono(nombre: NombreIcono) {
   )
 }
 
+/**
+ * N3: acceso rapido "Cargar gasto" al mantener apretado el icono de la app.
+ * En Expo Go no hace nada (necesita la app instalada).
+ */
+function useAccesoRapido() {
+  useQuickActionRouting()
+  useEffect(() => {
+    QuickActions.setItems([
+      {
+        id: 'cargar-gasto',
+        title: 'Cargar gasto',
+        icon: 'symbol:plus.circle',
+        params: { href: '/gasto' },
+      },
+    ]).catch(() => undefined)
+  }, [])
+}
+
 export default function LayoutPestanas() {
   const { session, cargando } = useAuth()
   const c = useColores()
+  useAccesoRapido()
 
   if (cargando) return <Cargando />
   if (!session) return <Redirect href="/login" />
@@ -35,8 +57,14 @@ export default function LayoutPestanas() {
         name="movimientos"
         options={{ title: 'Movimientos', tabBarIcon: icono('search-outline') }}
       />
-      <Tabs.Screen name="tarjetas" options={{ title: 'Tarjetas', tabBarIcon: icono('card-outline') }} />
-      <Tabs.Screen name="ajustes" options={{ title: 'Ajustes', tabBarIcon: icono('settings-outline') }} />
+      <Tabs.Screen
+        name="tarjetas"
+        options={{ title: 'Tarjetas', tabBarIcon: icono('card-outline') }}
+      />
+      <Tabs.Screen
+        name="ajustes"
+        options={{ title: 'Ajustes', tabBarIcon: icono('settings-outline') }}
+      />
     </Tabs>
   )
 }

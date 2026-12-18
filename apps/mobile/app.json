@@ -25,7 +25,29 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "FinanzasJG usa Face ID para proteger tus datos."
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-quick-actions",
+        {
+          "iosActions": [
+            {
+              "id": "cargar-gasto",
+              "title": "Cargar gasto",
+              "icon": "symbol:plus.circle",
+              "params": {
+                "href": "/gasto"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "scheme": "finanzasjg",
     "experiments": {

@@ -15,6 +15,9 @@ import {
   usePeriodo,
   useResumenPeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
+import { CierreMes } from '../../componentes/CierreMes'
+import { IngresosDelMes } from '../../componentes/IngresosDelMes'
+import { Pendientes } from '../../componentes/Pendientes'
 import { BarraConsumo, Boton, Cargando, Pantalla, Tarjeta, Texto } from '../../componentes/ui'
 import { useColores } from '../../lib/tema'
 
@@ -87,8 +90,11 @@ export default function PantallaMes() {
       ) : (
         <ScrollView
           contentContainerStyle={{ gap: 12, paddingBottom: 96 }}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+          refreshControl={
+            <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
+          }
         >
+          <Pendientes />
           {cerrado && (
             <Texto tenue style={{ textAlign: 'center' }}>
               Mes cerrado: solo lectura.
@@ -100,6 +106,8 @@ export default function PantallaMes() {
             <Fila etiqueta="Gastado" valor={resumen?.total_gastado} />
             <Fila etiqueta="Sin asignar" valor={resumen?.dinero_sin_asignar} />
           </Tarjeta>
+
+          <IngresosDelMes periodo={periodo} periodoId={periodoData.id} cerrado={cerrado} />
 
           {alertas.length > 0 && (
             <View
@@ -122,29 +130,48 @@ export default function PantallaMes() {
             (fondos ?? []).map((fondo) => {
               const e = estadoFondo(fondo)
               return (
-                <Tarjeta key={fondo.id}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Texto variante="subtitulo">{fondo.nombre}</Texto>
-                    <Texto tenue>
-                      {Number.isFinite(e.porcentaje) ? `${Math.round(e.porcentaje)} %` : '—'}
-                    </Texto>
-                  </View>
-                  <BarraConsumo porcentaje={e.porcentaje} nivel={e.nivel} />
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Texto variante="chico" tenue>
-                      Gastado {formatCurrency(e.gastado)} de {formatCurrency(e.presupuesto)}
-                    </Texto>
-                    <Texto
-                      variante="chico"
-                      style={{ color: e.disponible < 0 ? c.peligro : c.textoSuave }}
-                    >
-                      Quedan {formatCurrency(e.disponible)}
-                    </Texto>
-                  </View>
-                </Tarjeta>
+                <Pressable
+                  key={fondo.id}
+                  accessibilityRole="button"
+                  accessibilityHint="Ver los gastos del fondo"
+                  onPress={() =>
+                    router.push({ pathname: '/fondo/[id]', params: { id: fondo.id, periodo } })
+                  }
+                  style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+                >
+                  <Tarjeta>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <Texto variante="subtitulo">{fondo.nombre}</Texto>
+                      <Texto tenue>
+                        {Number.isFinite(e.porcentaje) ? `${Math.round(e.porcentaje)} %` : '—'}
+                      </Texto>
+                    </View>
+                    <BarraConsumo porcentaje={e.porcentaje} nivel={e.nivel} />
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <Texto variante="chico" tenue>
+                        Gastado {formatCurrency(e.gastado)} de {formatCurrency(e.presupuesto)}
+                      </Texto>
+                      <Texto
+                        variante="chico"
+                        style={{ color: e.disponible < 0 ? c.peligro : c.textoSuave }}
+                      >
+                        Quedan {formatCurrency(e.disponible)}
+                      </Texto>
+                    </View>
+                  </Tarjeta>
+                </Pressable>
               )
             })
           )}
+
+          {!cerrado && (fondos?.length ?? 0) > 1 && (
+            <Boton
+              secundario
+              titulo="Mover plata entre fondos"
+              onPress={() => router.push({ pathname: '/transferencia', params: { periodo } })}
+            />
+          )}
+          <CierreMes periodo={periodo} cerrado={cerrado} />
         </ScrollView>
       )}
 

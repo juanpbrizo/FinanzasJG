@@ -1,0 +1,157 @@
+import { useState } from 'react'
+import { Switch, View } from 'react-native'
+import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
+import {
+  useActualizarSuscripcion,
+  useCrearSuscripcion,
+  useEliminarSuscripcion,
+  useSuscripciones,
+} from '@finanzasjg/core/suscripciones/hooks'
+import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
+import { Chips } from '../componentes/Chips'
+import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
+import { SelectorCategoria } from '../componentes/SelectorCategoria'
+import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
+import { useAuth } from '../lib/auth'
+import { confirmar } from '../lib/confirmar'
+import { FRECUENCIAS, MESES } from '../lib/frecuencias'
+import { leerMonto } from '../lib/monto'
+
+type Suscripcion = NonNullable<ReturnType<typeof useSuscripciones>['data']>[number]
+
+export default function PantallaSuscripcion() {
+  const { id } = useLocalSearchParams<{ id?: string }>()
+  const { session } = useAuth()
+  const { data: suscripciones, isLoading } = useSuscripciones()
+
+  if (!session) return <Redirect href="/login" />
+  if (isLoading) return <Cargando />
+  const original = id ? suscripciones?.find((s) => s.id === id) : undefined
+  if (id && !original)
+    return (
+      <Texto tenue style={{ padding: 16 }}>
+        No se encontró la suscripción.
+      </Texto>
+    )
+  return (
+    <>
+      <Stack.Screen options={{ title: id ? 'Editar suscripción' : 'Nueva suscripción' }} />
+      <FormularioSuscripcion original={original} />
+    </>
+  )
+}
+
+function FormularioSuscripcion({ original }: { original?: Suscripcion }) {
+  const { data: tarjetas } = useTarjetas()
+  const crear = useCrearSuscripcion()
+  const actualizar = useActualizarSuscripcion()
+  const eliminar = useEliminarSuscripcion()
+
+  const [nombre, setNombre] = useState(original?.nombre ?? '')
+  const [monto, setMonto] = useState(montoParaEditar(original?.monto))
+  const [tarjetaId, setTarjetaId] = useState(original?.tarjeta_id ?? '')
+  const [frecuencia, setFrecuencia] = useState<string>(original?.frecuencia ?? 'MENSUAL')
+  const [mesAnual, setMesAnual] = useState(
+    original?.mes_cobro_anual ? String(original.mes_cobro_anual) : '',
+  )
+  const [dia, setDia] = useState(original ? String(original.dia_vencimiento) : '')
+  const [categoriaId, setCategoriaId] = useState(original?.categoria_plantilla_id ?? '')
+  const [activa, setActiva] = useState(original?.activa ?? true)
+  const [error, setError] = useState<string | null>(null)
+  const ocupado = crear.isPending || actualizar.isPending || eliminar.isPending
+
+  const guardar = async () => {
+    setError(null)
+    const datos = {
+      nombre,
+      monto: leerMonto(monto),
+      tarjeta_id: tarjetaId,
+      frecuencia,
+      mes_cobro_anual: frecuencia === 'ANUAL' ? mesAnual : null,
+      dia_vencimiento: dia,
+      categoria_plantilla_id: categoriaId,
+      activa,
+    }
+    try {
+      if (original) await actualizar.mutateAsync({ suscripcionId: original.id, payload: datos })
+      else await crear.mutateAsync(datos)
+      router.back()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  const borrar = async () => {
+    if (!original) return
+    if (!(await confirmar('Eliminar suscripción', `¿Eliminar ${original.nombre}?`, 'Eliminar')))
+      return
+    try {
+      await eliminar.mutateAsync(original.id)
+      router.back()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  return (
+    <Formulario>
+      <CampoTexto etiqueta="Nombre" value={nombre} onChangeText={setNombre} placeholder="Netflix" />
+      <CampoTexto
+        etiqueta="Monto"
+        value={monto}
+        onChangeText={setMonto}
+        keyboardType="decimal-pad"
+        placeholder="0,00"
+      />
+      <Campo etiqueta="Tarjeta">
+        <Chips
+          etiquetaAccesible="Tarjeta"
+          opciones={(tarjetas ?? []).map((t) => ({ valor: t.id, etiqueta: t.nombre }))}
+          valor={tarjetaId}
+          onCambio={setTarjetaId}
+        />
+      </Campo>
+      <Campo etiqueta="Frecuencia">
+        <Chips
+          etiquetaAccesible="Frecuencia"
+          opciones={FRECUENCIAS}
+          valor={frecuencia}
+          onCambio={setFrecuencia}
+        />
+      </Campo>
+      {frecuencia === 'ANUAL' && (
+        <Campo etiqueta="Mes de cobro">
+          <Chips
+            etiquetaAccesible="Mes de cobro"
+            opciones={MESES}
+            valor={mesAnual}
+            onCambio={setMesAnual}
+          />
+        </Campo>
+      )}
+      <CampoTexto
+        etiqueta="Día de vencimiento"
+        value={dia}
+        onChangeText={setDia}
+        keyboardType="number-pad"
+        placeholder="10"
+      />
+      <SelectorCategoria categoriaId={categoriaId} onCambio={setCategoriaId} />
+      {original && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Texto style={{ flex: 1 }}>Activa</Texto>
+          <Switch accessibilityLabel="Activa" value={activa} onValueChange={setActiva} />
+        </View>
+      )}
+      <MensajeError>{error}</MensajeError>
+      <Boton
+        titulo={ocupado ? 'Guardando…' : original ? 'Guardar cambios' : 'Crear suscripción'}
+        desactivado={ocupado}
+        onPress={guardar}
+      />
+      {original && (
+        <Boton titulo="Eliminar suscripción" secundario desactivado={ocupado} onPress={borrar} />
+      )}
+    </Formulario>
+  )
+}

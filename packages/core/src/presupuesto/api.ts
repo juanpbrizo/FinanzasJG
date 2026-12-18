@@ -10,7 +10,8 @@ export interface DatosGasto {
   medio_pago?: MedioPago | ''
 }
 
-function validarGasto(payload: DatosGasto): number {
+/** Valida el formulario y devuelve el monto como numero; lanza un Error si falta algo. */
+export function validarGasto(payload: DatosGasto): number {
   const monto = Number(payload.monto)
   const camposFaltantes = [
     ['categoría', payload.categoria_mensual_id],

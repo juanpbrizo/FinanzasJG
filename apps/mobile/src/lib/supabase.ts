@@ -7,7 +7,8 @@ import type { Database } from '@finanzasjg/core/database.types'
 
 // Se limpian espacios, saltos de linea de Windows (\r) y comillas que a veces
 // quedan al copiar el .env: con cualquiera de ellos Supabase rechaza el pedido.
-const limpiar = (valor: string | undefined) => valor?.trim().replace(/^["']|["']$/g, '') || undefined
+const limpiar = (valor: string | undefined) =>
+  valor?.trim().replace(/^["']|["']$/g, '') || undefined
 
 const url = limpiar(process.env.EXPO_PUBLIC_SUPABASE_URL)
 const anonKey = limpiar(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)

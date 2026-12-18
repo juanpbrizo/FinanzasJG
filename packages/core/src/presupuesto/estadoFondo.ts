@@ -40,3 +40,22 @@ export function fondosEnAlerta<F extends FondoConMovimientos>(fondos: F[] | null
     .filter((e) => e.nivel !== 'ok')
     .sort((a, b) => b.porcentaje - a.porcentaje)
 }
+
+const ORDEN_NIVEL: Record<NivelFondo, number> = { ok: 0, alerta: 1, excedido: 2 }
+
+/**
+ * Si sumar `monto` al fondo lo hace subir de nivel (a alerta o a excedido),
+ * devuelve el estado nuevo; si no cambia, null. Sirve para avisar una sola vez
+ * en el momento en que se cruza el umbral, no en cada gasto.
+ */
+export function cruceDeUmbral(fondo: FondoConMovimientos | null | undefined, monto: number) {
+  const antes = estadoFondo(fondo)
+  const gastado = antes.gastado + (Number(monto) || 0)
+  const presupuesto = antes.presupuesto
+  const porcentaje = presupuesto > 0 ? (gastado / presupuesto) * 100 : gastado > 0 ? Infinity : 0
+  let nivel: NivelFondo = 'ok'
+  if (porcentaje > 100) nivel = 'excedido'
+  else if (porcentaje >= UMBRAL_ALERTA) nivel = 'alerta'
+  if (ORDEN_NIVEL[nivel] <= ORDEN_NIVEL[antes.nivel]) return null
+  return { nivel, porcentaje, gastado, presupuesto, disponible: presupuesto - gastado }
+}

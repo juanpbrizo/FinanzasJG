@@ -1,10 +1,70 @@
 import Constants from 'expo-constants'
-import { View } from 'react-native'
+import { useState } from 'react'
+import { Switch, View } from 'react-native'
+import { router } from 'expo-router'
+import { autenticar, bloqueoDisponible } from '../../componentes/Bloqueo'
 import { Boton, Pantalla, Tarjeta, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
+import { pedirPermisoAvisos } from '../../lib/avisos'
+import { usePendientes } from '../../lib/pendientes'
+import { usePreferencias } from '../../lib/preferencias'
+import { useColores } from '../../lib/tema'
+
+function Opcion({
+  titulo,
+  detalle,
+  valor,
+  onCambio,
+}: {
+  titulo: string
+  detalle: string
+  valor: boolean
+  onCambio: (valor: boolean) => void
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Texto>{titulo}</Texto>
+        <Texto variante="chico" tenue>
+          {detalle}
+        </Texto>
+      </View>
+      <Switch accessibilityLabel={titulo} value={valor} onValueChange={onCambio} />
+    </View>
+  )
+}
 
 export default function PantallaAjustes() {
+  const c = useColores()
   const { session, salir } = useAuth()
+  const { preferencias, cambiar } = usePreferencias()
+  const { pendientes } = usePendientes()
+  const [aviso, setAviso] = useState<string | null>(null)
+
+  const cambiarAvisos = async (valor: boolean) => {
+    setAviso(null)
+    if (valor && !(await pedirPermisoAvisos())) {
+      setAviso('Activá las notificaciones de FinanzasJG en los ajustes del teléfono.')
+      return
+    }
+    await cambiar('avisosPresupuesto', valor)
+  }
+
+  const cambiarBloqueo = async (valor: boolean) => {
+    setAviso(null)
+    if (valor) {
+      if (!(await bloqueoDisponible())) {
+        setAviso('Configurá una huella, Face ID o PIN en el teléfono para usar el bloqueo.')
+        return
+      }
+      // Se confirma una vez para no quedar afuera por error.
+      if (!(await autenticar('Confirmá para activar el bloqueo'))) return
+    }
+    await cambiar('bloqueo', valor)
+  }
+
+  const sinSubir = pendientes.length
+
   return (
     <Pantalla>
       <View style={{ gap: 12, paddingVertical: 12 }}>
@@ -15,10 +75,35 @@ export default function PantallaAjustes() {
           </Texto>
           <Texto>{session?.user.email}</Texto>
         </Tarjeta>
-        <Texto variante="chico" tenue>
-          Los fondos, la plantilla, los ingresos y el cierre de mes se manejan por ahora desde la
-          web.
-        </Texto>
+        {preferencias && (
+          <Tarjeta>
+            <Opcion
+              titulo="Avisos de presupuesto"
+              detalle="Te avisa cuando un fondo llega al 80 % o te pasás."
+              valor={preferencias.avisosPresupuesto}
+              onCambio={cambiarAvisos}
+            />
+            <View style={{ height: 1, backgroundColor: c.borde }} />
+            <Opcion
+              titulo="Bloqueo con huella o Face ID"
+              detalle="Lo pide al abrir la app y al volver después de un minuto."
+              valor={preferencias.bloqueo}
+              onCambio={cambiarBloqueo}
+            />
+          </Tarjeta>
+        )}
+        {aviso && <Texto style={{ color: c.errorTexto }}>{aviso}</Texto>}
+        <Boton
+          titulo="Plantilla de fondos y categorías"
+          secundario
+          onPress={() => router.push('/plantilla')}
+        />
+        {sinSubir > 0 && (
+          <Texto variante="chico" style={{ color: c.errorTexto }}>
+            Tenés {sinSubir} {sinSubir === 1 ? 'gasto' : 'gastos'} sin subir: si cerrás sesión se
+            pierden.
+          </Texto>
+        )}
         <Boton titulo="Cerrar sesión" secundario onPress={() => salir()} />
         <Texto variante="chico" tenue style={{ textAlign: 'center' }}>
           FinanzasJG {Constants.expoConfig?.version ?? ''}

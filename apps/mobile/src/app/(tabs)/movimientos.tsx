@@ -5,15 +5,10 @@ import { LIMITE_RESULTADOS } from '@finanzasjg/core/movimientos/api'
 import { useBuscarMovimientos, useDebounce } from '@finanzasjg/core/movimientos/hooks'
 import { Chips } from '../../componentes/Chips'
 import { Cargando, Pantalla, Texto, estilosCampo } from '../../componentes/ui'
+import { MEDIOS_PAGO } from '../../lib/medios'
 import { useColores } from '../../lib/tema'
 
-const MEDIOS = [
-  { valor: '', etiqueta: 'Todos' },
-  { valor: 'efectivo', etiqueta: 'Efectivo' },
-  { valor: 'debito', etiqueta: 'Débito' },
-  { valor: 'credito', etiqueta: 'Crédito' },
-  { valor: 'transferencia', etiqueta: 'Transferencia' },
-]
+const MEDIOS = [{ valor: '', etiqueta: 'Todos' }, ...MEDIOS_PAGO]
 
 export default function PantallaMovimientos() {
   const c = useColores()

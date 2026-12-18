@@ -33,9 +33,7 @@ export default function Login() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1, justifyContent: 'center' }}
       >
-        <View
-          style={{ backgroundColor: c.tarjeta, borderRadius: 12, padding: 24, gap: 16 }}
-        >
+        <View style={{ backgroundColor: c.tarjeta, borderRadius: 12, padding: 24, gap: 16 }}>
           <Texto variante="titulo">FinanzasJG</Texto>
           {faltanVariables.length > 0 && (
             <Text style={{ color: c.errorTexto }}>
@@ -67,7 +65,11 @@ export default function Login() {
             />
           </Campo>
           {error && <Text style={{ color: c.errorTexto }}>{error}</Text>}
-          <Boton titulo={enviando ? 'Ingresando...' : 'Iniciar sesión'} onPress={enviar} desactivado={enviando} />
+          <Boton
+            titulo={enviando ? 'Ingresando...' : 'Iniciar sesión'}
+            onPress={enviar}
+            desactivado={enviando}
+          />
         </View>
       </KeyboardAvoidingView>
     </Pantalla>
