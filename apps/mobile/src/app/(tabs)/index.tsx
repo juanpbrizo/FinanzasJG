@@ -175,6 +175,14 @@ export default function PantallaMes() {
               onPress={() => router.push({ pathname: '/transferencia', params: { periodo } })}
             />
           )}
+          {!cerrado && (
+            <Boton
+              secundario
+              titulo="Importar extracto o resumen"
+              onPress={() => router.push({ pathname: '/importar', params: { periodo } })}
+            />
+          )}
+          <Boton secundario titulo="Evolución anual" onPress={() => router.push('/anual')} />
           <MetasAhorro />
           <CierreMes periodo={periodo} cerrado={cerrado} />
         </ScrollView>

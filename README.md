@@ -204,7 +204,8 @@ El workflow `.github/workflows/db-tests.yml` lo corre en cada pull request.
 Vive en `apps/mobile` (Expo + expo-router) y comparte con la web la lógica de
 `packages/core` (consultas a Supabase, hooks, cálculos). Pantallas: ingreso,
 mes (resumen, avisos del 80 % y fondos), cargar gasto (recuerda el último fondo
-y categoría), movimientos, tarjetas y ajustes. Toma el modo claro u oscuro del
+y categoría), movimientos, tarjetas, cuentas, evolución anual (con pesos de hoy),
+importar extractos CSV o Excel y ajustes. Toma el modo claro u oscuro del
 teléfono.
 
 Para probarla en tu teléfono con la app **Expo Go**:
@@ -215,6 +216,46 @@ npm run mobile                                  # muestra un QR para escanear co
 ```
 
 El CI empaqueta la app para Android e iOS en cada PR para detectar errores.
+
+### Instalarla como app (Android, sin Expo Go)
+
+La app se compila en la nube con **EAS Build** (cuenta gratis de Expo). El perfil
+`preview` de `apps/mobile/eas.json` arma un `.apk` que se instala directo en el
+teléfono. Una sola vez:
+
+```bash
+npm install -g eas-cli
+cd apps/mobile
+eas login                      # cuenta de expo.dev
+eas init                       # crea el proyecto en Expo y anota su id en app.json (commitearlo)
+eas env:push preview --path .env   # sube URL y anon key de Supabase (y el DSN de Sentry si está)
+```
+
+Cada vez que quieras una versión nueva:
+
+```bash
+cd apps/mobile
+eas build --platform android --profile preview
+```
+
+Al terminar muestra un QR y un link: abrilo en el teléfono, bajá el `.apk` e
+instalalo (Android pide permitir "instalar apps de origen desconocido" la primera vez).
+Las versiones siguientes se instalan encima y conservan la sesión.
+
+**iPhone**: la configuración ya está (`bundleIdentifier` `com.juanpbrizo.finanzasjg`).
+Hace falta una cuenta de Apple Developer (USD 99/año); con ella,
+`eas build --platform ios --profile production` y `eas submit --platform ios`
+la mandan a TestFlight. Mientras tanto, en iPhone se usa con Expo Go.
+
+### Errores de la app en Sentry
+
+La app manda los errores al proyecto `finanzasjg-mobile` de Sentry (org `juan-yc`)
+si existe `EXPO_PUBLIC_SENTRY_DSN` (`apps/mobile/src/lib/sentry.ts`), con la misma
+privacidad que la web: sin PII, sin capturas de pantalla, sin lo que se escribe en
+los campos y con las consultas a Supabase recortadas. Para ver el código original
+en los errores, agregar el token en EAS:
+`eas env:create --environment preview --name SENTRY_AUTH_TOKEN --value <token> --visibility secret`
+(sin token el build no falla: solo no sube los source maps).
 
 ## Monitoreo de errores (Sentry)
 
