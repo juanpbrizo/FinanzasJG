@@ -5,8 +5,12 @@ import { createClient } from '@supabase/supabase-js'
 import { configurarSupabase, type ClienteFinanzas } from '@finanzasjg/core/supabase'
 import type { Database } from '@finanzasjg/core/database.types'
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL
-const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY
+// Se limpian espacios, saltos de linea de Windows (\r) y comillas que a veces
+// quedan al copiar el .env: con cualquiera de ellos Supabase rechaza el pedido.
+const limpiar = (valor: string | undefined) => valor?.trim().replace(/^["']|["']$/g, '') || undefined
+
+const url = limpiar(process.env.EXPO_PUBLIC_SUPABASE_URL)
+const anonKey = limpiar(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
 
 export const faltanVariables = [
   ['EXPO_PUBLIC_SUPABASE_URL', url],
