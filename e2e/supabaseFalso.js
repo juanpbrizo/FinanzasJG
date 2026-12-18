@@ -13,6 +13,10 @@ function periodoActual() {
 }
 
 export const PERIODO = periodoActual()
+const MES_ANTERIOR = (() => {
+  const [a, m] = PERIODO.split('-').map(Number)
+  return m === 1 ? `${a - 1}-12-01` : `${a}-${String(m - 1).padStart(2, '0')}-01`
+})()
 const DIA = (n) => `${PERIODO.slice(0, 8)}${String(n).padStart(2, '0')}`
 
 const USUARIO = {
@@ -90,6 +94,26 @@ function datosIniciales() {
         patron: 'plazo',
         categoria_plantilla_id: 'cp-plazo',
         categorias_plantilla: { nombre: 'Plazo fijo', fondos_plantilla: { nombre: 'Ahorro' } },
+      },
+    ],
+    analyticsAnual: [
+      {
+        periodo_id: 'p-1',
+        periodo: PERIODO,
+        total_gastado: 120000,
+        total_ingresos: 300000,
+        total_presupuestado: 250000,
+        monto_ahorro_inversion: 50000,
+        deuda_tc_comprometida: 30000,
+      },
+      {
+        periodo_id: 'p-0',
+        periodo: MES_ANTERIOR,
+        total_gastado: 100000,
+        total_ingresos: 280000,
+        total_presupuestado: 240000,
+        monto_ahorro_inversion: 40000,
+        deuda_tc_comprometida: 20000,
       },
     ],
     metas: [
@@ -195,6 +219,15 @@ export async function instalarSupabaseFalso(context) {
     }),
   )
 
+  // Inflación del INDEC (A3): 10 % en el mes actual.
+  await context.route('https://api.argentinadatos.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: cabeceras(),
+      body: JSON.stringify([{ fecha: `${PERIODO.slice(0, 8)}28`, valor: 10 }]),
+    }),
+  )
+
   await context.route(`${URL_SUPABASE}/**`, async (route) => {
     const req = route.request()
     const url = new URL(req.url())
@@ -221,6 +254,7 @@ export async function instalarSupabaseFalso(context) {
     else if (ruta === '/rest/v1/cotizaciones_usuario') cuerpo = datos.cotizaciones
     else if (ruta === '/rest/v1/v_saldos_cuentas') cuerpo = datos.cuentas
     else if (ruta === '/rest/v1/v_metas_ahorro') cuerpo = datos.metas
+    else if (ruta === '/rest/v1/v_analytics_anual') cuerpo = datos.analyticsAnual
     else if (ruta === '/rest/v1/reglas_categoria' && metodo === 'GET') cuerpo = datos.reglas
     else if (ruta === '/rest/v1/reglas_categoria') {
       cuerpo = null

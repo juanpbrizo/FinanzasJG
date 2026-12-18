@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer'
 import { expect, test } from '@playwright/test'
 import { instalarSupabaseFalso, PERIODO } from './supabaseFalso'
 
@@ -248,4 +249,14 @@ test('importar un extracto en CSV', async ({ page }) => {
     { descripcion: 'PLAZO FIJO BANCO', monto: 150000, categoria_mensual_id: 'c-plazo' },
     { descripcion: 'Farmacia', monto: 2500.5, categoria_mensual_id: 'c-super' },
   ])
+})
+
+test('ver la evolución anual en pesos de hoy', async ({ page }) => {
+  await page.goto(`#/analytics/${PERIODO}`)
+  await page.getByRole('button', { name: 'Pesos de hoy' }).click()
+  await expect(page.getByText('Montos ajustados por inflación')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pesos de hoy' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
 })
