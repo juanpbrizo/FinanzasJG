@@ -395,9 +395,11 @@ export async function obtenerMovimientosDelPeriodo(periodoId) {
       numero_cuota,
       total_cuotas,
       categoria_mensual_id,
-      categorias_mensuales(nombre, fondo_mensual_id, fondos_mensuales(nombre, tipo))
+      categorias_mensuales!inner(nombre, fondo_mensual_id, fondos_mensuales!inner(nombre, tipo, periodo_id))
     `
     )
+    // Solo los movimientos del periodo pedido (antes traia los de todos los meses).
+    .eq('categorias_mensuales.fondos_mensuales.periodo_id', periodoId)
     .order('fecha_transaccion', { ascending: false })
 
   if (error) throw error

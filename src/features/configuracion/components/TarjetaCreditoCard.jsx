@@ -12,7 +12,7 @@ import { BankLogo } from './BankLogos'
 export default function TarjetaCreditoCard({ tarjeta, resumen, onEdit, onDelete, isLoading }) {
   const limite_total = resumen?.limite_total || tarjeta.limite_total || 0
   const comprometido = resumen?.comprometido || 0
-  const disponible = resumen?.disponible || (limite_total - comprometido)
+  const disponible = resumen?.disponible ?? limite_total - comprometido
 
   const porcentajeUsado = limite_total > 0 ? (comprometido / limite_total) * 100 : 0
   const esAlerta = porcentajeUsado > 80

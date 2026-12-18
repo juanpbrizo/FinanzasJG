@@ -15,6 +15,31 @@ function parseMonthDate(value) {
 }
 
 /**
+ * Monto de la cuota `numero` repartiendo `total` en `cantidad` cuotas: la
+ * ultima absorbe el redondeo. Igual que `monto_cuota_teorico` en la base.
+ */
+export function montoCuotaTeorico(total, cantidad, numero) {
+  const base = Math.round((total / cantidad) * 100) / 100
+  if (numero < cantidad) return base
+  return Math.round((total - base * (cantidad - 1)) * 100) / 100
+}
+
+/**
+ * Monto vigente de una cuota, teniendo en cuenta un "recalcular saldo".
+ * Igual que `monto_cuota` en la base.
+ */
+export function montoCuota(compra, numero) {
+  const cantidad = Number(compra.cantidad_cuotas || 0)
+  const saldo = compra.saldo_recalculado == null ? null : Number(compra.saldo_recalculado)
+  const desde = compra.recalculo_desde_cuota == null ? null : Number(compra.recalculo_desde_cuota)
+
+  if (saldo != null && desde != null && numero >= desde) {
+    return montoCuotaTeorico(saldo, cantidad - desde + 1, numero - desde + 1)
+  }
+  return montoCuotaTeorico(Number(compra.monto_total || 0), cantidad, numero)
+}
+
+/**
  * Construye una proyeccion de 12 meses combinando compras programadas y
  * movimientos ya liquidados.
  * @param {Array} compras
@@ -51,7 +76,8 @@ export function construirProyeccionCuotas(compras = [], movimientos = []) {
 
       const clave = `${compra.id}:${numeroCuota}`
       const movimientoReal = movimientosPorClave.get(clave)
-      const montoTeorico = Number((montoTotal / cuotasTotales).toFixed(2))
+      const montoTeorico = montoCuotaTeorico(montoTotal, cuotasTotales, numeroCuota)
+      const montoVigente = montoCuota(compra, numeroCuota)
 
       if (movimientoReal) {
         filas.push(movimientoReal)
@@ -63,7 +89,7 @@ export function construirProyeccionCuotas(compras = [], movimientos = []) {
         compra_cuota_id: compra.id,
         fecha_transaccion: toMonthKey(periodoCuota) + '-01',
         descripcion: compra.descripcion,
-        monto: montoTeorico,
+        monto: montoVigente,
         monto_teorico: montoTeorico,
         numero_cuota: numeroCuota,
         total_cuotas: cuotasTotales,

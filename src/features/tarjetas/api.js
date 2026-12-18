@@ -154,6 +154,8 @@ export async function obtenerComprasCuotas(tarjetaId = null) {
     primer_periodo_impacto,
     categoria_plantilla_id,
     es_monto_variable,
+    saldo_recalculado,
+    recalculo_desde_cuota,
     created_at
   `)
 
