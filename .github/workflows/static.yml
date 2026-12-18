@@ -35,6 +35,13 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      # Si el lint o los tests fallan, no se publica nada.
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
       - name: Construir el proyecto (Build)
         run: npm run build
         # AQUÍ SE INYECTAN TUS VARIABLES SECRETA DE SUPABASE

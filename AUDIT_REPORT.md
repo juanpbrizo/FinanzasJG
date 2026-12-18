@@ -1,3 +1,7 @@
+> **Documento histórico (agosto 2026).** Quedó desactualizado: por ejemplo, el módulo de
+> ingresos que acá figura como faltante ya existe. El estado actual de las fallas y su
+> corrección está en la sección "Plan de corrección de fallas" del README.
+
 # 📋 AUDIT REPORT: Cobertura y Consistencia (Blueprint vs. Código Real)
 
 **Fecha de Auditoría:** 2026-08-06  
