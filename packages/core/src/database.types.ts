@@ -636,6 +636,39 @@ export type Database = {
         }
         Relationships: []
       }
+      reglas_categoria: {
+        Row: {
+          categoria_plantilla_id: string
+          created_at: string
+          id: string
+          patron: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          categoria_plantilla_id: string
+          created_at?: string
+          id?: string
+          patron: string
+          usuario_id?: string
+        }
+        Update: {
+          categoria_plantilla_id?: string
+          created_at?: string
+          id?: string
+          patron?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'reglas_categoria_categoria_plantilla_id_fkey'
+            columns: ['categoria_plantilla_id']
+            isOneToOne: false
+            referencedRelation: 'categorias_plantilla'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       resumenes_pagados: {
         Row: {
           id: string

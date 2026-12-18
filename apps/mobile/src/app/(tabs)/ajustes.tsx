@@ -118,6 +118,7 @@ export default function PantallaAjustes() {
           secundario
           onPress={() => router.push('/plantilla')}
         />
+        <Boton titulo="Reglas de categorías" secundario onPress={() => router.push('/reglas')} />
         <Boton titulo="Cotización del dólar" secundario onPress={() => router.push('/dolar')} />
         {sinSubir > 0 && (
           <Texto variante="chico" style={{ color: c.errorTexto }}>

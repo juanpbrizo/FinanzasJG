@@ -35,6 +35,7 @@ function datosIniciales() {
         categorias_mensuales: [
           {
             id: 'c-super',
+            plantilla_id: 'cp-super',
             nombre: 'Super',
             monto_presupuestado: 100000,
             movimientos: [
@@ -56,7 +57,13 @@ function datosIniciales() {
         monto_presupuestado: 50000,
         periodo_id: 'p-1',
         categorias_mensuales: [
-          { id: 'c-plazo', nombre: 'Plazo fijo', monto_presupuestado: 50000, movimientos: [] },
+          {
+            id: 'c-plazo',
+            plantilla_id: 'cp-plazo',
+            nombre: 'Plazo fijo',
+            monto_presupuestado: 50000,
+            movimientos: [],
+          },
         ],
       },
     ],
@@ -75,6 +82,14 @@ function datosIniciales() {
         monto: 300000,
         fecha: DIA(1),
         es_fijo: true,
+      },
+    ],
+    reglas: [
+      {
+        id: 'r-1',
+        patron: 'plazo',
+        categoria_plantilla_id: 'cp-plazo',
+        categorias_plantilla: { nombre: 'Plazo fijo', fondos_plantilla: { nombre: 'Ahorro' } },
       },
     ],
     metas: [
@@ -206,6 +221,11 @@ export async function instalarSupabaseFalso(context) {
     else if (ruta === '/rest/v1/cotizaciones_usuario') cuerpo = datos.cotizaciones
     else if (ruta === '/rest/v1/v_saldos_cuentas') cuerpo = datos.cuentas
     else if (ruta === '/rest/v1/v_metas_ahorro') cuerpo = datos.metas
+    else if (ruta === '/rest/v1/reglas_categoria' && metodo === 'GET') cuerpo = datos.reglas
+    else if (ruta === '/rest/v1/reglas_categoria') {
+      cuerpo = null
+      estado = metodo === 'POST' ? 201 : 204
+    }
     else if (ruta === '/rest/v1/movimientos_cuenta' && metodo === 'POST') {
       cuerpo = null
       estado = 201

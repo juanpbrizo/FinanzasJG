@@ -9,6 +9,7 @@ import FondoConfigCard from './components/FondoConfigCard'
 import CreateTarjetaModal from './components/CreateTarjetaModal'
 import TarjetaCreditoCard from './components/TarjetaCreditoCard'
 import CotizacionesDolar from './components/CotizacionesDolar'
+import ReglasCategoria from './components/ReglasCategoria'
 import {
   useCrearCategoriaPlantilla,
   useCrearFondoPlantilla,
@@ -222,6 +223,11 @@ export default function ConfiguracionPage() {
           tabs={[
             { id: 'fondos', label: 'Fondos', content: tabFondos },
             { id: 'tarjetas', label: 'Tarjetas', content: tabTarjetas },
+            {
+              id: 'reglas',
+              label: 'Reglas',
+              content: <ReglasCategoria onAviso={setToast} />,
+            },
             {
               id: 'dolar',
               label: 'Dólar',

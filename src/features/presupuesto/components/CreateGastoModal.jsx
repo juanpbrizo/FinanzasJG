@@ -7,6 +7,8 @@ import { formatCurrency } from '@finanzasjg/core/formatters'
 import { aPesos, NOMBRE_COTIZACION } from '@finanzasjg/core/moneda/cotizaciones'
 import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
 import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
+import { buscarRegla, categoriaDelMes, patronSugerido } from '@finanzasjg/core/reglas/aplicar'
+import { useGuardarRegla, useReglas } from '@finanzasjg/core/reglas/hooks'
 import { guardarUltimoGasto } from '../../../lib/preferencias'
 
 /**
@@ -41,6 +43,12 @@ export default function CreateGastoModal({
   const { data: tarjetas } = useTarjetas()
   const tarjetasActivas = (tarjetas ?? []).filter((t) => t.activa)
   const { data: cotizaciones } = useCotizaciones()
+  // F5: reglas de categoria por descripcion.
+  const { data: reglas } = useReglas()
+  const guardarRegla = useGuardarRegla()
+  const [categoriaManual, setCategoriaManual] = useState(esEdicion)
+  const [reglaAplicada, setReglaAplicada] = useState(null)
+  const [recordar, setRecordar] = useState(false)
   const { data: cuentas } = useSaldosCuentas()
   // Una cuenta en dolares solo acepta gastos en dolares.
   const cuentasPosibles = (cuentas ?? []).filter(
@@ -78,10 +86,30 @@ export default function CreateGastoModal({
     return fondo?.categorias_mensuales ?? []
   }, [formData.fondo_id, fondos])
 
+  const categoriaElegida = categoriasFiltradas.find((c) => c.id === formData.categoria_mensual_id)
+  const puedeRecordar =
+    !esEdicion &&
+    !reglaAplicada &&
+    Boolean(categoriaElegida?.plantilla_id) &&
+    patronSugerido(formData.descripcion).length >= 2
+
   if (!isOpen) return null
 
   const handleChange = (e) => {
     const { name, value } = e.target
+    if (name === 'descripcion' && !categoriaManual) {
+      const regla = buscarRegla(value, reglas ?? [])
+      const destino = regla ? categoriaDelMes(fondos, regla.categoria_plantilla_id) : null
+      setReglaAplicada(destino ? regla : null)
+      if (destino) {
+        setFormData((prev) => ({ ...prev, descripcion: value, ...destino }))
+        return
+      }
+    }
+    if (name === 'fondo_id' || name === 'categoria_mensual_id') {
+      setCategoriaManual(true)
+      setReglaAplicada(null)
+    }
     if (name === 'fondo_id') {
       // Al cambiar fondo, limpiar categoría
       setFormData((prev) => ({
@@ -128,7 +156,16 @@ export default function CreateGastoModal({
         medioPago: formData.medio_pago,
         cuentaId: formData.cuenta_id || null,
       })
+      if (recordar && puedeRecordar) {
+        guardarRegla.mutate({
+          patron: patronSugerido(formData.descripcion),
+          categoriaPlantillaId: categoria.plantilla_id,
+        })
+      }
     }
+    setRecordar(false)
+    setReglaAplicada(null)
+    setCategoriaManual(false)
     // Se limpian monto y descripcion pero se mantiene donde se cargo,
     // asi cargar varios gastos seguidos del mismo lugar es mas rapido.
     setFormData((prev) => ({
@@ -298,6 +335,23 @@ export default function CreateGastoModal({
               ))}
             </select>
           </div>
+
+          {reglaAplicada && (
+            <p className="-mt-2 text-xs text-slate-500" aria-live="polite">
+              Categoría elegida por la regla «{reglaAplicada.patron}».
+            </p>
+          )}
+          {puedeRecordar && (
+            <label className="-mt-2 flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={recordar}
+                onChange={(e) => setRecordar(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300"
+              />
+              Usar siempre esta categoría para «{patronSugerido(formData.descripcion)}»
+            </label>
+          )}
 
           <div>
             <label htmlFor="medio" className="mb-1.5 block text-sm font-medium text-slate-700">

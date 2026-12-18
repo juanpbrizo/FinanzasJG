@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { View } from 'react-native'
+import { Switch, View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import { formatCurrency, hoyLocal, periodoActual } from '@finanzasjg/core/formatters'
 import {
@@ -10,6 +10,13 @@ import {
 } from '@finanzasjg/core/moneda/cotizaciones'
 import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
 import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
+import {
+  buscarRegla,
+  categoriaDelMes,
+  patronSugerido,
+  type Regla,
+} from '@finanzasjg/core/reglas/aplicar'
+import { useGuardarRegla, useReglas } from '@finanzasjg/core/reglas/hooks'
 import { validarGasto, type DatosGasto } from '@finanzasjg/core/presupuesto/api'
 import {
   useActualizarGasto,
@@ -185,6 +192,24 @@ function FormularioGasto({
   const [cotizacion, setCotizacion] = useState(inicial.cotizacion)
   const [tipoCotizacion, setTipoCotizacion] = useState<TipoCotizacionGasto>(inicial.tipoCotizacion)
   const { data: cotizaciones } = useCotizaciones()
+  // F5: reglas de categoria por descripcion.
+  const { data: reglas } = useReglas()
+  const guardarRegla = useGuardarRegla()
+  const [categoriaManual, setCategoriaManual] = useState(editando)
+  const [reglaAplicada, setReglaAplicada] = useState<Regla | null>(null)
+  const [recordar, setRecordar] = useState(false)
+
+  const cambiarDescripcion = (texto: string) => {
+    setDescripcion(texto)
+    if (categoriaManual) return
+    const regla = buscarRegla(texto, reglas ?? [])
+    const destino = regla ? categoriaDelMes(fondos, regla.categoria_plantilla_id) : null
+    setReglaAplicada(destino ? regla : null)
+    if (destino) {
+      setFondoId(destino.fondo_id)
+      setCategoriaId(destino.categoria_mensual_id)
+    }
+  }
   // F2: cuenta de donde sale la plata (una cuenta en dolares solo acepta dolares).
   const [cuentaId, setCuentaId] = useState(inicial.cuentaId)
   const { data: cuentas } = useSaldosCuentas()
@@ -222,8 +247,23 @@ function FormularioGasto({
         medioPago,
         cuentaId: cuentaId || null,
       })
+      if (recordar && categoria.plantilla_id) {
+        guardarRegla
+          .mutateAsync({
+            patron: patronSugerido(descripcion),
+            categoriaPlantillaId: categoria.plantilla_id,
+          })
+          .catch(() => undefined)
+      }
     }
   }
+
+  const categoriaElegida = categorias.find((cat) => cat.id === categoriaId)
+  const puedeRecordar =
+    !editando &&
+    !reglaAplicada &&
+    Boolean(categoriaElegida?.plantilla_id) &&
+    patronSugerido(descripcion).length >= 2
 
   const guardar = async () => {
     setError(null)
@@ -349,7 +389,7 @@ function FormularioGasto({
       <CampoTexto
         etiqueta="Descripción"
         value={descripcion}
-        onChangeText={setDescripcion}
+        onChangeText={cambiarDescripcion}
         placeholder="Supermercado, nafta…"
         editable={!soloLectura}
       />
@@ -360,6 +400,8 @@ function FormularioGasto({
           valor={fondoId}
           onCambio={(id) => {
             if (soloLectura) return
+            setCategoriaManual(true)
+            setReglaAplicada(null)
             setFondoId(id)
             setCategoriaId('')
           }}
@@ -372,12 +414,34 @@ function FormularioGasto({
               etiquetaAccesible="Categoría"
               opciones={categorias.map((cat) => ({ valor: cat.id, etiqueta: cat.nombre }))}
               valor={categoriaId}
-              onCambio={(id) => !soloLectura && setCategoriaId(id)}
+              onCambio={(id) => {
+                if (soloLectura) return
+                setCategoriaManual(true)
+                setReglaAplicada(null)
+                setCategoriaId(id)
+              }}
             />
           ) : (
             <Texto tenue>Este fondo no tiene categorías.</Texto>
           )}
         </Campo>
+      )}
+      {reglaAplicada && (
+        <Texto variante="chico" tenue>
+          Categoría elegida por la regla «{reglaAplicada.patron}».
+        </Texto>
+      )}
+      {puedeRecordar && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Texto variante="chico" style={{ flex: 1 }}>
+            Usar siempre esta categoría para «{patronSugerido(descripcion)}»
+          </Texto>
+          <Switch
+            accessibilityLabel="Usar siempre esta categoría"
+            value={recordar}
+            onValueChange={setRecordar}
+          />
+        </View>
       )}
       <Campo etiqueta="Medio de pago">
         <Chips

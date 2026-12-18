@@ -113,6 +113,30 @@ test('ponerle una meta a un fondo de ahorro', async ({ page }) => {
   })
 })
 
+test('las reglas eligen la categoría y se pueden crear al cargar', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByLabel('Monto').fill('1000')
+  await page.getByLabel('Descripción').fill('Renovación Plazo fijo')
+  await expect(page.getByLabel('Fondo')).toHaveValue('f-ahorro')
+  await expect(page.getByLabel('Categoría')).toHaveValue('c-plazo')
+  await expect(page.getByText('Categoría elegida por la regla «plazo».')).toBeVisible()
+
+  // Sin regla: se elige a mano y se pide recordarla.
+  await page.getByLabel('Descripción').fill('Carrefour Express')
+  await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
+  await page.getByLabel('Categoría').selectOption({ label: 'Super' })
+  await page.getByLabel('Usar siempre esta categoría para «carrefour express»').check()
+  await page.getByRole('button', { name: 'Guardar' }).click()
+
+  await expect(page.getByText('Gasto registrado')).toBeVisible()
+  await expect.poll(() => escrituras('/rest/v1/reglas_categoria').length).toBe(1)
+  expect(escrituras('/rest/v1/reglas_categoria')[0].cuerpo[0]).toEqual({
+    patron: 'carrefour express',
+    categoria_plantilla_id: 'cp-super',
+  })
+})
+
 test('el botón + recuerda el último fondo y categoría', async ({ page }) => {
   await page.goto(`#/mes/${PERIODO}`)
   await page.getByRole('button', { name: 'Cargar gasto' }).click()
