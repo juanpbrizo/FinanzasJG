@@ -33,22 +33,18 @@ export default function DetalleGastosFondoModal({
         fondo_nombre: fondo.nombre,
         categoria_mensual_id: categoria.id,
         categoria_nombre: categoria.nombre,
-      }))
+      })),
     )
 
     return filas.sort((a, b) =>
-      String(b.fecha_transaccion ?? '').localeCompare(String(a.fecha_transaccion ?? ''))
+      String(b.fecha_transaccion ?? '').localeCompare(String(a.fecha_transaccion ?? '')),
     )
   }, [fondo])
 
   const total = gastos.reduce((sum, gasto) => sum + (gasto.monto ?? 0), 0)
 
   return (
-    <Modal
-      isOpen={Boolean(fondo)}
-      onClose={onClose}
-      title={`Gastos de ${fondo?.nombre ?? ''}`}
-    >
+    <Modal isOpen={Boolean(fondo)} onClose={onClose} title={`Gastos de ${fondo?.nombre ?? ''}`}>
       {gastos.length === 0 ? (
         <p className="py-4 text-center text-sm text-slate-600">
           No hay gastos registrados en este fondo para el mes actual.

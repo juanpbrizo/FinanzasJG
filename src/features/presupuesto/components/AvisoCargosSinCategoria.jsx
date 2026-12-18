@@ -2,7 +2,11 @@ import { useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import Button from '../../../components/ui/Button'
 import { formatCurrency } from '@finanzasjg/core/formatters'
-import { useAsignarCategoriaCargo, useCargosSinCategoria, useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
+import {
+  useAsignarCategoriaCargo,
+  useCargosSinCategoria,
+  useFondosPlantilla,
+} from '@finanzasjg/core/presupuesto/hooks'
 
 /**
  * Avisa de suscripciones y compras en cuotas sin categoría: la base no puede

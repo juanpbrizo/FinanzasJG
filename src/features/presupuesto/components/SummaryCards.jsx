@@ -21,7 +21,8 @@ export default function SummaryCards({ resumen }) {
   if (!resumen) return null
 
   const dineroSinAsignar = resumen.dinero_sin_asignar ?? 0
-  const variantActual = dineroSinAsignar === 0 ? 'highlight' : dineroSinAsignar > 0 ? 'warning' : 'danger'
+  const variantActual =
+    dineroSinAsignar === 0 ? 'highlight' : dineroSinAsignar > 0 ? 'warning' : 'danger'
 
   return (
     <div className="grid gap-4 grid-cols-2 sm:grid-cols-4">

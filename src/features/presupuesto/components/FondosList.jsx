@@ -13,13 +13,7 @@ function FondoCard({ fondo, onUpdatePresupuesto, onVerGastos, isLocked, isSaving
   const [isEditing, setIsEditing] = useState(false)
   const [valor, setValor] = useState('')
 
-  const {
-    gastado: gastoTotal,
-    presupuesto,
-    disponible,
-    porcentaje,
-    nivel,
-  } = estadoFondo(fondo)
+  const { gastado: gastoTotal, presupuesto, disponible, porcentaje, nivel } = estadoFondo(fondo)
 
   const abrirEdicion = () => {
     setValor(String(presupuesto))
@@ -43,7 +37,9 @@ function FondoCard({ fondo, onUpdatePresupuesto, onVerGastos, isLocked, isSaving
             <span className="text-slate-600"> - </span>
             <span className="text-red-600 font-medium">{formatCurrency(gastoTotal)}</span>
             <span className="text-slate-600"> = </span>
-            <span className={`font-semibold ${disponible > 0 ? 'text-emerald-600' : 'text-red-700'}`}>
+            <span
+              className={`font-semibold ${disponible > 0 ? 'text-emerald-600' : 'text-red-700'}`}
+            >
               {formatCurrency(disponible)}
             </span>
           </p>

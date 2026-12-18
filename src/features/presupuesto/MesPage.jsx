@@ -20,6 +20,7 @@ import HistorialTransferenciasDrawer from './components/HistorialTransferenciasD
 import BotonCerrarPeriodo from './components/BotonCerrarPeriodo'
 import AvisoCargosSinCategoria from './components/AvisoCargosSinCategoria'
 import AvisoPresupuesto from './components/AvisoPresupuesto'
+import AnalisisMes from './components/AnalisisMes'
 import {
   usePeriodo,
   useResumenPeriodo,
@@ -200,7 +201,10 @@ export default function MesPage() {
       })
     } catch (error) {
       console.error('Error al actualizar presupuesto:', error?.message, error)
-      setToast({ variant: 'error', message: error?.message ?? 'No se pudo actualizar el presupuesto' })
+      setToast({
+        variant: 'error',
+        message: error?.message ?? 'No se pudo actualizar el presupuesto',
+      })
     }
   }
 
@@ -326,10 +330,7 @@ export default function MesPage() {
       {/* Empty state: el periodo no existe aun */}
       {!periodoData ? (
         <>
-          <EmptyState
-            periodo={periodo}
-            onInitialize={() => setShowInitModal(true)}
-          />
+          <EmptyState periodo={periodo} onInitialize={() => setShowInitModal(true)} />
           <InitializeModal
             isOpen={showInitModal}
             onClose={() => setShowInitModal(false)}
@@ -344,6 +345,9 @@ export default function MesPage() {
 
           {/* Fondos al 80 % o pasados */}
           {!estaCerrado && <AvisoPresupuesto fondos={fondos} />}
+
+          {/* Ritmo de gasto y comparación con meses anteriores */}
+          <AnalisisMes periodo={periodo} fondos={fondos} />
 
           {/* Panel de Ingresos (FASE 1 - Completado) */}
           <div>
@@ -457,11 +461,7 @@ export default function MesPage() {
         </>
       )}
 
-      <Toast
-        message={toast?.message}
-        variant={toast?.variant}
-        onDismiss={() => setToast(null)}
-      />
+      <Toast message={toast?.message} variant={toast?.variant} onDismiss={() => setToast(null)} />
     </div>
   )
 }
