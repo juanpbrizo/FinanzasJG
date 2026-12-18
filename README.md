@@ -85,69 +85,55 @@ sin revelar si el email existe.
 - `npm run lint:fix`: autocorreccion de lint
 - `npm run format`: formateo con Prettier
 - `npm run format:check`: verificacion de formato
-- `npm run verify`: lint + build
+- `npm test`: tests unitarios (Vitest)
+- `npm run verify`: lint + tests + build
 
 ## Base de datos y migraciones
 
 Las migraciones SQL se encuentran en `supabase/migrations`.
 
-Para este estado del proyecto, aplicar en orden:
+Se aplican con el Supabase CLI contra el proyecto vinculado. **Siempre con `--remote`**:
+sin ese flag el CLI apunta a una base local en Docker.
 
-1. `20260806000000_esquema_inicial.sql`
-2. `20260806000001_fase1_rpc_y_vistas.sql`
-3. `20260806000002_fase2_tarjetas_y_cuotas.sql`
-4. `20260806000003_fase3_transferencias_y_cierre.sql`
-5. `20260806000004_fase4_arrastre_saldos_y_analytics.sql`
-6. `20260806000005_fix_overload_inicializar_periodo.sql`
-7. `20260806000006_default_usuario_id.sql`
-8. `20260806000007_sincronizar_fondos_plantilla.sql`
-9. `20260806000008_fix_resumen_periodo_cartesiano.sql`
-10. `20260806000009_fix_trigger_fondos_mensuales.sql`
-11. `20260806000010_fix_movimientos_insert_403.sql`
-12. `20260806000011_fix_compras_cuotas_400_404.sql`
-13. `20260806000012_liquidacion_dinamica_cuotas.sql`
-14. `20260807000000_suscripciones_recurrentes.sql` - Suscripciones con liquidación automática
-15. `20260807000001_fix_suscripciones_default_usuario_id.sql` - RLS correction
-16. `20260807000002_fix_suscripciones_categoria_plantilla.sql` - Schema fix
-17. `20260807000003_editar_eliminar_movimientos.sql` - Bloqueo de DELETE en periodos cerrados
-18. `20260809000000_agregar_marca_tarjeta.sql` - Agregar red de pago (Visa, Mastercard, Amex, etc) a tarjetas
-19. `20260809000001_agregar_entidad_tarjeta.sql` - Agregar banco/billetera emisor a tarjetas con colores corporativos
+```bash
+npx supabase login
+npx supabase link --project-ref <ref-del-proyecto>
+npx supabase migration list --remote   # ver qué falta aplicar
+npx supabase db push --remote          # aplicar lo pendiente
+```
 
-### Detalle de gastos por fondo
+Reglas:
 
-En la vista del mes, la etiqueta de tipo de cada fondo (esquina superior derecha de
-la tarjeta) es un boton: abre un modal con los gastos de ese fondo en el mes activo,
-con acciones de editar y eliminar. No hay una lista global de gastos apilada al pie
-de la pantalla.
+- Nunca editar una migración que ya se aplicó en producción: crear una nueva.
+- No cargar migraciones a mano desde el SQL Editor: el CLI pierde el registro y después
+  intenta reaplicarlas. Si pasó, marcarlas con
+  `npx supabase migration repair --status applied <versiones...> --linked`.
 
-- Las ediciones y borrados solo se permiten mientras el periodo no este `cerrado`
-  (Regla R5). La policy `movimientos propios` es `FOR ALL`, asi que el control real
-  lo hace el trigger `tr_bloquear_cambios_movimientos_cerrado`, extendido a DELETE
-  en la migracion 17.
-- Las cuotas de tarjeta se listan con su badge `Cuota n/N` pero no se editan ahi:
-  su flujo vive en `/tarjetas` para no romper la trazabilidad del plan de pagos.
-- Al guardar o eliminar se invalidan `resumen`, `fondos` y `movimientos_periodo`,
-  por lo que la barra de progreso del fondo se recalcula al instante.
+### Pruebas de base de datos
 
-### Características de las suscripciones
+`supabase/tests/run.sh` crea una base vacía, aplica **todas** las migraciones desde cero y corre
+`supabase/tests/test_*.sql` (cierre de mes, suscripciones, cuotas, permisos, etc.). Necesita un
+Postgres accesible por `psql`:
 
-- Registro de servicios recurrentes (MENSUAL, BIMESTRAL, TRIMESTRAL, SEMESTRAL, ANUAL)
-- Liquidación automática al inicializar o sincronizar el período
-- Descuento del límite disponible de la tarjeta como gasto comprometido
-- Frecuencias personalizables con mes de cobro anual para suscripciones anuales
-- RLS por usuario para privacidad
+```bash
+PGHOST=localhost PGUSER=postgres supabase/tests/run.sh
+```
 
-### Formularios con cascada Fondo → Categoría
-
-Los formularios de "Crear Gasto" y "Compra en Cuotas" ahora usan un selector en cascada:
-1. Seleccionar **Fondo** (Comida, Ocio, Servicios, etc)
-2. Se despliegan únicamente las **Categorías** de ese Fondo
-3. La categoría se limpia automáticamente si el usuario cambia el fondo
-
-Las compras en cuotas se registran en `compras_cuotas` y sus movimientos se
-liquidan automaticamente por periodo al inicializar o sincronizar el mes.
+El workflow `.github/workflows/db-tests.yml` lo corre en cada pull request.
 
 ## Correcciones y mejoras recientes
+
+- **Plan de corrección de fallas** (Diciembre 2026), en 4 fases:
+  - Fase 1, integridad: la migración `20260807000002` ya no falla en una base nueva; las
+    suscripciones no se duplican; el cierre de mes bloquea altas, cambios y bajas y solo se
+    revierte con "Reabrir"; no se pueden borrar categorías en uso; aviso de cargos sin categoría.
+  - Fase 2, números: redondeo de cuotas, "Recalcular saldo" alcanza cuotas futuras, límite de
+    tarjeta según cuotas vencidas, saldo arrastrado del mes anterior, transferencias contra lo
+    disponible, dashboard/CSV filtrados por mes.
+  - Fase 3, app: fechas locales (`hoyLocal()`), errores visibles, diálogos propios
+    (`useConfirm`) en vez de `alert`/`confirm`.
+  - Fase 4, proyecto: Vitest en el proyecto, lint + tests antes del deploy, carga por página
+    (`lazy`), `dist/` fuera de git, funciones de la base sin permiso para el rol anónimo.
 
 - **Personalización de marca en tarjetas** (Agosto 2026):
   - Agregadas 19 instituciones financieras: 13 bancos locales (Santander, BBVA, Galicia, Macro, Nación, Provincia, HSBC, ICBC, Ciudad, Itaú, Brubank, Reba, Cencosud) + 6 billeteras virtuales (Mercado Pago, Uala, Naranja X, Personal Pay, Lemon Cash, Belo, Prex)
@@ -196,7 +182,6 @@ liquidan automaticamente por periodo al inicializar o sincronizar el mes.
   ocurre en un modal con `key` por entidad, que fuerza el remontaje del formulario.
 - Fix en `actualizarSuscripcion`: la lista blanca de campos omitia `tarjeta_id` y
   `categoria_plantilla_id`, por lo que esos cambios se descartaban en silencio.
-- `npm run verify` pasa limpio con lint + build.
 
 ## Estructura (resumen)
 
@@ -206,6 +191,7 @@ liquidan automaticamente por periodo al inicializar o sincronizar el mes.
 - `src/features/configuracion`: plantilla de fondos y categorias
 - `src/components/ui`: componentes base reutilizables
 - `supabase/migrations`: versionado de esquema y logica SQL
+- `supabase/tests`: pruebas de las migraciones sobre una base limpia
 
 ## Verificacion recomendada
 

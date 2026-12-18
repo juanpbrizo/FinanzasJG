@@ -1,14 +1,23 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from './components/AppLayout'
 import NotFoundPage from './components/NotFoundPage'
+import Spinner from './components/ui/Spinner'
 import LoginPage from './features/auth/LoginPage'
 import ProtectedRoute from './features/auth/ProtectedRoute'
-import DashboardAnalyticsPage from './features/dashboard/DashboardAnalyticsPage'
-import MesPage from './features/presupuesto/MesPage'
-import TarjetasPage from './features/tarjetas/TarjetasPage'
-import SuscripcionesPage from './features/suscripciones/SuscripcionesPage'
-import ConfiguracionPage from './features/configuracion/ConfiguracionPage'
 import { periodoActual } from './lib/formatters'
+
+// Cada pagina se descarga recien cuando se visita: el dashboard (con Recharts)
+// ya no pesa en la carga inicial, lo que importa sobre todo en el celular.
+const DashboardAnalyticsPage = lazy(() => import('./features/dashboard/DashboardAnalyticsPage'))
+const MesPage = lazy(() => import('./features/presupuesto/MesPage'))
+const TarjetasPage = lazy(() => import('./features/tarjetas/TarjetasPage'))
+const SuscripcionesPage = lazy(() => import('./features/suscripciones/SuscripcionesPage'))
+const ConfiguracionPage = lazy(() => import('./features/configuracion/ConfiguracionPage'))
+
+function Pagina({ children }) {
+  return <Suspense fallback={<Spinner />}>{children}</Suspense>
+}
 
 export default function AppRoutes() {
   return (
@@ -18,11 +27,46 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to={`/analytics/${periodoActual()}`} replace />} />
-          <Route path="analytics/:periodo?" element={<DashboardAnalyticsPage />} />
-          <Route path="mes/:periodo" element={<MesPage />} />
-          <Route path="tarjetas" element={<TarjetasPage />} />
-          <Route path="suscripciones" element={<SuscripcionesPage />} />
-          <Route path="configuracion" element={<ConfiguracionPage />} />
+          <Route
+            path="analytics/:periodo?"
+            element={
+              <Pagina>
+                <DashboardAnalyticsPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="mes/:periodo"
+            element={
+              <Pagina>
+                <MesPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="tarjetas"
+            element={
+              <Pagina>
+                <TarjetasPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="suscripciones"
+            element={
+              <Pagina>
+                <SuscripcionesPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="configuracion"
+            element={
+              <Pagina>
+                <ConfiguracionPage />
+              </Pagina>
+            }
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>
