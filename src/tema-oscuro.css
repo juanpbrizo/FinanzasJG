@@ -1,0 +1,173 @@
+/*
+ * Tema oscuro.
+ * La app usa una paleta chica de clases de Tailwind (slate/gray y tintes -50
+ * de colores para avisos). En vez de agregar `dark:` en cada componente, se
+ * remapean esas clases cuando <html> tiene la clase `dark`. Los fondos de
+ * color fuerte (tarjetas de credito, botones rojos, verdes) quedan igual.
+ * La app nativa tendra su propio tema; esto es solo para la web.
+ */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body,
+html.dark .min-h-screen.bg-slate-100 {
+  background-color: #020617;
+  color: #e2e8f0;
+}
+html.dark .bg-slate-100 {
+  background-color: #1e293b;
+}
+
+/* Superficies */
+html.dark .bg-white {
+  background-color: #0f172a;
+}
+html.dark .bg-slate-50,
+html.dark .bg-gray-50 {
+  background-color: #1e293b;
+}
+html.dark .bg-slate-200 {
+  background-color: #334155;
+}
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-gray-100:hover {
+  background-color: #1e293b;
+}
+html.dark .hover\:bg-slate-200:hover {
+  background-color: #334155;
+}
+
+/* Boton primario: en oscuro pasa a claro para que se distinga del fondo */
+html.dark .bg-slate-900 {
+  background-color: #e2e8f0;
+}
+html.dark .bg-slate-900.text-white,
+html.dark .bg-slate-900 .text-white {
+  color: #0f172a;
+}
+html.dark .hover\:bg-slate-700:hover {
+  background-color: #cbd5e1;
+}
+
+/* Texto */
+html.dark .text-slate-900,
+html.dark .text-gray-900,
+html.dark .text-slate-800,
+html.dark .hover\:text-slate-900:hover {
+  color: #f1f5f9;
+}
+html.dark .text-slate-700,
+html.dark .text-gray-700 {
+  color: #cbd5e1;
+}
+html.dark .text-slate-600,
+html.dark .text-gray-600 {
+  color: #94a3b8;
+}
+html.dark .text-slate-500,
+html.dark .text-gray-500,
+html.dark .text-slate-400,
+html.dark .text-gray-400 {
+  color: #64748b;
+}
+
+/* Bordes y anillos */
+html.dark .border-slate-200,
+html.dark .border-gray-200,
+html.dark .border-slate-100,
+html.dark .border-gray-100,
+html.dark .divide-slate-200 > * + * {
+  border-color: #1e293b;
+}
+html.dark .border-slate-300,
+html.dark .border-gray-300 {
+  border-color: #334155;
+}
+html.dark .ring-slate-200 {
+  --tw-ring-color: #1e293b;
+}
+html.dark .ring-slate-300 {
+  --tw-ring-color: #334155;
+}
+html.dark .focus\:ring-slate-900:focus {
+  --tw-ring-color: #e2e8f0;
+}
+
+/* Campos de formulario */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+html.dark input:disabled,
+html.dark select:disabled,
+html.dark .disabled\:bg-slate-100:disabled,
+html.dark .disabled\:bg-slate-50:disabled {
+  background-color: #1e293b;
+}
+
+/* Avisos: tintes suaves sobre fondo oscuro */
+html.dark .bg-red-50,
+html.dark .bg-red-100,
+html.dark .hover\:bg-red-50:hover {
+  background-color: rgb(127 29 29 / 0.3);
+}
+html.dark .bg-amber-50,
+html.dark .bg-amber-100,
+html.dark .bg-yellow-100,
+html.dark .hover\:bg-yellow-50:hover {
+  background-color: rgb(120 53 15 / 0.3);
+}
+html.dark .bg-emerald-50,
+html.dark .bg-green-50,
+html.dark .bg-green-100 {
+  background-color: rgb(6 78 59 / 0.35);
+}
+html.dark .bg-blue-100 {
+  background-color: rgb(30 58 138 / 0.35);
+}
+html.dark .border-red-200 {
+  border-color: rgb(127 29 29 / 0.6);
+}
+html.dark .border-amber-200 {
+  border-color: rgb(120 53 15 / 0.6);
+}
+html.dark .border-emerald-200,
+html.dark .border-green-200 {
+  border-color: rgb(6 78 59 / 0.6);
+}
+html.dark .text-red-700,
+html.dark .text-red-800,
+html.dark .text-red-900 {
+  color: #fca5a5;
+}
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .text-yellow-700,
+html.dark .text-yellow-800 {
+  color: #fcd34d;
+}
+html.dark .text-emerald-900,
+html.dark .text-green-800,
+html.dark .text-green-900 {
+  color: #6ee7b7;
+}
+html.dark .text-blue-700,
+html.dark .text-blue-800 {
+  color: #93c5fd;
+}
+
+/* Graficos de Recharts */
+html.dark .recharts-cartesian-axis-tick-value,
+html.dark .recharts-legend-item-text {
+  fill: #94a3b8;
+}
+html.dark .recharts-default-tooltip {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+}

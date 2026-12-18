@@ -1,20 +1,25 @@
 import { useState } from 'react'
 import { Check, Pencil, X } from 'lucide-react'
 import { formatCurrency } from '../../../lib/formatters'
+import { estadoFondo } from '../estadoFondo'
+
+const COLOR_BARRA = {
+  ok: 'bg-emerald-500',
+  alerta: 'bg-amber-500',
+  excedido: 'bg-red-500',
+}
 
 function FondoCard({ fondo, onUpdatePresupuesto, onVerGastos, isLocked, isSaving }) {
   const [isEditing, setIsEditing] = useState(false)
   const [valor, setValor] = useState('')
 
-  const gastoTotal = fondo.categorias_mensuales?.reduce((sum, cat) => {
-    const movimientos = cat.movimientos ?? []
-    return sum + movimientos.reduce((s, mov) => s + (mov.monto ?? 0), 0)
-  }, 0) ?? 0
-
-  const presupuesto = fondo.monto_presupuestado ?? 0
-  const disponible = presupuesto - gastoTotal
-  const porcentaje = presupuesto > 0 ? (gastoTotal / presupuesto) * 100 : 0
-  const esAlerta = porcentaje > 100
+  const {
+    gastado: gastoTotal,
+    presupuesto,
+    disponible,
+    porcentaje,
+    nivel,
+  } = estadoFondo(fondo)
 
   const abrirEdicion = () => {
     setValor(String(presupuesto))
@@ -100,11 +105,33 @@ function FondoCard({ fondo, onUpdatePresupuesto, onVerGastos, isLocked, isSaving
       )}
 
       {/* Barra de progreso */}
-      <div className="mt-3 h-2 rounded-full bg-slate-200 overflow-hidden">
+      <div className="mt-3 flex items-center gap-2">
         <div
-          className={`h-full transition-colors ${esAlerta ? 'bg-red-500' : 'bg-emerald-500'}`}
-          style={{ width: `${Math.min(porcentaje, 100)}%` }}
-        />
+          className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200"
+          role="progressbar"
+          aria-label={`Consumo de ${fondo.nombre}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Number.isFinite(porcentaje) ? Math.round(Math.min(porcentaje, 100)) : 100}
+        >
+          <div
+            className={`h-full transition-colors ${COLOR_BARRA[nivel]}`}
+            style={{ width: `${Number.isFinite(porcentaje) ? Math.min(porcentaje, 100) : 100}%` }}
+          />
+        </div>
+        {presupuesto > 0 && (
+          <span
+            className={`w-12 text-right text-xs font-medium ${
+              nivel === 'excedido'
+                ? 'text-red-700'
+                : nivel === 'alerta'
+                  ? 'text-amber-700'
+                  : 'text-slate-500'
+            }`}
+          >
+            {Math.round(porcentaje)} %
+          </span>
+        )}
       </div>
 
       {/* Lista de categorias */}

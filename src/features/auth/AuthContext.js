@@ -7,6 +7,9 @@ import { createContext } from 'react'
  * @property {boolean} loading  true mientras se resuelve la sesion inicial
  * @property {(email: string, password: string) => Promise<void>} signInWithPassword
  * @property {() => Promise<void>} signOut
+ * @property {boolean} recuperando  true si se llego desde el mail de recuperacion
+ * @property {(email: string) => Promise<void>} enviarRecuperacion
+ * @property {(password: string) => Promise<void>} actualizarPassword
  */
 
 /** @type {import('react').Context<AuthState | null>} */

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getSupabase } from '../../lib/supabase'
+import { getSupabase, llegoDesdeRecuperacion, PARAM_RECUPERAR } from '../../lib/supabase'
 import { queryClient } from '../../lib/queryClient'
 import { AuthContext } from './AuthContext'
 
@@ -24,6 +24,13 @@ function mensajeDeErrorAuth(error) {
   return detalle || 'No se pudo iniciar sesion.'
 }
 
+function limpiarParamRecuperar() {
+  const url = new URL(window.location.href)
+  if (!url.searchParams.has(PARAM_RECUPERAR)) return
+  url.searchParams.delete(PARAM_RECUPERAR)
+  window.history.replaceState(window.history.state, '', url.toString())
+}
+
 /**
  * Unica fuente de verdad de la sesion.
  * Ningun otro modulo debe llamar a `supabase.auth` para leer el usuario.
@@ -31,6 +38,7 @@ function mensajeDeErrorAuth(error) {
 export default function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [recuperando, setRecuperando] = useState(llegoDesdeRecuperacion)
 
   useEffect(() => {
     const supabase = getSupabase()
@@ -49,7 +57,8 @@ export default function AuthProvider({ children }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nuevaSesion) => {
+    } = supabase.auth.onAuthStateChange((evento, nuevaSesion) => {
+      if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
       setSession(nuevaSesion)
       setLoading(false)
     })
@@ -63,9 +72,12 @@ export default function AuthProvider({ children }) {
   const signInWithPassword = useCallback(async (email, password) => {
     const supabase = getSupabase()
     // Aplicacion privada: las cuentas se crean desde el panel de Supabase.
-    // No hay registro publico ni envio de correos.
+    // No hay registro publico; el unico correo es el de recuperar contraseña.
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw new Error(mensajeDeErrorAuth(error))
+    // Si habia un link de recuperacion vencido, entrar con la contraseña lo descarta.
+    limpiarParamRecuperar()
+    setRecuperando(false)
   }, [])
 
   const signOut = useCallback(async () => {
@@ -76,6 +88,24 @@ export default function AuthProvider({ children }) {
     queryClient.clear()
   }, [])
 
+  const enviarRecuperacion = useCallback(async (email) => {
+    const supabase = getSupabase()
+    // Vuelve a la raiz de la app con ?recuperar=1; la URL tiene que estar
+    // habilitada en Supabase > Authentication > URL Configuration.
+    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}?${PARAM_RECUPERAR}=1`
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+    // Si el email no existe Supabase no da error: no se filtra que cuentas hay.
+    if (error) throw new Error(error.message || 'No se pudo enviar el mail.')
+  }, [])
+
+  const actualizarPassword = useCallback(async (password) => {
+    const supabase = getSupabase()
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw new Error(error.message || 'No se pudo cambiar la contraseña.')
+    setRecuperando(false)
+    limpiarParamRecuperar()
+  }, [])
+
   const value = useMemo(
     () => ({
       session,
@@ -83,8 +113,19 @@ export default function AuthProvider({ children }) {
       loading,
       signInWithPassword,
       signOut,
+      recuperando,
+      enviarRecuperacion,
+      actualizarPassword,
     }),
-    [session, loading, signInWithPassword, signOut],
+    [
+      session,
+      loading,
+      signInWithPassword,
+      signOut,
+      recuperando,
+      enviarRecuperacion,
+      actualizarPassword,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

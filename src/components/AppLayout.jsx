@@ -1,15 +1,24 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { BarChart3, CalendarDays, CreditCard, Repeat, Search, Settings } from 'lucide-react'
 import Button from './ui/Button'
+import BotonTema from './BotonTema'
+import GastoRapidoButton from './GastoRapidoButton'
 import { useAuth } from '../features/auth/useAuth'
 import { periodoActual } from '../lib/formatters'
 
-const LINKS = [
-  { to: `/analytics/${periodoActual()}`, label: 'Analítica' },
-  { to: `/mes/${periodoActual()}`, label: 'Mes' },
-  { to: '/tarjetas', label: 'Tarjetas' },
-  { to: '/suscripciones', label: 'Suscripciones' },
-  { to: '/configuracion', label: 'Configuracion' },
-]
+// Se arma en cada render: si la app queda abierta al cambiar de mes,
+// "Mes" y "Analítica" apuntan al mes nuevo.
+function links() {
+  const periodo = periodoActual()
+  return [
+    { to: `/analytics/${periodo}`, label: 'Analítica', corto: 'Análisis', Icono: BarChart3 },
+    { to: `/mes/${periodo}`, label: 'Mes', corto: 'Mes', Icono: CalendarDays },
+    { to: '/movimientos', label: 'Movimientos', corto: 'Buscar', Icono: Search },
+    { to: '/tarjetas', label: 'Tarjetas', corto: 'Tarjetas', Icono: CreditCard },
+    { to: '/suscripciones', label: 'Suscripciones', corto: 'Suscrip.', Icono: Repeat },
+    { to: '/configuracion', label: 'Configuración', corto: 'Ajustes', Icono: Settings },
+  ]
+}
 
 function linkClass({ isActive }) {
   return `rounded-md px-3 py-2 text-sm font-medium transition-colors ${
@@ -18,13 +27,14 @@ function linkClass({ isActive }) {
 }
 
 function linkClassMobile({ isActive }) {
-  return `flex flex-col items-center gap-1 rounded-md px-2 py-2 text-xs font-medium transition-colors ${
+  return `flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors ${
     isActive ? 'text-slate-900' : 'text-slate-500'
   }`
 }
 
 export default function AppLayout() {
   const { user, signOut } = useAuth()
+  const LINKS = links()
 
   return (
     <div className="min-h-screen bg-slate-100 pb-20 sm:pb-0">
@@ -40,6 +50,7 @@ export default function AppLayout() {
             ))}
           </nav>
           <span className="text-sm text-slate-500">{user?.email}</span>
+          <BotonTema />
           <Button variant="secondary" onClick={() => signOut()}>
             Salir
           </Button>
@@ -47,12 +58,15 @@ export default function AppLayout() {
       </header>
 
       {/* Header Mobile */}
-      <header className="sm:hidden border-b border-slate-200 bg-white sticky top-0 z-40">
+      <header className="sm:hidden border-b border-slate-200 bg-white sticky top-0 z-30">
         <div className="flex items-center justify-between px-4 py-3">
           <span className="font-semibold text-slate-900">FinanzasJG</span>
-          <Button variant="secondary" size="sm" onClick={() => signOut()}>
-            Salir
-          </Button>
+          <div className="flex items-center gap-2">
+            <BotonTema />
+            <Button variant="secondary" size="sm" onClick={() => signOut()}>
+              Salir
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -60,12 +74,18 @@ export default function AppLayout() {
         <Outlet />
       </main>
 
+      <GastoRapidoButton />
+
       {/* Bottom Navigation Mobile */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200 bg-white">
-        <div className="grid grid-cols-5 gap-1 px-2 py-2">
-          {LINKS.map(({ to, label }) => (
-            <NavLink key={to} to={to} className={linkClassMobile}>
-              <span className="truncate text-center w-full">{label}</span>
+      <nav
+        aria-label="Navegación principal"
+        className="sm:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-6 gap-0.5 px-1 py-1">
+          {LINKS.map(({ to, label, corto, Icono }) => (
+            <NavLink key={to} to={to} className={linkClassMobile} aria-label={label}>
+              <Icono className="h-5 w-5" aria-hidden="true" />
+              <span className="w-full truncate text-center">{corto}</span>
             </NavLink>
           ))}
         </div>
