@@ -28,10 +28,6 @@ port = 54323
 api_url = "http://127.0.0.1"
 
 # Captura de correos salientes en local (magic links de desarrollo).
-[inbucket]
-enabled = true
-port = 54324
-
 [storage]
 enabled = true
 file_size_limit = "50MiB"
