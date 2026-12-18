@@ -67,6 +67,16 @@ function datosIniciales() {
       total_gastado: 40000,
       dinero_sin_asignar: 150000,
     },
+    ingresos: [
+      {
+        id: 'i-1',
+        periodo_id: 'p-1',
+        descripcion: 'Sueldo',
+        monto: 300000,
+        fecha: DIA(1),
+        es_fijo: true,
+      },
+    ],
     tarjetas: [
       {
         id: '11111111-1111-4111-8111-111111111111',
@@ -154,6 +164,35 @@ export async function instalarSupabaseFalso(context) {
       cat?.movimientos.push(nuevo)
       cuerpo = [nuevo]
       estado = 201
+    } else if (ruta === '/rest/v1/movimientos' && (metodo === 'PATCH' || metodo === 'DELETE')) {
+      const id = url.searchParams.get('id')?.replace('eq.', '')
+      for (const c of datos.fondos.flatMap((f) => f.categorias_mensuales)) {
+        const i = c.movimientos.findIndex((m) => m.id === id)
+        if (i === -1) continue
+        if (metodo === 'DELETE') c.movimientos.splice(i, 1)
+        else c.movimientos[i] = { ...c.movimientos[i], ...req.postDataJSON() }
+        cuerpo = metodo === 'DELETE' ? null : [c.movimientos[i]]
+      }
+      if (metodo === 'DELETE') estado = 204
+    } else if (ruta === '/rest/v1/ingresos') {
+      const id = url.searchParams.get('id')?.replace('eq.', '')
+      if (metodo === 'POST') {
+        const nuevo = { id: `i-${pedidos.length + 10}`, ...(req.postDataJSON()?.[0] ?? {}) }
+        datos.ingresos.push(nuevo)
+        cuerpo = [nuevo]
+        estado = 201
+      } else if (metodo === 'PATCH') {
+        const i = datos.ingresos.findIndex((x) => x.id === id)
+        datos.ingresos[i] = { ...datos.ingresos[i], ...req.postDataJSON() }
+        cuerpo = [datos.ingresos[i]]
+      } else if (metodo === 'DELETE') {
+        datos.ingresos = datos.ingresos.filter((x) => x.id !== id)
+        cuerpo = null
+        estado = 204
+      } else cuerpo = datos.ingresos
+    } else if (ruta === '/rest/v1/rpc/reabrir_periodo') {
+      datos.periodo = { ...datos.periodo, estado: 'activo' }
+      cuerpo = null
     } else if (ruta === '/rest/v1/movimientos') {
       cuerpo = datos.fondos.flatMap((f) =>
         f.categorias_mensuales.flatMap((c) =>
@@ -194,6 +233,7 @@ export async function instalarSupabaseFalso(context) {
       cuerpo = cuerpo[0]
     }
 
+    if (estado === 204) return route.fulfill({ status: 204, headers: cabeceras() })
     await route.fulfill({
       status: estado,
       headers: {

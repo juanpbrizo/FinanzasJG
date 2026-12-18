@@ -8,6 +8,8 @@ import { PendientesProvider } from '../lib/pendientes'
 import { MAXIMA_EDAD_CACHE, persister, queryClient } from '../lib/queryClient'
 import '../lib/supabase'
 
+const modal = { presentation: 'modal', headerShown: true } as const
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
@@ -22,10 +24,13 @@ export default function RootLayout() {
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="login" />
+                <Stack.Screen name="gasto" options={{ ...modal, title: 'Cargar gasto' }} />
+                <Stack.Screen name="ingreso" options={{ ...modal, title: 'Cargar ingreso' }} />
                 <Stack.Screen
-                  name="gasto"
-                  options={{ presentation: 'modal', headerShown: true, title: 'Cargar gasto' }}
+                  name="transferencia"
+                  options={{ ...modal, title: 'Mover entre fondos' }}
                 />
+                <Stack.Screen name="fondo/[id]" options={{ headerShown: true, title: 'Fondo' }} />
               </Stack>
             </Bloqueo>
           </PendientesProvider>

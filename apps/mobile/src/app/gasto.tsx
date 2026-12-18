@@ -1,64 +1,162 @@
-import { useEffect, useMemo, useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput } from 'react-native'
-import { Redirect, router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
+import { View } from 'react-native'
+import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import { hoyLocal, periodoActual } from '@finanzasjg/core/formatters'
 import { validarGasto, type DatosGasto } from '@finanzasjg/core/presupuesto/api'
-import { useCrearGasto, useFondosMensuales, usePeriodo } from '@finanzasjg/core/presupuesto/hooks'
+import {
+  useActualizarGasto,
+  useCrearGasto,
+  useEliminarGasto,
+  useFondosMensuales,
+  usePeriodo,
+} from '@finanzasjg/core/presupuesto/hooks'
 import type { MedioPago } from '@finanzasjg/core/tipos'
-import { resolverUltimoGasto } from '@finanzasjg/core/ultimoGasto'
+import { resolverUltimoGasto, type UltimoGasto } from '@finanzasjg/core/ultimoGasto'
 import { Chips } from '../componentes/Chips'
-import { Boton, Campo, Cargando, Texto, estilosCampo } from '../componentes/ui'
+import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
+import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { avisarSiCruzaUmbral } from '../lib/avisos'
 import { esErrorDeRed } from '../lib/cola'
+import { confirmar } from '../lib/confirmar'
+import { MEDIOS_PAGO } from '../lib/medios'
 import { leerMonto } from '../lib/monto'
 import { usePendientes } from '../lib/pendientes'
 import { guardarUltimoGasto, leerUltimoGasto } from '../lib/ultimoGasto'
-import { useColores } from '../lib/tema'
 
-const MEDIOS: { valor: MedioPago; etiqueta: string }[] = [
-  { valor: 'efectivo', etiqueta: 'Efectivo' },
-  { valor: 'debito', etiqueta: 'Débito' },
-  { valor: 'credito', etiqueta: 'Crédito' },
-  { valor: 'transferencia', etiqueta: 'Transferencia' },
-]
+type Fondos = NonNullable<ReturnType<typeof useFondosMensuales>['data']>
 
-export default function CargarGasto() {
-  const c = useColores()
-  const params = useLocalSearchParams<{ periodo?: string }>()
+interface Inicial {
+  fondoId: string
+  categoriaId: string
+  medioPago: MedioPago
+  monto: string
+  descripcion: string
+  fecha: string
+}
+
+/** Busca el gasto a editar en los fondos del mes, que ya traen sus movimientos. */
+function buscarGasto(fondos: Fondos | undefined, id: string | undefined) {
+  if (!id) return null
+  for (const f of fondos ?? []) {
+    for (const cat of f.categorias_mensuales ?? []) {
+      const mov = (cat.movimientos ?? []).find((m) => m.id === id)
+      if (mov) return { fondo: f, categoria: cat, mov }
+    }
+  }
+  return null
+}
+
+/** Cargar un gasto nuevo, o editarlo/borrarlo si llega `id`. */
+export default function PantallaGasto() {
+  const params = useLocalSearchParams<{ periodo?: string; id?: string }>()
   const periodo = params.periodo ?? periodoActual()
+  const { session } = useAuth()
   const { data: periodoData } = usePeriodo(periodo)
   const { data: fondos, isLoading } = useFondosMensuales(periodoData?.id)
+  // undefined: todavia leyendo; null: no hay ultimo gasto guardado.
+  const [ultimo, setUltimo] = useState<UltimoGasto | null | undefined>(undefined)
+
+  useEffect(() => {
+    leerUltimoGasto().then(setUltimo)
+  }, [])
+
+  if (!session) return <Redirect href="/login" />
+  if (isLoading || ultimo === undefined) return <Cargando />
+
+  const editando = !!params.id
+  const original = buscarGasto(fondos, params.id)
+  const titulo = <Stack.Screen options={{ title: editando ? 'Editar gasto' : 'Cargar gasto' }} />
+
+  if (!fondos?.length) {
+    return (
+      <Formulario>
+        {titulo}
+        <Texto tenue>Este mes no tiene fondos. Armalo desde la pantalla del mes.</Texto>
+      </Formulario>
+    )
+  }
+  if (editando && !original) {
+    return (
+      <Formulario>
+        {titulo}
+        <Texto tenue>No se encontró el gasto. Puede que ya se haya borrado.</Texto>
+      </Formulario>
+    )
+  }
+
+  let inicial: Inicial
+  if (original) {
+    inicial = {
+      fondoId: original.fondo.id,
+      categoriaId: original.categoria.id,
+      medioPago: original.mov.medio_pago,
+      monto: montoParaEditar(original.mov.monto),
+      descripcion: original.mov.descripcion,
+      fecha: original.mov.fecha_transaccion,
+    }
+  } else {
+    // Gasto nuevo: arranca con el fondo, la categoria y el medio de pago de la ultima vez.
+    const previo = resolverUltimoGasto(fondos, ultimo)
+    inicial = {
+      fondoId: previo.fondo_id,
+      categoriaId: previo.categoria_mensual_id,
+      medioPago: previo.medio_pago as MedioPago,
+      monto: '',
+      descripcion: '',
+      fecha: hoyLocal(),
+    }
+  }
+
+  return (
+    <>
+      {titulo}
+      <FormularioGasto
+        fondos={fondos}
+        inicial={inicial}
+        idGasto={params.id}
+        cerrado={periodoData?.estado === 'cerrado'}
+        cuota={
+          original?.mov.compra_cuota_id
+            ? `${original.mov.numero_cuota}/${original.mov.total_cuotas}`
+            : null
+        }
+      />
+    </>
+  )
+}
+
+function FormularioGasto({
+  fondos,
+  inicial,
+  idGasto,
+  cerrado,
+  cuota,
+}: {
+  fondos: Fondos
+  inicial: Inicial
+  idGasto?: string
+  cerrado: boolean
+  cuota: string | null
+}) {
+  const editando = !!idGasto
   const crearGasto = useCrearGasto()
-  const { session } = useAuth()
+  const actualizarGasto = useActualizarGasto()
+  const eliminarGasto = useEliminarGasto()
   const { agregar } = usePendientes()
 
-  const [fondoId, setFondoId] = useState('')
-  const [categoriaId, setCategoriaId] = useState('')
-  const [medioPago, setMedioPago] = useState<MedioPago>('efectivo')
-  const [monto, setMonto] = useState('')
-  const [descripcion, setDescripcion] = useState('')
-  const [fecha, setFecha] = useState(hoyLocal())
+  const [fondoId, setFondoId] = useState(inicial.fondoId)
+  const [categoriaId, setCategoriaId] = useState(inicial.categoriaId)
+  const [medioPago, setMedioPago] = useState<MedioPago>(inicial.medioPago)
+  const [monto, setMonto] = useState(inicial.monto)
+  const [descripcion, setDescripcion] = useState(inicial.descripcion)
+  const [fecha, setFecha] = useState(inicial.fecha)
   const [error, setError] = useState<string | null>(null)
 
-  // Arranca con el fondo, la categoria y el medio de pago de la ultima vez.
-  useEffect(() => {
-    if (!fondos?.length) return
-    let vigente = true
-    leerUltimoGasto().then((ultimo) => {
-      if (!vigente) return
-      const previo = resolverUltimoGasto(fondos, ultimo)
-      setFondoId((actual) => actual || previo.fondo_id)
-      setCategoriaId((actual) => actual || previo.categoria_mensual_id)
-      setMedioPago(previo.medio_pago as MedioPago)
-    })
-    return () => {
-      vigente = false
-    }
-  }, [fondos])
-
-  const fondo = useMemo(() => fondos?.find((f) => f.id === fondoId), [fondos, fondoId])
+  const fondo = fondos.find((f) => f.id === fondoId)
   const categorias = fondo?.categorias_mensuales ?? []
+  const esCuota = cuota !== null
+  const ocupado = crearGasto.isPending || actualizarGasto.isPending || eliminarGasto.isPending
 
   const recordarSeleccion = async () => {
     const categoria = categorias.find((cat) => cat.id === categoriaId)
@@ -83,6 +181,11 @@ export default function CargarGasto() {
     try {
       // Se valida antes para no guardar sin conexion un gasto que despues se rechace.
       const montoValido = validarGasto(datos)
+      if (editando && idGasto) {
+        await actualizarGasto.mutateAsync({ movimientoId: idGasto, payload: datos })
+        router.back()
+        return
+      }
       try {
         await crearGasto.mutateAsync(datos)
       } catch (e) {
@@ -103,107 +206,103 @@ export default function CargarGasto() {
     }
   }
 
-  if (!session) return <Redirect href="/login" />
-  if (isLoading) return <Cargando />
-  if (!fondos?.length) {
-    return (
-      <Texto tenue style={{ padding: 16 }}>
-        Este mes no tiene fondos. Armalo desde la pantalla del mes.
-      </Texto>
+  const borrar = async () => {
+    if (!idGasto) return
+    const ok = await confirmar(
+      'Borrar gasto',
+      `¿Borrar "${descripcion}"? No se puede deshacer.`,
+      'Borrar',
     )
+    if (!ok) return
+    try {
+      await eliminarGasto.mutateAsync(idGasto)
+      router.back()
+    } catch (e) {
+      setError((e as Error).message)
+    }
   }
 
+  const soloLectura = cerrado || esCuota
+
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ flex: 1, backgroundColor: c.fondo }}
-    >
-      <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 16 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Campo etiqueta="Monto">
-          <TextInput
-            accessibilityLabel="Monto"
-            value={monto}
-            onChangeText={setMonto}
-            keyboardType="decimal-pad"
-            placeholder="0,00"
-            placeholderTextColor={c.textoTenue}
-            autoFocus
-            style={[estilosCampo(c), { fontSize: 28, fontWeight: '600' }]}
-          />
-        </Campo>
-        <Campo etiqueta="Descripción">
-          <TextInput
-            accessibilityLabel="Descripción"
-            value={descripcion}
-            onChangeText={setDescripcion}
-            placeholder="Supermercado, nafta…"
-            placeholderTextColor={c.textoTenue}
-            style={estilosCampo(c)}
-          />
-        </Campo>
-        <Campo etiqueta="Fondo">
-          <Chips
-            etiquetaAccesible="Fondo"
-            opciones={fondos.map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
-            valor={fondoId}
-            onCambio={(id) => {
-              setFondoId(id)
-              setCategoriaId('')
-            }}
-          />
-        </Campo>
-        {fondo && (
-          <Campo etiqueta="Categoría">
-            {categorias.length ? (
-              <Chips
-                etiquetaAccesible="Categoría"
-                opciones={categorias.map((cat) => ({ valor: cat.id, etiqueta: cat.nombre }))}
-                valor={categoriaId}
-                onCambio={setCategoriaId}
-              />
-            ) : (
-              <Texto tenue>Este fondo no tiene categorías.</Texto>
-            )}
-          </Campo>
-        )}
-        <Campo etiqueta="Medio de pago">
-          <Chips
-            etiquetaAccesible="Medio de pago"
-            opciones={MEDIOS}
-            valor={medioPago}
-            onCambio={(v) => setMedioPago(v as MedioPago)}
-          />
-        </Campo>
-        <Campo etiqueta="Fecha (AAAA-MM-DD)">
-          <TextInput
-            accessibilityLabel="Fecha"
-            value={fecha}
-            onChangeText={setFecha}
-            keyboardType="numbers-and-punctuation"
-            style={estilosCampo(c)}
-          />
-        </Campo>
-        {error && (
-          <Texto
-            style={{
-              color: c.errorTexto,
-              backgroundColor: c.errorFondo,
-              padding: 12,
-              borderRadius: 8,
-            }}
-          >
-            {error}
-          </Texto>
-        )}
-        <Boton
-          titulo={crearGasto.isPending ? 'Guardando…' : 'Guardar gasto'}
-          desactivado={crearGasto.isPending}
-          onPress={guardar}
+    <Formulario>
+      {cerrado && <Texto tenue>El mes está cerrado: no se pueden cargar ni cambiar gastos.</Texto>}
+      {esCuota && (
+        <Texto tenue>
+          Es la cuota {cuota} de una compra con tarjeta: se cambia desde Tarjetas.
+        </Texto>
+      )}
+      <CampoTexto
+        etiqueta="Monto"
+        grande
+        value={monto}
+        onChangeText={setMonto}
+        keyboardType="decimal-pad"
+        placeholder="0,00"
+        autoFocus={!editando}
+        editable={!soloLectura}
+      />
+      <CampoTexto
+        etiqueta="Descripción"
+        value={descripcion}
+        onChangeText={setDescripcion}
+        placeholder="Supermercado, nafta…"
+        editable={!soloLectura}
+      />
+      <Campo etiqueta="Fondo">
+        <Chips
+          etiquetaAccesible="Fondo"
+          opciones={fondos.map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
+          valor={fondoId}
+          onCambio={(id) => {
+            if (soloLectura) return
+            setFondoId(id)
+            setCategoriaId('')
+          }}
         />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </Campo>
+      {fondo && (
+        <Campo etiqueta="Categoría">
+          {categorias.length ? (
+            <Chips
+              etiquetaAccesible="Categoría"
+              opciones={categorias.map((cat) => ({ valor: cat.id, etiqueta: cat.nombre }))}
+              valor={categoriaId}
+              onCambio={(id) => !soloLectura && setCategoriaId(id)}
+            />
+          ) : (
+            <Texto tenue>Este fondo no tiene categorías.</Texto>
+          )}
+        </Campo>
+      )}
+      <Campo etiqueta="Medio de pago">
+        <Chips
+          etiquetaAccesible="Medio de pago"
+          opciones={MEDIOS_PAGO}
+          valor={medioPago}
+          onCambio={(v) => !soloLectura && setMedioPago(v as MedioPago)}
+        />
+      </Campo>
+      <CampoTexto
+        etiqueta="Fecha (AAAA-MM-DD)"
+        value={fecha}
+        onChangeText={setFecha}
+        keyboardType="numbers-and-punctuation"
+        editable={!soloLectura}
+      />
+      <MensajeError>{error}</MensajeError>
+      {!soloLectura && (
+        <View style={{ gap: 12 }}>
+          <Boton
+            titulo={ocupado ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar gasto'}
+            desactivado={ocupado}
+            onPress={guardar}
+          />
+          {editando && (
+            <Boton titulo="Borrar gasto" secundario desactivado={ocupado} onPress={borrar} />
+          )}
+        </View>
+      )}
+    </Formulario>
   )
 }
