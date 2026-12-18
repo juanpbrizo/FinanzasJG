@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AlertCircle, Lock } from 'lucide-react'
-import { useCerrarPeriodo, useReabrirPeriodo } from '../hooks'
+import { useCerrarPeriodo, useReabrirPeriodo } from '@finanzasjg/core/presupuesto/hooks'
 import Button from '../../../components/ui/Button'
 import Modal from '../../../components/ui/Modal'
 

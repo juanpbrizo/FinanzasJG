@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRightLeft } from 'lucide-react'
-import { useTransferirFondos } from '../hooks'
+import { useTransferirFondos } from '@finanzasjg/core/presupuesto/hooks'
 import Button from '../../../components/ui/Button'
 import Modal from '../../../components/ui/Modal'
 import Input from '../../../components/ui/Input'
@@ -66,10 +66,14 @@ export default function TransferenciaFondosModal({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Fondo Origen */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="transferencia-fondo-origen"
+          >
             Fondo Origen
           </label>
           <select
+            id="transferencia-fondo-origen"
             value={origenId}
             onChange={(e) => setOrigenId(e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
@@ -92,10 +96,14 @@ export default function TransferenciaFondosModal({
 
         {/* Fondo Destino */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="transferencia-fondo-destino"
+          >
             Fondo Destino
           </label>
           <select
+            id="transferencia-fondo-destino"
             value={destinoId}
             onChange={(e) => setDestinoId(e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
@@ -111,10 +119,14 @@ export default function TransferenciaFondosModal({
 
         {/* Monto */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="transferencia-monto"
+          >
             Monto
           </label>
           <Input
+            id="transferencia-monto"
             type="number"
             min="0.01"
             step="0.01"
@@ -127,10 +139,14 @@ export default function TransferenciaFondosModal({
 
         {/* Motivo */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="transferencia-motivo-opcional"
+          >
             Motivo (opcional)
           </label>
           <Input
+            id="transferencia-motivo-opcional"
             type="text"
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}

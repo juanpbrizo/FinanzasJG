@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import Modal from '../../../components/ui/Modal'
-import { formatCurrency, formatDate } from '../../../lib/formatters'
+import { formatCurrency, formatDate } from '@finanzasjg/core/formatters'
 
 const MEDIOS_PAGO = {
   efectivo: 'Efectivo',

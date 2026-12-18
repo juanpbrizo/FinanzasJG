@@ -4,7 +4,7 @@ import Spinner from "../../components/ui/Spinner"
 import ProyeccionCuotasTabla from "./components/ProyeccionCuotasTabla"
 import CuotaEditModal from "./components/CuotaEditModal"
 import CreateCompraTarjetaModal from "./components/CreateCompraTarjetaModal"
-import { construirProyeccionCuotas } from "./proyeccion"
+import { construirProyeccionCuotas } from "@finanzasjg/core/tarjetas/proyeccion"
 import {
   useTarjetas,
   useComprasCuotas,
@@ -12,8 +12,8 @@ import {
   useMovimientosDeCompras,
   useActualizarCuotaIndividual,
   useRecalcularCuotasPendientes,
-} from "./hooks"
-import { useFondosPlantilla } from "../presupuesto/hooks"
+} from "@finanzasjg/core/tarjetas/hooks"
+import { useFondosPlantilla } from "@finanzasjg/core/presupuesto/hooks"
 
 export default function TarjetasPage() {
   const [showCompraCuotasModal, setShowCompraCuotasModal] = useState(false)

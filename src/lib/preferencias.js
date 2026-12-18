@@ -33,31 +33,10 @@ export function leerUltimoGasto() {
   return leer(CLAVE_ULTIMO_GASTO)
 }
 
+export { resolverUltimoGasto } from '@finanzasjg/core/ultimoGasto'
+
 export function guardarUltimoGasto({ fondoNombre, categoriaNombre, medioPago }) {
   escribir(CLAVE_ULTIMO_GASTO, { fondoNombre, categoriaNombre, medioPago })
-}
-
-/**
- * Busca en los fondos del mes el fondo y la categoria usados la ultima vez.
- * Devuelve ids vacios si ya no existen.
- */
-export function resolverUltimoGasto(fondos, ultimo) {
-  const vacio = {
-    fondo_id: '',
-    categoria_mensual_id: '',
-    medio_pago: ultimo?.medioPago || 'efectivo',
-  }
-  if (!ultimo || !fondos?.length) return vacio
-  const fondo = fondos.find((f) => f.nombre === ultimo.fondoNombre)
-  if (!fondo) return vacio
-  const categoria = (fondo.categorias_mensuales ?? []).find(
-    (c) => c.nombre === ultimo.categoriaNombre,
-  )
-  return {
-    fondo_id: fondo.id,
-    categoria_mensual_id: categoria?.id ?? '',
-    medio_pago: vacio.medio_pago,
-  }
 }
 
 export function leerTema() {

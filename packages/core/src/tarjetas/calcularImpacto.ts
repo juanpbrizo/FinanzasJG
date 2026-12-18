@@ -16,13 +16,13 @@
  * @param {number} diaCierre - Día del cierre (1-31)
  * @returns {Date} Fecha del primer período de impacto (siempre con día = 1)
  */
-export function calcularImpacto(fechaCompra, diaCierre) {
+export function calcularImpacto(fechaCompra: Date | string, diaCierre: number): Date {
   // Normaliza entrada a Date si es string ISO
-  let fecha
+  let fecha: Date
   if (typeof fechaCompra === 'string') {
     // 'YYYY-MM-DD' se interpreta como fecha local (no UTC).
-    fecha = parsearFechaLocal(fechaCompra)
-    if (typeof fecha === 'string') fecha = new Date(fechaCompra)
+    const parseada = parsearFechaLocal(fechaCompra)
+    fecha = typeof parseada === 'string' ? new Date(fechaCompra) : parseada
   } else if (fechaCompra instanceof Date) {
     fecha = fechaCompra
   } else {
@@ -40,7 +40,7 @@ export function calcularImpacto(fechaCompra, diaCierre) {
   // Extrae el día de la fecha de compra
   const diaCompra = fecha.getDate()
 
-  let primerPeriodo
+  let primerPeriodo: Date
   if (diaCompra <= diaCierre) {
     // Impacta en el mes de la compra (día 1)
     primerPeriodo = new Date(fecha.getFullYear(), fecha.getMonth(), 1)
@@ -58,7 +58,7 @@ export function calcularImpacto(fechaCompra, diaCierre) {
  * @param {number} diaCierre
  * @returns {Date}
  */
-export function calcularImpactoConValidacion(fechaCompra, diaCierre) {
+export function calcularImpactoConValidacion(fechaCompra: Date | string, diaCierre: number): Date {
   const resultado = calcularImpacto(fechaCompra, diaCierre)
 
   // Valida que el resultado sea siempre día 1
@@ -79,7 +79,11 @@ export function calcularImpactoConValidacion(fechaCompra, diaCierre) {
  * @param {number} [mesImpactoOffset=1]
  * @returns {Date} Fecha del primer período de vencimiento (día = 1)
  */
-export function calcularPrimerPeriodoImpacto(fechaCompra, diaCierre, mesImpactoOffset = 1) {
+export function calcularPrimerPeriodoImpacto(
+  fechaCompra: Date | string,
+  diaCierre: number,
+  mesImpactoOffset = 1,
+): Date {
   const offset = Number.isInteger(mesImpactoOffset) ? mesImpactoOffset : 1
   const cierre = calcularImpacto(parsearFechaLocal(fechaCompra), diaCierre)
 
@@ -92,7 +96,7 @@ export function calcularPrimerPeriodoImpacto(fechaCompra, diaCierre, mesImpactoO
  * @param {Date|string} valor
  * @returns {Date}
  */
-export function parsearFechaLocal(valor) {
+export function parsearFechaLocal(valor: Date | string): Date | string {
   if (typeof valor === 'string') {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor)
     if (match) {
@@ -110,7 +114,7 @@ export function parsearFechaLocal(valor) {
  * @param {number} cantidadCuotas - Cantidad de cuotas
  * @returns {Date[]} Array de N fechas (mes1, mes2, ..., mesN)
  */
-export function generarPeriodosCuotas(primerPeriodo, cantidadCuotas) {
+export function generarPeriodosCuotas(primerPeriodo: Date, cantidadCuotas: number): Date[] {
   if (!(primerPeriodo instanceof Date) || primerPeriodo.getDate() !== 1) {
     throw new Error('primerPeriodo debe ser Date con día = 1')
   }
@@ -119,7 +123,7 @@ export function generarPeriodosCuotas(primerPeriodo, cantidadCuotas) {
     throw new RangeError('cantidadCuotas debe ser >= 1')
   }
 
-  const periodos = []
+  const periodos: Date[] = []
   for (let i = 0; i < cantidadCuotas; i++) {
     const fecha = new Date(primerPeriodo)
     fecha.setMonth(fecha.getMonth() + i)

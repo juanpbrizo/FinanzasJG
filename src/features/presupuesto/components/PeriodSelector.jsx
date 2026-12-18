@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { desplazarPeriodo, formatMonthLabel } from '../../../lib/formatters'
+import { desplazarPeriodo, formatMonthLabel } from '@finanzasjg/core/formatters'
 
 export default function PeriodSelector({ periodo }) {
   const anterior = desplazarPeriodo(periodo, -1)

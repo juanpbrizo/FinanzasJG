@@ -1,4 +1,31 @@
-import { getSupabase } from '../../lib/supabase'
+import { getSupabase } from '../supabase'
+import type { CambiosFila, FechaISO, Periodo } from '../tipos'
+
+/** Datos del formulario de tarjeta (los numeros pueden venir como texto). */
+export interface DatosTarjeta {
+  nombre: string
+  limite_total: number | string
+  dia_cierre: number | string
+  dia_vencimiento: number | string
+}
+
+/** Datos del formulario de compra en cuotas. */
+export interface DatosCompraCuotas {
+  tarjeta_id: string
+  categoria_plantilla_id?: string | null
+  descripcion: string
+  monto_total: number | string
+  cantidad_cuotas: number | string
+  fecha_compra: FechaISO
+  es_monto_variable?: boolean
+  primer_periodo_impacto?: Periodo | null
+}
+
+export interface ResumenTarjeta {
+  limite_total: number
+  comprometido: number
+  disponible: number
+}
 
 /**
  * API pura para tarjetas de crédito y compras en cuotas.
@@ -20,7 +47,7 @@ export async function obtenerTarjetas() {
   return data || []
 }
 
-export async function obtenerTarjeta(tarjetaId) {
+export async function obtenerTarjeta(tarjetaId: string) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('tarjetas_credito')
@@ -32,12 +59,12 @@ export async function obtenerTarjeta(tarjetaId) {
   return data
 }
 
-export async function crearTarjeta(payload) {
+export async function crearTarjeta(payload: DatosTarjeta) {
   const supabase = getSupabase()
   const nombre = payload.nombre?.trim()
   const limite_total = Number(payload.limite_total)
-  const dia_cierre = parseInt(payload.dia_cierre, 10)
-  const dia_vencimiento = parseInt(payload.dia_vencimiento, 10)
+  const dia_cierre = parseInt(String(payload.dia_cierre), 10)
+  const dia_vencimiento = parseInt(String(payload.dia_vencimiento), 10)
 
   if (!nombre) throw new Error('El nombre de la tarjeta es obligatorio')
   if (!Number.isFinite(limite_total) || limite_total < 0) {
@@ -60,7 +87,10 @@ export async function crearTarjeta(payload) {
   return data
 }
 
-export async function actualizarTarjeta(tarjetaId, payload) {
+export async function actualizarTarjeta(
+  tarjetaId: string,
+  payload: CambiosFila<'tarjetas_credito'>,
+) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('tarjetas_credito')
@@ -73,7 +103,7 @@ export async function actualizarTarjeta(tarjetaId, payload) {
   return data
 }
 
-export async function eliminarTarjeta(tarjetaId) {
+export async function eliminarTarjeta(tarjetaId: string) {
   const supabase = getSupabase()
   const { error } = await supabase.from('tarjetas_credito').delete().eq('id', tarjetaId)
 
@@ -93,14 +123,14 @@ const RE_PERIODO = /^\d{4}-\d{2}-01$/
  * El payload se normaliza a los tipos que espera la funcion de Postgres
  * (uuid / numeric / integer / date) para evitar 400 Bad Request.
  */
-export async function registrarCompraCuotas(payload) {
+export async function registrarCompraCuotas(payload: DatosCompraCuotas) {
   const supabase = getSupabase()
 
   const tarjeta_id = payload.tarjeta_id?.trim()
   const categoria_plantilla_id = payload.categoria_plantilla_id?.trim() || null
   const descripcion = payload.descripcion?.trim()
   const monto_total = Number(payload.monto_total)
-  const cantidad_cuotas = parseInt(payload.cantidad_cuotas, 10)
+  const cantidad_cuotas = parseInt(String(payload.cantidad_cuotas), 10)
   const fecha_compra = payload.fecha_compra
 
   if (!tarjeta_id || !RE_UUID.test(tarjeta_id)) {
@@ -135,14 +165,15 @@ export async function registrarCompraCuotas(payload) {
     p_fecha_compra: fecha_compra,
     p_categoria_plantilla_id: categoria_plantilla_id,
     p_es_monto_variable: Boolean(payload.es_monto_variable),
-    p_primer_periodo_impacto: primer_periodo_impacto,
+    // Sin valor se omite y la base usa su default (null: lo calcula ella).
+    p_primer_periodo_impacto: primer_periodo_impacto ?? undefined,
   })
 
   if (error) throw error
   return data
 }
 
-export async function obtenerComprasCuotas(tarjetaId = null) {
+export async function obtenerComprasCuotas(tarjetaId: string | null = null) {
   const supabase = getSupabase()
   let query = supabase.from('compras_cuotas').select(`
     id,
@@ -169,7 +200,7 @@ export async function obtenerComprasCuotas(tarjetaId = null) {
   return data || []
 }
 
-export async function obtenerCompraCuota(compraId) {
+export async function obtenerCompraCuota(compraId: string) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('compras_cuotas')
@@ -185,11 +216,12 @@ export async function obtenerCompraCuota(compraId) {
 // MOVIMIENTOS (Cuotas)
 // ============================================================================
 
-export async function obtenerMovimientosCompraCuotas(compraId) {
+export async function obtenerMovimientosCompraCuotas(compraId: string) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('movimientos')
-    .select(`
+    .select(
+      `
       id,
       categoria_mensual_id,
       descripcion,
@@ -202,7 +234,8 @@ export async function obtenerMovimientosCompraCuotas(compraId) {
       monto_teorico,
       ajustado_manualmente,
       created_at
-    `)
+    `,
+    )
     .eq('compra_cuota_id', compraId)
     .order('numero_cuota', { ascending: true })
 
@@ -214,7 +247,7 @@ export async function obtenerMovimientosCompraCuotas(compraId) {
 // CUOTAS INDIVIDUALES (Edición)
 // ============================================================================
 
-export async function actualizarCuotaIndividual(movimientoId, nuevoMonto) {
+export async function actualizarCuotaIndividual(movimientoId: string, nuevoMonto: number) {
   const supabase = getSupabase()
 
   if (!movimientoId || nuevoMonto <= 0) {
@@ -229,7 +262,7 @@ export async function actualizarCuotaIndividual(movimientoId, nuevoMonto) {
   if (error) throw error
 }
 
-export async function recalcularCuotasPendientes(compraId, nuevoSaldo) {
+export async function recalcularCuotasPendientes(compraId: string, nuevoSaldo: number) {
   const supabase = getSupabase()
 
   if (!compraId || nuevoSaldo <= 0) {
@@ -248,7 +281,7 @@ export async function recalcularCuotasPendientes(compraId, nuevoSaldo) {
 // VISTAS (Estado de Compras)
 // ============================================================================
 
-export async function obtenerEstadoCompraCuotas(compraId) {
+export async function obtenerEstadoCompraCuotas(compraId: string) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('v_estado_compra_cuotas')
@@ -260,7 +293,7 @@ export async function obtenerEstadoCompraCuotas(compraId) {
   return data
 }
 
-export async function obtenerEstadoComprasCuotas(tarjetaId = null) {
+export async function obtenerEstadoComprasCuotas(tarjetaId: string | null = null) {
   const supabase = getSupabase()
   let query = supabase
     .from('v_estado_compra_cuotas')
@@ -285,9 +318,8 @@ export async function obtenerEstadoComprasCuotas(tarjetaId = null) {
  * Resumen de límite/comprometido/disponible de todas las tarjetas.
  * El comprometido es el monto TOTAL de cada compra hasta que sus cuotas quedan
  * saldadas (periodo cerrado), no solo la cuota liquidada del mes.
- * @returns {Promise<Record<string, {limite_total:number, comprometido:number, disponible:number}>>}
  */
-export async function obtenerResumenTarjetas() {
+export async function obtenerResumenTarjetas(): Promise<Record<string, ResumenTarjeta>> {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('v_resumen_tarjetas')
@@ -295,7 +327,8 @@ export async function obtenerResumenTarjetas() {
 
   if (error) throw error
 
-  return (data || []).reduce((acc, fila) => {
+  return (data || []).reduce<Record<string, ResumenTarjeta>>((acc, fila) => {
+    if (!fila.tarjeta_id) return acc
     acc[fila.tarjeta_id] = {
       limite_total: Number(fila.limite_total || 0),
       comprometido: Number(fila.comprometido || 0),

@@ -1,14 +1,39 @@
-function startOfMonth(date) {
+/** Lo que la proyeccion necesita de una compra en cuotas. */
+export interface CompraParaProyeccion {
+  id: string
+  descripcion: string
+  monto_total: number | string | null
+  cantidad_cuotas: number | string | null
+  primer_periodo_impacto: string
+  saldo_recalculado?: number | string | null
+  recalculo_desde_cuota?: number | string | null
+}
+
+/** Cuota liquidada (real) o proyectada (sintetica). */
+export interface FilaProyeccion {
+  id: string
+  compra_cuota_id: string | null
+  fecha_transaccion: string
+  descripcion: string
+  monto: number
+  monto_teorico: number | null
+  numero_cuota: number | null
+  total_cuotas: number | null
+  ajustado_manualmente: boolean
+  es_sintetica?: boolean
+}
+
+function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1)
 }
 
-function toMonthKey(date) {
+function toMonthKey(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   return `${year}-${month}`
 }
 
-function parseMonthDate(value) {
+function parseMonthDate(value: string): Date | null {
   const parsed = new Date(`${value}T00:00:00`)
   if (Number.isNaN(parsed.getTime())) return null
   return startOfMonth(parsed)
@@ -18,7 +43,7 @@ function parseMonthDate(value) {
  * Monto de la cuota `numero` repartiendo `total` en `cantidad` cuotas: la
  * ultima absorbe el redondeo. Igual que `monto_cuota_teorico` en la base.
  */
-export function montoCuotaTeorico(total, cantidad, numero) {
+export function montoCuotaTeorico(total: number, cantidad: number, numero: number): number {
   const base = Math.round((total / cantidad) * 100) / 100
   if (numero < cantidad) return base
   return Math.round((total - base * (cantidad - 1)) * 100) / 100
@@ -28,7 +53,13 @@ export function montoCuotaTeorico(total, cantidad, numero) {
  * Monto vigente de una cuota, teniendo en cuenta un "recalcular saldo".
  * Igual que `monto_cuota` en la base.
  */
-export function montoCuota(compra, numero) {
+export function montoCuota(
+  compra: Pick<
+    CompraParaProyeccion,
+    'monto_total' | 'cantidad_cuotas' | 'saldo_recalculado' | 'recalculo_desde_cuota'
+  >,
+  numero: number,
+): number {
   const cantidad = Number(compra.cantidad_cuotas || 0)
   const saldo = compra.saldo_recalculado == null ? null : Number(compra.saldo_recalculado)
   const desde = compra.recalculo_desde_cuota == null ? null : Number(compra.recalculo_desde_cuota)
@@ -42,11 +73,11 @@ export function montoCuota(compra, numero) {
 /**
  * Construye una proyeccion de 12 meses combinando compras programadas y
  * movimientos ya liquidados.
- * @param {Array} compras
- * @param {Array} movimientos
- * @returns {Array}
  */
-export function construirProyeccionCuotas(compras = [], movimientos = []) {
+export function construirProyeccionCuotas<M extends FilaProyeccion>(
+  compras: CompraParaProyeccion[] = [],
+  movimientos: M[] = [],
+): (M | FilaProyeccion)[] {
   const hoy = startOfMonth(new Date())
   const fin = new Date(hoy.getFullYear(), hoy.getMonth() + 12, 1)
   const movimientosPorClave = new Map(
@@ -56,7 +87,7 @@ export function construirProyeccionCuotas(compras = [], movimientos = []) {
     ]),
   )
 
-  const filas = []
+  const filas: (M | FilaProyeccion)[] = []
 
   for (const compra of compras) {
     const primerPeriodo = parseMonthDate(compra.primer_periodo_impacto)

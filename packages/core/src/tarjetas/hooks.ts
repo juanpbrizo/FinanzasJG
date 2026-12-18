@@ -18,16 +18,16 @@ export function useTarjetas() {
   })
 }
 
-export function useTarjeta(tarjetaId) {
+export function useTarjeta(tarjetaId: string | null | undefined) {
   return useQuery({
     queryKey: ['tarjeta', tarjetaId],
-    queryFn: () => api.obtenerTarjeta(tarjetaId),
+    queryFn: () => api.obtenerTarjeta(tarjetaId as string),
     staleTime: 1000 * 60,
     enabled: !!tarjetaId,
   })
 }
 
-export function useComprasCuotas(tarjetaId = null) {
+export function useComprasCuotas(tarjetaId: string | null = null) {
   return useQuery({
     queryKey: ['compras_cuotas', tarjetaId],
     queryFn: () => api.obtenerComprasCuotas(tarjetaId),
@@ -35,34 +35,34 @@ export function useComprasCuotas(tarjetaId = null) {
   })
 }
 
-export function useCompraCuota(compraId) {
+export function useCompraCuota(compraId: string | null | undefined) {
   return useQuery({
     queryKey: ['compra_cuota', compraId],
-    queryFn: () => api.obtenerCompraCuota(compraId),
+    queryFn: () => api.obtenerCompraCuota(compraId as string),
     staleTime: 1000 * 60,
     enabled: !!compraId,
   })
 }
 
-export function useMovimientosCompraCuotas(compraId) {
+export function useMovimientosCompraCuotas(compraId: string | null | undefined) {
   return useQuery({
     queryKey: ['movimientos_compra', compraId],
-    queryFn: () => api.obtenerMovimientosCompraCuotas(compraId),
+    queryFn: () => api.obtenerMovimientosCompraCuotas(compraId as string),
     staleTime: 1000 * 60,
     enabled: !!compraId,
   })
 }
 
-export function useEstadoCompraCuotas(compraId) {
+export function useEstadoCompraCuotas(compraId: string | null | undefined) {
   return useQuery({
     queryKey: ['estado_compra', compraId],
-    queryFn: () => api.obtenerEstadoCompraCuotas(compraId),
+    queryFn: () => api.obtenerEstadoCompraCuotas(compraId as string),
     staleTime: 1000 * 60,
     enabled: !!compraId,
   })
 }
 
-export function useEstadoComprasCuotas(tarjetaId = null) {
+export function useEstadoComprasCuotas(tarjetaId: string | null = null) {
   return useQuery({
     queryKey: ['estado_compras', tarjetaId],
     queryFn: () => api.obtenerEstadoComprasCuotas(tarjetaId),
@@ -116,7 +116,13 @@ export function useActualizarTarjeta() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ tarjetaId, payload }) => api.actualizarTarjeta(tarjetaId, payload),
+    mutationFn: ({
+      tarjetaId,
+      payload,
+    }: {
+      tarjetaId: string
+      payload: Parameters<typeof api.actualizarTarjeta>[1]
+    }) => api.actualizarTarjeta(tarjetaId, payload),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['tarjetas'] })
       queryClient.invalidateQueries({ queryKey: ['tarjetas_resumen'] })
@@ -166,8 +172,13 @@ export function useActualizarCuotaIndividual() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ movimientoId, nuevoMonto }) =>
-      api.actualizarCuotaIndividual(movimientoId, nuevoMonto),
+    mutationFn: ({
+      movimientoId,
+      nuevoMonto,
+    }: {
+      movimientoId: string
+      nuevoMonto: Parameters<typeof api.actualizarCuotaIndividual>[1]
+    }) => api.actualizarCuotaIndividual(movimientoId, nuevoMonto),
     onSuccess: () => {
       // Invalida movimientos y estados
       queryClient.invalidateQueries({ queryKey: ['movimientos_compra'] })
@@ -185,8 +196,13 @@ export function useRecalcularCuotasPendientes() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ compraId, nuevoSaldo }) =>
-      api.recalcularCuotasPendientes(compraId, nuevoSaldo),
+    mutationFn: ({
+      compraId,
+      nuevoSaldo,
+    }: {
+      compraId: string
+      nuevoSaldo: Parameters<typeof api.recalcularCuotasPendientes>[1]
+    }) => api.recalcularCuotasPendientes(compraId, nuevoSaldo),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['compras_cuotas'] })
       queryClient.invalidateQueries({ queryKey: ['tarjetas_resumen'] })

@@ -1,6 +1,6 @@
 import { AlertTriangle } from 'lucide-react'
-import { formatCurrency } from '../../../lib/formatters'
-import { fondosEnAlerta } from '../estadoFondo'
+import { formatCurrency } from '@finanzasjg/core/formatters'
+import { fondosEnAlerta } from '@finanzasjg/core/presupuesto/estadoFondo'
 
 /**
  * Aviso arriba del mes con los fondos que llegaron al 80 % o se pasaron.

@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { calcularImpacto, calcularImpactoConValidacion, generarPeriodosCuotas } from './calcularImpacto'
+import {
+  calcularImpacto,
+  calcularImpactoConValidacion,
+  generarPeriodosCuotas,
+} from './calcularImpacto'
 
 describe('calcularImpacto - Regla R2', () => {
   describe('Caso: Compra el día exacto de cierre', () => {
@@ -144,7 +148,9 @@ describe('calcularImpacto - Regla R2', () => {
     })
 
     it('debe lanzar error si diaCierre no es número', () => {
-      expect(() => calcularImpacto(new Date(2026, 8, 15), '15')).toThrow(RangeError)
+      expect(() => calcularImpacto(new Date(2026, 8, 15), '15' as unknown as number)).toThrow(
+        RangeError,
+      )
     })
   })
 

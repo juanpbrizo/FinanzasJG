@@ -4,8 +4,8 @@ import { Plus } from 'lucide-react'
 import Modal from './ui/Modal'
 import Toast from './ui/Toast'
 import CreateGastoModal from '../features/presupuesto/components/CreateGastoModal'
-import { useCrearGasto, useFondosMensuales, usePeriodo } from '../features/presupuesto/hooks'
-import { esPeriodoValido, formatMonthLabel, periodoActual } from '../lib/formatters'
+import { useCrearGasto, useFondosMensuales, usePeriodo } from '@finanzasjg/core/presupuesto/hooks'
+import { esPeriodoValido, formatMonthLabel, periodoActual } from '@finanzasjg/core/formatters'
 import { leerUltimoGasto, resolverUltimoGasto } from '../lib/preferencias'
 
 /**

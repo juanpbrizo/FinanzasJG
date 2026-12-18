@@ -1,11 +1,40 @@
-import { getSupabase } from '../../lib/supabase'
+import { getSupabase } from '../supabase'
+import type { CambiosFila, FechaISO, MedioPago, NuevaFila, Periodo } from '../tipos'
+
+/** Datos del formulario de gasto. */
+export interface DatosGasto {
+  categoria_mensual_id: string
+  descripcion: string
+  monto: number | string
+  fecha_transaccion: FechaISO
+  medio_pago?: MedioPago | ''
+}
+
+function validarGasto(payload: DatosGasto): number {
+  const monto = Number(payload.monto)
+  const camposFaltantes = [
+    ['categoría', payload.categoria_mensual_id],
+    ['descripción', payload.descripcion?.trim()],
+    ['fecha', payload.fecha_transaccion],
+  ]
+    .filter(([, value]) => !value)
+    .map(([name]) => name)
+
+  if (camposFaltantes.length > 0) {
+    throw new Error(`Faltan datos obligatorios: ${camposFaltantes.join(', ')}.`)
+  }
+  if (!Number.isFinite(monto) || monto <= 0) {
+    throw new Error('El monto debe ser un número mayor a 0.')
+  }
+  return monto
+}
 
 /**
  * Inicializa un periodo: crea periodo + fondos + categorias + ingresos fijos.
  * Idempotente: si existe, devuelve el ID sin duplicar.
  * Se envian ambos parametros para desambiguar la firma de la RPC.
  */
-export async function inicializarPeriodo(periodo, arrastrarSaldos = true) {
+export async function inicializarPeriodo(periodo: Periodo, arrastrarSaldos = true) {
   const supabase = getSupabase()
   const { data, error } = await supabase.rpc('inicializar_periodo', {
     p_periodo: periodo,
@@ -22,7 +51,7 @@ export async function inicializarPeriodo(periodo, arrastrarSaldos = true) {
  * para editar/eliminar; asi el gasto por fondo y la lista salen de la misma query.
  * Filtra por periodo_id y usuario (garantizado por RLS).
  */
-export async function obtenerFondosMensuales(periodoId) {
+export async function obtenerFondosMensuales(periodoId: string) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('fondos_mensuales')
@@ -39,7 +68,7 @@ export async function obtenerFondosMensuales(periodoId) {
           numero_cuota,
           total_cuotas
         )
-      )`
+      )`,
     )
     .eq('periodo_id', periodoId)
     .order('nombre', { ascending: true })
@@ -47,7 +76,7 @@ export async function obtenerFondosMensuales(periodoId) {
   if (error) throw error
   // Ordenar categorías alfabéticamente dentro de cada fondo
   if (data) {
-    data.forEach(fondo => {
+    data.forEach((fondo) => {
       if (fondo.categorias_mensuales) {
         fondo.categorias_mensuales.sort((a, b) => a.nombre.localeCompare(b.nombre))
       }
@@ -59,7 +88,7 @@ export async function obtenerFondosMensuales(periodoId) {
 /**
  * Vista de resumen del periodo: ingresos, presupuesto, gasto, dinero sin asignar.
  */
-export async function obtenerResumenPeriodo(periodoId) {
+export async function obtenerResumenPeriodo(periodoId: string) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('v_resumen_periodo')
@@ -74,7 +103,7 @@ export async function obtenerResumenPeriodo(periodoId) {
 /**
  * Obtiene un periodo especifico por fecha.
  */
-export async function obtenerPeriodo(periodo) {
+export async function obtenerPeriodo(periodo: Periodo) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('periodos_mes')
@@ -91,7 +120,7 @@ export async function obtenerPeriodo(periodo) {
  * Util cuando el mes se inicializo antes de configurar la plantilla.
  * @returns {Promise<number>} Cantidad de fondos nuevos creados.
  */
-export async function sincronizarFondosDesdePlantilla(periodo) {
+export async function sincronizarFondosDesdePlantilla(periodo: Periodo) {
   const supabase = getSupabase()
   const { data, error } = await supabase.rpc('sincronizar_fondos_desde_plantilla', {
     p_periodo: periodo,
@@ -106,7 +135,10 @@ export async function sincronizarFondosDesdePlantilla(periodo) {
  * @param {string} fondoId
  * @param {object} payload - { monto_presupuestado }
  */
-export async function actualizarFondoMensual(fondoId, payload) {
+export async function actualizarFondoMensual(
+  fondoId: string,
+  payload: CambiosFila<'fondos_mensuales'>,
+) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('fondos_mensuales')
@@ -124,7 +156,7 @@ export async function actualizarFondoMensual(fondoId, payload) {
  * `usuario_id = auth.uid()` y omitirlo devuelve 403 Forbidden.
  * @param {object} payload - { categoria_mensual_id, descripcion, monto, fecha_transaccion, medio_pago }
  */
-export async function crearGasto(payload) {
+export async function crearGasto(payload: DatosGasto) {
   const supabase = getSupabase()
 
   const {
@@ -135,21 +167,7 @@ export async function crearGasto(payload) {
   if (errorUsuario) throw errorUsuario
   if (!user) throw new Error('Sesión expirada. Volvé a iniciar sesión para registrar el gasto.')
 
-  const monto = Number(payload.monto)
-  const camposFaltantes = [
-    ['categoría', payload.categoria_mensual_id],
-    ['descripción', payload.descripcion?.trim()],
-    ['fecha', payload.fecha_transaccion],
-  ]
-    .filter(([, value]) => !value)
-    .map(([name]) => name)
-
-  if (camposFaltantes.length > 0) {
-    throw new Error(`Faltan datos obligatorios: ${camposFaltantes.join(', ')}.`)
-  }
-  if (!Number.isFinite(monto) || monto <= 0) {
-    throw new Error('El monto debe ser un número mayor a 0.')
-  }
+  const monto = validarGasto(payload)
 
   const { data, error } = await supabase
     .from('movimientos')
@@ -176,24 +194,10 @@ export async function crearGasto(payload) {
  * @param {string} movimientoId
  * @param {object} payload - { categoria_mensual_id, descripcion, monto, fecha_transaccion, medio_pago }
  */
-export async function actualizarGasto(movimientoId, payload) {
+export async function actualizarGasto(movimientoId: string, payload: DatosGasto) {
   const supabase = getSupabase()
 
-  const monto = Number(payload.monto)
-  const camposFaltantes = [
-    ['categoría', payload.categoria_mensual_id],
-    ['descripción', payload.descripcion?.trim()],
-    ['fecha', payload.fecha_transaccion],
-  ]
-    .filter(([, value]) => !value)
-    .map(([name]) => name)
-
-  if (camposFaltantes.length > 0) {
-    throw new Error(`Faltan datos obligatorios: ${camposFaltantes.join(', ')}.`)
-  }
-  if (!Number.isFinite(monto) || monto <= 0) {
-    throw new Error('El monto debe ser un número mayor a 0.')
-  }
+  const monto = validarGasto(payload)
 
   const { data, error } = await supabase
     .from('movimientos')
@@ -215,7 +219,7 @@ export async function actualizarGasto(movimientoId, payload) {
  * Elimina un gasto. El trigger de periodo cerrado bloquea el borrado (Regla R5).
  * @param {string} movimientoId
  */
-export async function eliminarGasto(movimientoId) {
+export async function eliminarGasto(movimientoId: string) {
   const supabase = getSupabase()
   const { error } = await supabase.from('movimientos').delete().eq('id', movimientoId)
 
@@ -225,7 +229,7 @@ export async function eliminarGasto(movimientoId) {
 /**
  * Obtiene los ingresos de un periodo.
  */
-export async function obtenerIngresos(periodoId) {
+export async function obtenerIngresos(periodoId: string) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('ingresos')
@@ -251,7 +255,7 @@ export async function obtenerFondosPlantilla() {
   if (error) throw error
   // Ordenar categorías alfabéticamente dentro de cada fondo
   if (data) {
-    data.forEach(fondo => {
+    data.forEach((fondo) => {
       if (fondo.categorias_plantilla) {
         fondo.categorias_plantilla.sort((a, b) => a.nombre.localeCompare(b.nombre))
       }
@@ -263,7 +267,7 @@ export async function obtenerFondosPlantilla() {
 /**
  * Crea un nuevo fondo en la plantilla.
  */
-export async function crearFondoPlantilla(payload) {
+export async function crearFondoPlantilla(payload: NuevaFila<'fondos_plantilla'>) {
   const supabase = getSupabase()
   const { data, error } = await supabase.from('fondos_plantilla').insert([payload]).select()
 
@@ -274,7 +278,7 @@ export async function crearFondoPlantilla(payload) {
 /**
  * Crea una nueva categoria dentro de un fondo plantilla.
  */
-export async function crearCategoriaPlantilla(payload) {
+export async function crearCategoriaPlantilla(payload: NuevaFila<'categorias_plantilla'>) {
   const supabase = getSupabase()
   const { data, error } = await supabase.from('categorias_plantilla').insert([payload]).select()
 
@@ -287,7 +291,10 @@ export async function crearCategoriaPlantilla(payload) {
  * @param {string} fondoId
  * @param {object} payload - { nombre, monto_sugerido, tipo }
  */
-export async function actualizarFondoPlantilla(fondoId, payload) {
+export async function actualizarFondoPlantilla(
+  fondoId: string,
+  payload: CambiosFila<'fondos_plantilla'>,
+) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('fondos_plantilla')
@@ -302,7 +309,7 @@ export async function actualizarFondoPlantilla(fondoId, payload) {
 /**
  * Elimina un fondo plantilla y sus categorias asociadas.
  */
-export async function eliminarFondoPlantilla(fondoId) {
+export async function eliminarFondoPlantilla(fondoId: string) {
   const supabase = getSupabase()
   const { error } = await supabase.from('fondos_plantilla').delete().eq('id', fondoId)
 
@@ -312,7 +319,7 @@ export async function eliminarFondoPlantilla(fondoId) {
 /**
  * Elimina una categoria plantilla.
  */
-export async function eliminarCategoriaPlantilla(categoriaId) {
+export async function eliminarCategoriaPlantilla(categoriaId: string) {
   const supabase = getSupabase()
   const { error } = await supabase.from('categorias_plantilla').delete().eq('id', categoriaId)
 
@@ -323,7 +330,13 @@ export async function eliminarCategoriaPlantilla(categoriaId) {
  * Transfiere un monto de un fondo a otro (RPC Fase 3).
  * @param {object} payload - { periodo_id, origen_id, destino_id, monto, motivo }
  */
-export async function transferirEntreFondos(payload) {
+export async function transferirEntreFondos(payload: {
+  periodo_id: string
+  origen_id: string
+  destino_id: string
+  monto: number
+  motivo?: string
+}) {
   const supabase = getSupabase()
   const { data, error } = await supabase.rpc('transferir_entre_fondos', {
     p_periodo_id: payload.periodo_id,
@@ -341,7 +354,7 @@ export async function transferirEntreFondos(payload) {
  * Cierra un periodo, congelando sus movimientos en solo lectura (RPC Fase 3).
  * @param {date} periodo - Fecha del periodo (ej. "2026-08-01")
  */
-export async function cerrarPeriodo(periodo) {
+export async function cerrarPeriodo(periodo: Periodo) {
   const supabase = getSupabase()
   const { error } = await supabase.rpc('cerrar_periodo', { p_periodo: periodo })
 
@@ -351,7 +364,7 @@ export async function cerrarPeriodo(periodo) {
 /**
  * Obtiene el historial de transferencias de un periodo.
  */
-export async function obtenerHistorialTransferencias(periodoId) {
+export async function obtenerHistorialTransferencias(periodoId: string) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('transferencias_fondos')
@@ -360,7 +373,7 @@ export async function obtenerHistorialTransferencias(periodoId) {
       *,
       fondo_origen:fondo_origen_id(nombre),
       fondo_destino:fondo_destino_id(nombre)
-    `
+    `,
     )
     .eq('periodo_id', periodoId)
     .order('created_at', { ascending: false })
@@ -372,7 +385,7 @@ export async function obtenerHistorialTransferencias(periodoId) {
 /**
  * Obtiene todos los movimientos de un período (para exportación, análisis).
  */
-export async function obtenerMovimientosDelPeriodo(periodoId) {
+export async function obtenerMovimientosDelPeriodo(periodoId: string) {
   const supabase = getSupabase()
   // Verifica que el período existe (RLS lo filtrará automáticamente)
   const { error: errPeriodo } = await supabase
@@ -396,7 +409,7 @@ export async function obtenerMovimientosDelPeriodo(periodoId) {
       total_cuotas,
       categoria_mensual_id,
       categorias_mensuales!inner(nombre, fondo_mensual_id, fondos_mensuales!inner(nombre, tipo, periodo_id))
-    `
+    `,
     )
     // Solo los movimientos del periodo pedido (antes traia los de todos los meses).
     .eq('categorias_mensuales.fondos_mensuales.periodo_id', periodoId)
@@ -411,10 +424,7 @@ export async function obtenerMovimientosDelPeriodo(periodoId) {
  */
 export async function obtenerAnalyticsAnual() {
   const supabase = getSupabase()
-  const { data, error } = await supabase
-    .from('v_analytics_anual')
-    .select('*')
-    .limit(12)
+  const { data, error } = await supabase.from('v_analytics_anual').select('*').limit(12)
 
   if (error) throw error
   return data || []
@@ -424,7 +434,7 @@ export async function obtenerAnalyticsAnual() {
  * Crea un nuevo ingreso en un periodo.
  * @param {object} payload - { periodo_id, descripcion, monto, es_fijo, fecha }
  */
-export async function crearIngreso(payload) {
+export async function crearIngreso(payload: NuevaFila<'ingresos'>) {
   const supabase = getSupabase()
   const { data, error } = await supabase.from('ingresos').insert([payload]).select()
 
@@ -437,7 +447,7 @@ export async function crearIngreso(payload) {
  * @param {string} ingresoId - ID del ingreso a actualizar
  * @param {object} payload - Campos a actualizar (descripcion, monto, es_fijo, fecha)
  */
-export async function actualizarIngreso(ingresoId, payload) {
+export async function actualizarIngreso(ingresoId: string, payload: CambiosFila<'ingresos'>) {
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('ingresos')
@@ -453,7 +463,7 @@ export async function actualizarIngreso(ingresoId, payload) {
  * Elimina un ingreso.
  * @param {string} ingresoId - ID del ingreso a eliminar
  */
-export async function eliminarIngreso(ingresoId) {
+export async function eliminarIngreso(ingresoId: string) {
   const supabase = getSupabase()
   const { error } = await supabase.from('ingresos').delete().eq('id', ingresoId)
 
@@ -465,7 +475,7 @@ export async function eliminarIngreso(ingresoId) {
  * un UPDATE directo de `estado` sobre un periodo cerrado se rechaza.
  * @param {string} periodo - Fecha del periodo (ej. "2026-08-01")
  */
-export async function reabrirPeriodo(periodo) {
+export async function reabrirPeriodo(periodo: Periodo) {
   const supabase = getSupabase()
   const { error } = await supabase.rpc('reabrir_periodo', { p_periodo: periodo })
 
@@ -492,7 +502,15 @@ export async function obtenerCargosSinCategoria() {
  * Asigna una categoria de plantilla a una suscripcion o compra en cuotas.
  * @param {{tipo: 'suscripcion'|'compra', id: string, categoriaPlantillaId: string}} params
  */
-export async function asignarCategoriaCargo({ tipo, id, categoriaPlantillaId }) {
+export async function asignarCategoriaCargo({
+  tipo,
+  id,
+  categoriaPlantillaId,
+}: {
+  tipo: 'suscripcion' | 'compra'
+  id: string
+  categoriaPlantillaId: string
+}) {
   if (!categoriaPlantillaId) throw new Error('Elegí una categoría.')
   const tabla = tipo === 'suscripcion' ? 'suscripciones' : 'compras_cuotas'
 

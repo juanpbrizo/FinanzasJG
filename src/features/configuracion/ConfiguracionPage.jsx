@@ -15,14 +15,14 @@ import {
   useEliminarCategoriaPlantilla,
   useEliminarFondoPlantilla,
   useFondosPlantilla,
-} from '../presupuesto/hooks'
+} from '@finanzasjg/core/presupuesto/hooks'
 import {
   useTarjetas,
   useCrearTarjeta,
   useActualizarTarjeta,
   useEliminarTarjeta,
   useResumenTarjetas,
-} from '../tarjetas/hooks'
+} from '@finanzasjg/core/tarjetas/hooks'
 
 export default function ConfiguracionPage() {
   const [activeTab, setActiveTab] = useState('fondos')

@@ -27,7 +27,7 @@ const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
  * `new Date('2026-08-01')` se interpreta como UTC y desplaza el dia en
  * zonas con offset negativo; esta funcion evita ese bug.
  */
-export function parseLocalDate(fecha) {
+export function parseLocalDate(fecha: Date | string): Date {
   if (fecha instanceof Date) return fecha
   if (typeof fecha === 'string' && ISO_DATE_REGEX.test(fecha)) {
     const [yy, mm, dd] = fecha.split('-').map(Number)
@@ -37,18 +37,18 @@ export function parseLocalDate(fecha) {
 }
 
 /** 1234.5 -> "$ 1.234,50" */
-export function formatCurrency(monto) {
+export function formatCurrency(monto: number | string | null | undefined): string {
   const valor = Number(monto)
   return currencyFormatter.format(Number.isFinite(valor) ? valor : 0)
 }
 
 /** "2026-08-01" -> "agosto de 2026" */
-export function formatMonthLabel(periodo) {
+export function formatMonthLabel(periodo: Date | string): string {
   return monthFormatter.format(parseLocalDate(periodo))
 }
 
 /** "2026-08-14" -> "14/08/2026" */
-export function formatDate(fecha) {
+export function formatDate(fecha: Date | string): string {
   return dateFormatter.format(parseLocalDate(fecha))
 }
 
@@ -65,7 +65,7 @@ export function hoyLocal() {
 }
 
 /** Normaliza cualquier fecha al primer dia de su mes: "2026-08-01". */
-export function toPeriodo(fecha = new Date()) {
+export function toPeriodo(fecha: Date | string = new Date()): string {
   const d = parseLocalDate(fecha)
   const mes = String(d.getMonth() + 1).padStart(2, '0')
   return `${d.getFullYear()}-${mes}-01`
@@ -77,12 +77,12 @@ export function periodoActual() {
 }
 
 /** Desplaza un periodo N meses (acepta negativos). */
-export function desplazarPeriodo(periodo, meses) {
+export function desplazarPeriodo(periodo: Date | string, meses: number): string {
   const d = parseLocalDate(periodo)
   return toPeriodo(new Date(d.getFullYear(), d.getMonth() + meses, 1))
 }
 
 /** Valida el formato de periodo usado en las rutas `/mes/:periodo`. */
-export function esPeriodoValido(periodo) {
+export function esPeriodoValido(periodo: unknown): periodo is string {
   return typeof periodo === 'string' && PERIODO_REGEX.test(periodo)
 }

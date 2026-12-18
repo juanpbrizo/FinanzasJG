@@ -86,7 +86,9 @@ sin revelar si el email existe.
 - `npm run format`: formateo con Prettier
 - `npm run format:check`: verificacion de formato
 - `npm test`: tests unitarios (Vitest)
-- `npm run verify`: lint + tests + build
+- `npm run typecheck`: chequeo de tipos del paquete compartido (TypeScript)
+- `npm run test:e2e`: pruebas de punta a punta con Playwright contra un Supabase falso
+- `npm run verify`: lint + tipos + tests + build
 
 ## Base de datos y migraciones
 
@@ -185,6 +187,9 @@ El workflow `.github/workflows/db-tests.yml` lo corre en cada pull request.
 
 ## Estructura (resumen)
 
+- `packages/core`: logica compartida en TypeScript (cliente de Supabase tipado, llamadas a la base, hooks de TanStack Query, formateadores y calculos). La usa la web y la va a usar la app nativa.
+- `packages/core/src/database.types.ts`: tipos de la base. Se regeneran despues de cada migracion con `npx supabase gen types typescript --project-id abxfwjsjfycpuacnjhas > packages/core/src/database.types.ts`.
+- `src/`: interfaz web (React + Vite)
 - `src/features/presupuesto`: presupuesto mensual, ingresos y fondos
 - `src/features/tarjetas`: tarjetas y cuotas
 - `src/features/suscripciones`: suscripciones recurrentes
@@ -192,6 +197,11 @@ El workflow `.github/workflows/db-tests.yml` lo corre en cada pull request.
 - `src/components/ui`: componentes base reutilizables
 - `supabase/migrations`: versionado de esquema y logica SQL
 - `supabase/tests`: pruebas de las migraciones sobre una base limpia
+- `e2e/`: pruebas de punta a punta (cargar gasto, compra en cuotas, transferir, cerrar mes, buscar)
+
+## Monitoreo de errores (Sentry)
+
+La web manda los errores al proyecto `finanzasjg-web` de Sentry (`src/instrument.js`). Se activa solo si existe `VITE_SENTRY_DSN`; el deploy lo define. No se envian datos personales ni montos: sin PII, Session Replay con todo tapado y las consultas a Supabase recortadas. Para que los errores de produccion muestren el codigo original, el deploy sube los source maps si existe el secreto `SENTRY_AUTH_TOKEN` en GitHub.
 
 ## Verificacion recomendada
 

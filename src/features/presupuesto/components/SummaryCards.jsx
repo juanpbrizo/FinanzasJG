@@ -1,4 +1,4 @@
-import { formatCurrency } from '../../../lib/formatters'
+import { formatCurrency } from '@finanzasjg/core/formatters'
 
 function SummaryCard({ label, value, variant = 'default', detalle }) {
   const variantClass = {

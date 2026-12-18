@@ -1,5 +1,11 @@
-import { getSupabase } from '../../lib/supabase'
-import { escaparLike, normalizarFiltros } from './filtros'
+import { getSupabase } from '../supabase'
+import {
+  escaparLike,
+  normalizarFiltros,
+  type FiltrosMovimientos,
+  type FiltrosNormalizados,
+} from './filtros'
+import type { MedioPago } from '../tipos'
 
 /** Tope de filas por busqueda: alcanza para revisar y evita traer años enteros. */
 export const LIMITE_RESULTADOS = 300
@@ -8,8 +14,10 @@ export const LIMITE_RESULTADOS = 300
  * Busca movimientos de todos los meses con filtros.
  * La pertenencia al usuario la garantiza RLS.
  */
-export async function buscarMovimientos(filtrosCrudos) {
-  const filtros = normalizarFiltros(filtrosCrudos)
+export async function buscarMovimientos(
+  filtrosCrudos: Partial<FiltrosMovimientos> | FiltrosNormalizados,
+) {
+  const filtros = normalizarFiltros(filtrosCrudos as Partial<FiltrosMovimientos>)
   const supabase = getSupabase()
 
   let query = supabase
@@ -36,7 +44,7 @@ export async function buscarMovimientos(filtrosCrudos) {
 
   if (filtros.texto) query = query.ilike('descripcion', `%${escaparLike(filtros.texto)}%`)
   if (filtros.fondo) query = query.eq('categorias_mensuales.fondos_mensuales.nombre', filtros.fondo)
-  if (filtros.medioPago) query = query.eq('medio_pago', filtros.medioPago)
+  if (filtros.medioPago) query = query.eq('medio_pago', filtros.medioPago as MedioPago)
   if (filtros.desde) query = query.gte('fecha_transaccion', filtros.desde)
   if (filtros.hasta) query = query.lte('fecha_transaccion', filtros.hasta)
   if (filtros.montoMin !== undefined) query = query.gte('monto', filtros.montoMin)

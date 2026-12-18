@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatCurrency } from '../../../lib/formatters'
+import { formatCurrency } from '@finanzasjg/core/formatters'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 

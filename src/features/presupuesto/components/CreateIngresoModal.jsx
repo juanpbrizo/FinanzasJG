@@ -1,4 +1,4 @@
-import { hoyLocal } from '../../../lib/formatters'
+import { hoyLocal } from '@finanzasjg/core/formatters'
 import { useState } from 'react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'

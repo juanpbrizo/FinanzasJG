@@ -1,5 +1,5 @@
 import { Navigate, useParams } from 'react-router-dom'
-import { esPeriodoValido, formatCurrency, formatDate, periodoActual } from '../../lib/formatters'
+import { esPeriodoValido, formatCurrency, formatDate, periodoActual } from '@finanzasjg/core/formatters'
 import Spinner from '../../components/ui/Spinner'
 import PeriodSelector from '../presupuesto/components/PeriodSelector'
 import GastoPorFondoDonut from './components/GastoPorFondoDonut'
@@ -11,7 +11,7 @@ import {
   useFondosMensuales,
   useMovimientosDelPeriodo,
   useAnalyticsAnual,
-} from '../presupuesto/hooks'
+} from '@finanzasjg/core/presupuesto/hooks'
 
 export default function DashboardAnalyticsPage() {
   const { periodo } = useParams()

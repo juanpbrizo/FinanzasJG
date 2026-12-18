@@ -1,4 +1,24 @@
-export const FILTROS_VACIOS = {
+export interface FiltrosMovimientos {
+  texto: string
+  fondo: string
+  medioPago: string
+  desde: string
+  hasta: string
+  montoMin: string
+  montoMax: string
+}
+
+export interface FiltrosNormalizados {
+  texto?: string
+  fondo?: string
+  medioPago?: string
+  desde?: string
+  hasta?: string
+  montoMin?: number
+  montoMax?: number
+}
+
+export const FILTROS_VACIOS: FiltrosMovimientos = {
   texto: '',
   fondo: '',
   medioPago: '',
@@ -9,17 +29,17 @@ export const FILTROS_VACIOS = {
 }
 
 /** Escapa los comodines de LIKE para que "50%" se busque literal. */
-export function escaparLike(texto) {
-  return texto.replace(/[\\%_]/g, (c) => `\\${c}`)
+export function escaparLike(texto: string): string {
+  return texto.replace(/[\\%_]/g, (c: string) => `\\${c}`)
 }
 
 /**
  * Normaliza los filtros del formulario: recorta textos, descarta vacios y
  * montos invalidos. Devuelve solo lo que hay que mandar a la base.
  */
-export function normalizarFiltros(filtros = {}) {
-  const f = { ...FILTROS_VACIOS, ...filtros }
-  const salida = {}
+export function normalizarFiltros(filtros: Partial<FiltrosMovimientos> = {}): FiltrosNormalizados {
+  const f: FiltrosMovimientos = { ...FILTROS_VACIOS, ...filtros }
+  const salida: FiltrosNormalizados = {}
   const texto = f.texto.trim()
   if (texto) salida.texto = texto
   if (f.fondo) salida.fondo = f.fondo
@@ -33,6 +53,6 @@ export function normalizarFiltros(filtros = {}) {
   return salida
 }
 
-export function hayFiltros(filtros) {
+export function hayFiltros(filtros: Partial<FiltrosMovimientos>): boolean {
   return Object.keys(normalizarFiltros(filtros)).length > 0
 }

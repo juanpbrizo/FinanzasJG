@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test'
+import { instalarSupabaseFalso, PERIODO } from './supabaseFalso'
+
+/** Los 4 flujos clave, como los usa una persona. */
+
+let backend
+
+test.beforeEach(async ({ context }) => {
+  backend = await instalarSupabaseFalso(context)
+})
+
+const escrituras = (ruta) => backend.pedidos.filter((p) => p.ruta === ruta)
+
+test('cargar un gasto con el botón +', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await expect(page.getByRole('heading', { name: 'Fondos del Mes' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByLabel('Monto').fill('1500')
+  await page.getByLabel('Descripción').fill('Panadería')
+  await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
+  await page.getByLabel('Categoría').selectOption({ label: 'Super' })
+  await page.getByRole('button', { name: 'Guardar' }).click()
+
+  await expect(page.getByText('Gasto registrado')).toBeVisible()
+  const [alta] = escrituras('/rest/v1/movimientos')
+  expect(alta.cuerpo[0]).toMatchObject({
+    categoria_mensual_id: 'c-super',
+    descripcion: 'Panadería',
+    monto: 1500,
+    medio_pago: 'efectivo',
+  })
+})
+
+test('el botón + recuerda el último fondo y categoría', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByLabel('Monto').fill('100')
+  await page.getByLabel('Descripción').fill('Café')
+  await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
+  await page.getByLabel('Categoría').selectOption({ label: 'Super' })
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByText('Gasto registrado')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await expect(page.getByLabel('Fondo')).toHaveValue('f-casa')
+  await expect(page.getByLabel('Categoría')).toHaveValue('c-super')
+})
+
+test('transferir entre fondos', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: /Auto-asignar/ }).click()
+  await page.getByLabel('Fondo Origen').selectOption('f-casa')
+  await page.getByLabel('Fondo Destino').selectOption('f-ahorro')
+  await page.getByLabel('Monto', { exact: true }).fill('20000')
+  await page.getByRole('button', { name: 'Transferir', exact: true }).click()
+
+  await expect.poll(() => escrituras('/rest/v1/rpc/transferir_entre_fondos').length).toBe(1)
+  expect(escrituras('/rest/v1/rpc/transferir_entre_fondos')[0].cuerpo).toMatchObject({
+    p_periodo_id: 'p-1',
+    p_origen_id: 'f-casa',
+    p_destino_id: 'f-ahorro',
+    p_monto: 20000,
+  })
+})
+
+test('cerrar el mes deja todo en solo lectura', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Cerrar Mes' }).click()
+  await page.getByRole('button', { name: 'Cerrar Período' }).click()
+
+  await expect.poll(() => escrituras('/rest/v1/rpc/cerrar_periodo').length).toBe(1)
+  expect(escrituras('/rest/v1/rpc/cerrar_periodo')[0].cuerpo).toEqual({ p_periodo: PERIODO })
+  await expect(page.getByRole('button', { name: 'Cargar gasto' })).toBeDisabled()
+})
+
+test('registrar una compra en cuotas', async ({ page }) => {
+  await page.goto('#/tarjetas')
+  await page.getByRole('button', { name: 'Registrar cargo' }).click()
+  const form = page.getByRole('dialog').or(page.locator('form')).last()
+  await form
+    .getByLabel('Tarjeta', { exact: true })
+    .selectOption('11111111-1111-4111-8111-111111111111')
+  await form.getByLabel('Descripción', { exact: true }).fill('Heladera')
+  await form.getByLabel('Monto total ($)', { exact: true }).fill('600000')
+  await form.getByLabel('Cantidad de cuotas', { exact: true }).fill('6')
+  await form.getByLabel('Fondo', { exact: true }).selectOption({ label: 'Casa' })
+  await form.getByLabel('Categoría', { exact: true }).selectOption({ label: 'Electro' })
+  await page.getByRole('button', { name: 'Registrar compra en cuotas' }).click()
+
+  await expect.poll(() => escrituras('/rest/v1/rpc/registrar_compra_cuotas').length).toBe(1)
+  expect(escrituras('/rest/v1/rpc/registrar_compra_cuotas')[0].cuerpo).toMatchObject({
+    p_tarjeta_id: '11111111-1111-4111-8111-111111111111',
+    p_descripcion: 'Heladera',
+    p_monto_total: 600000,
+    p_cantidad_cuotas: 6,
+    p_categoria_plantilla_id: '22222222-2222-4222-8222-222222222222',
+  })
+})
+
+test('buscar movimientos en todos los meses', async ({ page }) => {
+  await page.goto('#/movimientos')
+  await expect(page.getByText('Coto')).toBeVisible()
+  await page.getByLabel('Buscar por descripción').fill('coto')
+  await expect
+    .poll(() =>
+      backend.consultas.some(
+        (u) =>
+          u.pathname === '/rest/v1/movimientos' &&
+          u.searchParams.get('descripcion') === 'ilike.%coto%',
+      ),
+    )
+    .toBe(true)
+})

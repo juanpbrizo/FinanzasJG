@@ -1,0 +1,218 @@
+/**
+ * Supabase falso para las pruebas de punta a punta.
+ * Intercepta las llamadas del navegador a Supabase, guarda cada pedido para
+ * poder revisarlo y devuelve datos de ejemplo. La logica de la base (RPC,
+ * triggers) ya la prueban supabase/tests; aca se prueba la app.
+ */
+
+export const URL_SUPABASE = 'https://e2e.supabase.co'
+
+function periodoActual() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
+}
+
+export const PERIODO = periodoActual()
+const DIA = (n) => `${PERIODO.slice(0, 8)}${String(n).padStart(2, '0')}`
+
+const USUARIO = {
+  id: 'u-1',
+  email: 'prueba@example.com',
+  aud: 'authenticated',
+  role: 'authenticated',
+}
+
+function datosIniciales() {
+  return {
+    periodo: { id: 'p-1', periodo: PERIODO, estado: 'activo', usuario_id: 'u-1' },
+    fondos: [
+      {
+        id: 'f-casa',
+        nombre: 'Casa',
+        tipo: 'gasto',
+        monto_presupuestado: 100000,
+        periodo_id: 'p-1',
+        categorias_mensuales: [
+          {
+            id: 'c-super',
+            nombre: 'Super',
+            monto_presupuestado: 100000,
+            movimientos: [
+              {
+                id: 'm-1',
+                descripcion: 'Coto',
+                monto: 40000,
+                fecha_transaccion: DIA(3),
+                medio_pago: 'debito',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'f-ahorro',
+        nombre: 'Ahorro',
+        tipo: 'ahorro',
+        monto_presupuestado: 50000,
+        periodo_id: 'p-1',
+        categorias_mensuales: [
+          { id: 'c-plazo', nombre: 'Plazo fijo', monto_presupuestado: 50000, movimientos: [] },
+        ],
+      },
+    ],
+    resumen: {
+      periodo_id: 'p-1',
+      total_ingresos: 300000,
+      total_presupuestado: 150000,
+      total_gastado: 40000,
+      dinero_sin_asignar: 150000,
+    },
+    tarjetas: [
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        nombre: 'Visa',
+        limite_total: 1000000,
+        dia_cierre: 25,
+        dia_vencimiento: 5,
+        mes_impacto_offset: 1,
+        activa: true,
+      },
+    ],
+    plantilla: [
+      {
+        id: 'fp-casa',
+        nombre: 'Casa',
+        tipo: 'gasto',
+        monto_sugerido: 100000,
+        activo: true,
+        categorias_plantilla: [
+          {
+            id: '22222222-2222-4222-8222-222222222222',
+            nombre: 'Electro',
+            monto_sugerido: 0,
+            activo: true,
+          },
+        ],
+      },
+    ],
+  }
+}
+
+/**
+ * Instala el Supabase falso en un contexto de Playwright.
+ * Devuelve `pedidos`, la lista de escrituras (POST/PATCH/DELETE y RPC).
+ */
+export async function instalarSupabaseFalso(context) {
+  const datos = datosIniciales()
+  const pedidos = []
+  const consultas = []
+
+  await context.addInitScript((usuario) => {
+    const ahora = Math.floor(Date.now() / 1000)
+    localStorage.setItem(
+      'sb-e2e-auth-token',
+      JSON.stringify({
+        access_token: 'token-falso',
+        refresh_token: 'refresh-falso',
+        token_type: 'bearer',
+        expires_in: 3600,
+        expires_at: ahora + 3600,
+        user: usuario,
+      }),
+    )
+  }, USUARIO)
+
+  await context.route(`${URL_SUPABASE}/**`, async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    const ruta = url.pathname
+    const metodo = req.method()
+    const unObjeto = (req.headers()['accept'] || '').includes('vnd.pgrst.object')
+    let cuerpo = []
+    let estado = 200
+
+    if (metodo === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: cabeceras() })
+    }
+
+    if (metodo === 'GET') consultas.push(url)
+    if (metodo !== 'GET' && metodo !== 'HEAD') {
+      pedidos.push({ metodo, ruta, cuerpo: req.postDataJSON?.() ?? null })
+    }
+
+    if (ruta === '/auth/v1/user') cuerpo = USUARIO
+    else if (ruta === '/rest/v1/periodos_mes') cuerpo = [datos.periodo]
+    else if (ruta === '/rest/v1/fondos_mensuales') cuerpo = datos.fondos
+    else if (ruta === '/rest/v1/v_resumen_periodo') cuerpo = [datos.resumen]
+    else if (ruta === '/rest/v1/tarjetas_credito') cuerpo = datos.tarjetas
+    else if (ruta === '/rest/v1/fondos_plantilla') cuerpo = datos.plantilla
+    else if (ruta === '/rest/v1/movimientos' && metodo === 'POST') {
+      const nuevo = { id: `m-${pedidos.length + 10}`, ...(req.postDataJSON()?.[0] ?? {}) }
+      const cat = datos.fondos
+        .flatMap((f) => f.categorias_mensuales)
+        .find((c) => c.id === nuevo.categoria_mensual_id)
+      cat?.movimientos.push(nuevo)
+      cuerpo = [nuevo]
+      estado = 201
+    } else if (ruta === '/rest/v1/movimientos') {
+      cuerpo = datos.fondos.flatMap((f) =>
+        f.categorias_mensuales.flatMap((c) =>
+          c.movimientos.map((m) => ({
+            ...m,
+            numero_cuota: null,
+            total_cuotas: null,
+            categorias_mensuales: {
+              nombre: c.nombre,
+              fondos_mensuales: { nombre: f.nombre, periodos_mes: { periodo: PERIODO } },
+            },
+          })),
+        ),
+      )
+    } else if (ruta === '/rest/v1/rpc/cerrar_periodo') {
+      datos.periodo = { ...datos.periodo, estado: 'cerrado' }
+      cuerpo = null
+    } else if (ruta === '/rest/v1/rpc/transferir_entre_fondos') {
+      const { p_origen_id, p_destino_id, p_monto } = req.postDataJSON()
+      for (const f of datos.fondos) {
+        if (f.id === p_origen_id) f.monto_presupuestado -= p_monto
+        if (f.id === p_destino_id) f.monto_presupuestado += p_monto
+      }
+      cuerpo = 't-1'
+    } else if (ruta === '/rest/v1/rpc/registrar_compra_cuotas') {
+      cuerpo = '33333333-3333-4333-8333-333333333333'
+    }
+
+    if (unObjeto && Array.isArray(cuerpo)) {
+      if (cuerpo.length === 0) {
+        // maybeSingle sin filas: PostgREST responde 406, supabase-js lo traduce a null.
+        return route.fulfill({
+          status: 406,
+          headers: cabeceras(),
+          body: JSON.stringify({ code: 'PGRST116', message: 'no rows', details: null, hint: null }),
+        })
+      }
+      cuerpo = cuerpo[0]
+    }
+
+    await route.fulfill({
+      status: estado,
+      headers: {
+        ...cabeceras(),
+        'content-range': `0-${Array.isArray(cuerpo) ? Math.max(cuerpo.length - 1, 0) : 0}/${Array.isArray(cuerpo) ? cuerpo.length : 1}`,
+      },
+      body: JSON.stringify(cuerpo),
+    })
+  })
+
+  return { pedidos, consultas, datos }
+}
+
+function cabeceras() {
+  return {
+    'content-type': 'application/json',
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': '*',
+    'access-control-allow-methods': '*',
+    'access-control-expose-headers': 'content-range',
+  }
+}

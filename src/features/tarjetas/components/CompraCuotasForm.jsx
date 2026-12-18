@@ -1,7 +1,10 @@
-import { hoyLocal } from '../../../lib/formatters'
+import { hoyLocal } from '@finanzasjg/core/formatters'
 import { useState, useMemo } from 'react'
-import { calcularPrimerPeriodoImpacto, generarPeriodosCuotas } from '../calcularImpacto'
-import { formatCurrency, formatMonthLabel } from '../../../lib/formatters'
+import {
+  calcularPrimerPeriodoImpacto,
+  generarPeriodosCuotas,
+} from '@finanzasjg/core/tarjetas/calcularImpacto'
+import { formatCurrency, formatMonthLabel } from '@finanzasjg/core/formatters'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 
@@ -56,7 +59,11 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
   // El usuario puede adelantar/atrasar el primer vencimiento manualmente.
   const vencimientoEfectivo = primerVencimiento || vencimientoSugerido
   const primerPeriodo = vencimientoEfectivo
-    ? new Date(Number(vencimientoEfectivo.slice(0, 4)), Number(vencimientoEfectivo.slice(5, 7)) - 1, 1)
+    ? new Date(
+        Number(vencimientoEfectivo.slice(0, 4)),
+        Number(vencimientoEfectivo.slice(5, 7)) - 1,
+        1,
+      )
     : null
   const montoPorCuota = cantidadCuotasNum > 0 ? montoTotalNum / cantidadCuotasNum : 0
   const periodosPreview =
@@ -88,7 +95,7 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
       setError(
         fondosPlantilla && fondosPlantilla.length > 0
           ? 'Debes seleccionar un fondo y una categoría'
-          : 'No hay fondos en tu plantilla. Creá al menos uno en Configuración antes de registrar compras en cuotas.'
+          : 'No hay fondos en tu plantilla. Creá al menos uno en Configuración antes de registrar compras en cuotas.',
       )
       return
     }
@@ -132,10 +139,16 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6"
+    >
       <div>
-        <label className="block text-sm font-medium text-slate-900">Tarjeta</label>
+        <label className="block text-sm font-medium text-slate-900" htmlFor="compra-tarjeta">
+          Tarjeta
+        </label>
         <select
+          id="compra-tarjeta"
           value={tarjetaId}
           onChange={(e) => setTarjetaId(e.target.value)}
           className="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 placeholder-slate-500 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
@@ -150,8 +163,11 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-slate-900">Descripción</label>
+        <label className="block text-sm font-medium text-slate-900" htmlFor="compra-descripcion">
+          Descripción
+        </label>
         <Input
+          id="compra-descripcion"
           type="text"
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
@@ -161,8 +177,11 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-slate-900">Monto total ($)</label>
+          <label className="block text-sm font-medium text-slate-900" htmlFor="compra-monto-total">
+            Monto total ($)
+          </label>
           <Input
+            id="compra-monto-total"
             type="number"
             value={montoTotal}
             onChange={(e) => setMontoTotal(e.target.value)}
@@ -172,8 +191,14 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-900">Cantidad de cuotas</label>
+          <label
+            className="block text-sm font-medium text-slate-900"
+            htmlFor="compra-cantidad-de-cuotas"
+          >
+            Cantidad de cuotas
+          </label>
           <Input
+            id="compra-cantidad-de-cuotas"
             type="number"
             value={cantidadCuotas}
             onChange={(e) => setCantidadCuotas(e.target.value)}
@@ -184,13 +209,29 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-slate-900">Fecha de compra</label>
-        <Input type="date" value={fechaCompra} onChange={(e) => setFechaCompra(e.target.value)} />
+        <label
+          className="block text-sm font-medium text-slate-900"
+          htmlFor="compra-fecha-de-compra"
+        >
+          Fecha de compra
+        </label>
+        <Input
+          id="compra-fecha-de-compra"
+          type="date"
+          value={fechaCompra}
+          onChange={(e) => setFechaCompra(e.target.value)}
+        />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-slate-900">Mes del primer vencimiento</label>
+        <label
+          className="block text-sm font-medium text-slate-900"
+          htmlFor="compra-mes-del-primer-vencimiento"
+        >
+          Mes del primer vencimiento
+        </label>
         <Input
+          id="compra-mes-del-primer-vencimiento"
           type="month"
           value={vencimientoEfectivo}
           onChange={(e) => setPrimerVencimiento(e.target.value)}
@@ -205,8 +246,11 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
       {fondosPlantilla && fondosPlantilla.length > 0 && (
         <>
           <div>
-            <label className="block text-sm font-medium text-slate-900">Fondo</label>
+            <label className="block text-sm font-medium text-slate-900" htmlFor="compra-fondo">
+              Fondo
+            </label>
             <select
+              id="compra-fondo"
               value={fondoId}
               onChange={(e) => {
                 setFondoId(e.target.value)
@@ -224,8 +268,11 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-900">Categoría</label>
+            <label className="block text-sm font-medium text-slate-900" htmlFor="compra-categoria">
+              Categoría
+            </label>
             <select
+              id="compra-categoria"
               value={categoriaId}
               onChange={(e) => setCategoriaId(e.target.value)}
               disabled={!fondoId}
