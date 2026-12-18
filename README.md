@@ -199,6 +199,23 @@ El workflow `.github/workflows/db-tests.yml` lo corre en cada pull request.
 - `supabase/tests`: pruebas de las migraciones sobre una base limpia
 - `e2e/`: pruebas de punta a punta (cargar gasto, compra en cuotas, transferir, cerrar mes, buscar)
 
+## App nativa (Android y iPhone)
+
+Vive en `apps/mobile` (Expo + expo-router) y comparte con la web la lógica de
+`packages/core` (consultas a Supabase, hooks, cálculos). Pantallas: ingreso,
+mes (resumen, avisos del 80 % y fondos), cargar gasto (recuerda el último fondo
+y categoría), movimientos, tarjetas y ajustes. Toma el modo claro u oscuro del
+teléfono.
+
+Para probarla en tu teléfono con la app **Expo Go**:
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env   # completar URL y anon key de Supabase
+npm run mobile                                  # muestra un QR para escanear con Expo Go
+```
+
+El CI empaqueta la app para Android e iOS en cada PR para detectar errores.
+
 ## Monitoreo de errores (Sentry)
 
 La web manda los errores al proyecto `finanzasjg-web` de Sentry (`src/instrument.js`). Se activa solo si existe `VITE_SENTRY_DSN`; el deploy lo define. No se envian datos personales ni montos: sin PII, Session Replay con todo tapado y las consultas a Supabase recortadas. Para que los errores de produccion muestren el codigo original, el deploy sube los source maps si existe el secreto `SENTRY_AUTH_TOKEN` en GitHub.

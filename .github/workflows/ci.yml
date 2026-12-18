@@ -1,6 +1,6 @@
 name: Verificación
 
-# En cada PR: lint, tipos, pruebas unitarias, build y pruebas de punta a punta.
+# En cada PR: lint, tipos, pruebas unitarias, empaquetado de la app nativa y pruebas de punta a punta.
 on:
   pull_request:
 
@@ -12,7 +12,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Instalar dependencias
@@ -26,6 +26,14 @@ jobs:
 
       - name: Pruebas unitarias
         run: npm test
+
+      - name: Empaquetar la app nativa (Android e iOS)
+        working-directory: apps/mobile
+        env:
+          EXPO_NO_TELEMETRY: 1
+          EXPO_PUBLIC_SUPABASE_URL: https://ejemplo.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: solo-para-compilar
+        run: npx expo export --platform android --platform ios --output-dir /tmp/app-nativa
 
       - name: Instalar Chromium para Playwright
         run: npx playwright install --with-deps chromium
