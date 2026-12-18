@@ -48,6 +48,7 @@ export function useCrearSuscripcion() {
     onSuccess: () => {
       // Invalida lista de suscripciones
       queryClient.invalidateQueries({ queryKey: ['suscripciones'] })
+      queryClient.invalidateQueries({ queryKey: ['cargos_sin_categoria'] })
 
       // Invalida resúmenes de tarjetas (el comprometido aumenta)
       queryClient.invalidateQueries({ queryKey: ['tarjetas_resumen'] })
@@ -66,6 +67,7 @@ export function useActualizarSuscripcion() {
     mutationFn: ({ suscripcionId, payload }) => api.actualizarSuscripcion(suscripcionId, payload),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['suscripciones'] })
+      queryClient.invalidateQueries({ queryKey: ['cargos_sin_categoria'] })
       if (data?.id) {
         queryClient.invalidateQueries({ queryKey: ['suscripcion', data.id] })
       }
@@ -85,6 +87,7 @@ export function useDesactivarSuscripcion() {
     mutationFn: api.desactivarSuscripcion,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['suscripciones'] })
+      queryClient.invalidateQueries({ queryKey: ['cargos_sin_categoria'] })
       queryClient.invalidateQueries({ queryKey: ['tarjetas_resumen'] })
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: ['fondos'] })
@@ -99,6 +102,7 @@ export function useEliminarSuscripcion() {
     mutationFn: api.eliminarSuscripcion,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['suscripciones'] })
+      queryClient.invalidateQueries({ queryKey: ['cargos_sin_categoria'] })
       queryClient.invalidateQueries({ queryKey: ['tarjetas_resumen'] })
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: ['fondos'] })

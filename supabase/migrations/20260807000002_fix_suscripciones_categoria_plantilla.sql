@@ -7,19 +7,36 @@
 --   2. Agrega DEFAULT auth.uid() a usuario_id (necesario para que PostgREST
 --      no rechace INSERT con 403 por RLS).
 
--- Primero: renombra la columna
-alter table public.suscripciones
-  rename column categoria_mensual_id to categoria_plantilla_id;
+-- Primero y despues: renombra la columna y rehace la FK, SOLO si la columna
+-- vieja todavia existe. La migracion 20260807000000 se edito despues de
+-- aplicarse en produccion y hoy ya crea `categoria_plantilla_id`; sin esta
+-- condicion `supabase db reset` (o un proyecto nuevo) falla con
+-- "column categoria_mensual_id does not exist".
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'suscripciones'
+      and column_name = 'categoria_mensual_id'
+  ) then
+    alter table public.suscripciones
+      rename column categoria_mensual_id to categoria_plantilla_id;
 
--- Después: actualiza la constraint de foreign key
-alter table public.suscripciones
-  drop constraint "suscripciones_categoria_mensual_id_fkey";
+    alter table public.suscripciones
+      drop constraint if exists "suscripciones_categoria_mensual_id_fkey";
 
-alter table public.suscripciones
-  add constraint suscripciones_categoria_plantilla_id_fkey
-    foreign key (categoria_plantilla_id)
-    references public.categorias_plantilla (id)
-    on delete set null;
+    alter table public.suscripciones
+      drop constraint if exists suscripciones_categoria_plantilla_id_fkey;
+
+    alter table public.suscripciones
+      add constraint suscripciones_categoria_plantilla_id_fkey
+        foreign key (categoria_plantilla_id)
+        references public.categorias_plantilla (id)
+        on delete set null;
+  end if;
+end
+$$;
 
 -- Finalmente: agrega DEFAULT auth.uid()
 alter table public.suscripciones

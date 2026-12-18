@@ -457,3 +457,48 @@ export async function eliminarIngreso(ingresoId) {
 
   if (error) throw error
 }
+
+/**
+ * Reabre un periodo cerrado. Es la unica via permitida por la base:
+ * un UPDATE directo de `estado` sobre un periodo cerrado se rechaza.
+ * @param {string} periodo - Fecha del periodo (ej. "2026-08-01")
+ */
+export async function reabrirPeriodo(periodo) {
+  const supabase = getSupabase()
+  const { error } = await supabase.rpc('reabrir_periodo', { p_periodo: periodo })
+
+  if (error) throw error
+}
+
+/**
+ * Suscripciones activas y compras con cuotas pendientes sin categoria:
+ * no se cobran en ningun mes hasta que se les asigne una.
+ * @returns {Promise<Array<{tipo: 'suscripcion'|'compra', id: string, descripcion: string, monto: number}>>}
+ */
+export async function obtenerCargosSinCategoria() {
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('v_cargos_sin_categoria')
+    .select('*')
+    .order('descripcion', { ascending: true })
+
+  if (error) throw error
+  return data || []
+}
+
+/**
+ * Asigna una categoria de plantilla a una suscripcion o compra en cuotas.
+ * @param {{tipo: 'suscripcion'|'compra', id: string, categoriaPlantillaId: string}} params
+ */
+export async function asignarCategoriaCargo({ tipo, id, categoriaPlantillaId }) {
+  if (!categoriaPlantillaId) throw new Error('Elegí una categoría.')
+  const tabla = tipo === 'suscripcion' ? 'suscripciones' : 'compras_cuotas'
+
+  const supabase = getSupabase()
+  const { error } = await supabase
+    .from(tabla)
+    .update({ categoria_plantilla_id: categoriaPlantillaId })
+    .eq('id', id)
+
+  if (error) throw error
+}

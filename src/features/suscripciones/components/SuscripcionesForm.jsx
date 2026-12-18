@@ -62,12 +62,17 @@ export default function SuscripcionesForm({
       return
     }
 
+    if (!categoriaId) {
+      setError('Elegí la categoría del presupuesto donde se cobrará la suscripción')
+      return
+    }
+
     try {
       const payload = {
         nombre: nombre.trim(),
         monto: parseFloat(monto),
         tarjeta_id: tarjetaId,
-        categoria_plantilla_id: categoriaId ? categoriaId : null,
+        categoria_plantilla_id: categoriaId,
         frecuencia,
         mes_cobro_anual: frecuencia === 'ANUAL' ? parseInt(mesCobro, 10) : null,
         dia_vencimiento: parseInt(diaVencimiento, 10),
@@ -174,17 +179,23 @@ export default function SuscripcionesForm({
         )}
       </div>
 
+      {(!categorias || categorias.length === 0) && (
+        <p className="rounded bg-amber-50 p-2 text-sm text-amber-800">
+          Primero creá una categoría en Configuración: la suscripción se cobra dentro de ella.
+        </p>
+      )}
+
       {categorias && categorias.length > 0 && (
         <div>
           <label className="block text-sm font-medium text-slate-900">
-            Categoría (opcional)
+            Categoría
           </label>
           <select
             value={categoriaId}
             onChange={(e) => setCategoriaId(e.target.value)}
             className="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder-slate-500 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
           >
-            <option value="">Sin categoría (será asignada automáticamente)</option>
+            <option value="">Elegí dónde se cobra en el presupuesto</option>
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nombre} ({c.fondo_nombre})

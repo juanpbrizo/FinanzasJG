@@ -17,6 +17,7 @@ import IngresosDelMesPanel from './components/IngresosDelMesPanel'
 import DineroSinAsignarWidget from './components/DineroSinAsignarWidget'
 import HistorialTransferenciasDrawer from './components/HistorialTransferenciasDrawer'
 import BotonCerrarPeriodo from './components/BotonCerrarPeriodo'
+import AvisoCargosSinCategoria from './components/AvisoCargosSinCategoria'
 import {
   usePeriodo,
   useResumenPeriodo,
@@ -248,6 +249,8 @@ export default function MesPage() {
           )}
         </div>
       )}
+
+      <AvisoCargosSinCategoria />
 
       {/* Navegacion de periodo + Acciones */}
       <div className="flex items-center justify-between">
