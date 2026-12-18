@@ -26,6 +26,17 @@ if (!isSupabaseConfigured) {
   )
 }
 
+/** Parametro que agrega el link del mail de recuperacion de contraseña. */
+export const PARAM_RECUPERAR = 'recuperar'
+
+/**
+ * Se lee ANTES de crear el cliente: al llegar desde el mail, Supabase canjea
+ * el `code` de la URL y lo borra apenas arranca.
+ */
+export const llegoDesdeRecuperacion =
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).has(PARAM_RECUPERAR)
+
 /**
  * Cliente unico de Supabase. Es `null` cuando la configuracion es invalida,
  * de modo que un error de configuracion falle de forma ruidosa y temprana
@@ -38,6 +49,9 @@ export const supabase = isSupabaseConfigured
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        // PKCE deja el codigo en ?code=... (no en el #), que es lo que
+        // necesita el HashRouter para no confundirlo con una ruta.
+        flowType: 'pkce',
       },
     })
   : null

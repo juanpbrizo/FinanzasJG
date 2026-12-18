@@ -19,6 +19,7 @@ import DineroSinAsignarWidget from './components/DineroSinAsignarWidget'
 import HistorialTransferenciasDrawer from './components/HistorialTransferenciasDrawer'
 import BotonCerrarPeriodo from './components/BotonCerrarPeriodo'
 import AvisoCargosSinCategoria from './components/AvisoCargosSinCategoria'
+import AvisoPresupuesto from './components/AvisoPresupuesto'
 import {
   usePeriodo,
   useResumenPeriodo,
@@ -341,6 +342,9 @@ export default function MesPage() {
           {/* Tarjetas de resumen */}
           <SummaryCards resumen={resumen} />
 
+          {/* Fondos al 80 % o pasados */}
+          {!estaCerrado && <AvisoPresupuesto fondos={fondos} />}
+
           {/* Panel de Ingresos (FASE 1 - Completado) */}
           <div>
             <div className="mb-3 flex items-center justify-between">
@@ -376,19 +380,6 @@ export default function MesPage() {
               // Los hooks ya invalidan automaticamente
             }}
           />
-
-          {/* Boton flotante para crear gasto */}
-          <button
-            onClick={() => {
-              setEditingGasto(null)
-              setShowGastoModal(true)
-            }}
-            disabled={periodoData?.estado === 'cerrado'}
-            className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-xl text-white shadow-lg hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-50 disabled:cursor-not-allowed"
-            title={periodoData?.estado === 'cerrado' ? 'Período cerrado' : 'Crear gasto'}
-          >
-            +
-          </button>
 
           {/* Lista de fondos */}
           <div>

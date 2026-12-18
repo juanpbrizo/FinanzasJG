@@ -30,7 +30,7 @@ export default function Toast({ message, variant = 'success', duration = 4000, o
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg ${STYLES[variant] ?? STYLES.success}`}
+      className={`fixed bottom-24 left-1/2 z-[60] sm:bottom-6 flex -translate-x-1/2 items-center gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg ${STYLES[variant] ?? STYLES.success}`}
     >
       <Icon className="h-4 w-4 shrink-0" />
       <span>{message}</span>

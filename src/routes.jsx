@@ -4,6 +4,8 @@ import AppLayout from './components/AppLayout'
 import NotFoundPage from './components/NotFoundPage'
 import Spinner from './components/ui/Spinner'
 import LoginPage from './features/auth/LoginPage'
+import NuevaPasswordPage from './features/auth/NuevaPasswordPage'
+import { useAuth } from './features/auth/useAuth'
 import ProtectedRoute from './features/auth/ProtectedRoute'
 import { periodoActual } from './lib/formatters'
 
@@ -13,6 +15,7 @@ const DashboardAnalyticsPage = lazy(() => import('./features/dashboard/Dashboard
 const MesPage = lazy(() => import('./features/presupuesto/MesPage'))
 const TarjetasPage = lazy(() => import('./features/tarjetas/TarjetasPage'))
 const SuscripcionesPage = lazy(() => import('./features/suscripciones/SuscripcionesPage'))
+const MovimientosPage = lazy(() => import('./features/movimientos/MovimientosPage'))
 const ConfiguracionPage = lazy(() => import('./features/configuracion/ConfiguracionPage'))
 
 function Pagina({ children }) {
@@ -20,6 +23,12 @@ function Pagina({ children }) {
 }
 
 export default function AppRoutes() {
+  const { session, loading, recuperando } = useAuth()
+
+  // Desde el mail de recuperacion: primero se elige la contraseña nueva.
+  if (recuperando && loading) return <Spinner />
+  if (recuperando && session) return <NuevaPasswordPage />
+
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -40,6 +49,14 @@ export default function AppRoutes() {
             element={
               <Pagina>
                 <MesPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="movimientos"
+            element={
+              <Pagina>
+                <MovimientosPage />
               </Pagina>
             }
           />

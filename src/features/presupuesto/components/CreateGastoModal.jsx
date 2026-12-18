@@ -2,6 +2,7 @@ import { hoyLocal } from '../../../lib/formatters'
 import { useState, useMemo } from 'react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
+import { guardarUltimoGasto } from '../../../lib/preferencias'
 
 /**
  * Modal de alta y edicion de gastos.
@@ -15,15 +16,16 @@ export default function CreateGastoModal({
   fondos,
   isLoading,
   initialData = null,
+  defaults = null,
 }) {
   const esEdicion = Boolean(initialData)
   const [formData, setFormData] = useState({
     monto: initialData?.monto ?? '',
     descripcion: initialData?.descripcion ?? '',
     fecha_transaccion: initialData?.fecha_transaccion ?? hoyLocal(),
-    fondo_id: initialData?.fondo_id ?? '',
-    categoria_mensual_id: initialData?.categoria_mensual_id ?? '',
-    medio_pago: initialData?.medio_pago ?? 'efectivo',
+    fondo_id: initialData?.fondo_id ?? defaults?.fondo_id ?? '',
+    categoria_mensual_id: initialData?.categoria_mensual_id ?? defaults?.categoria_mensual_id ?? '',
+    medio_pago: initialData?.medio_pago ?? defaults?.medio_pago ?? 'efectivo',
   })
 
   // Categorías filtradas según fondo seleccionado
@@ -60,14 +62,26 @@ export default function CreateGastoModal({
     })
     // Si el guardado falla se conservan los datos para reintentar.
     if (guardado === false || esEdicion) return
-    setFormData({
+    // Se recuerda donde se cargo para proponerlo la proxima vez.
+    const fondo = fondos?.find((f) => f.id === formData.fondo_id)
+    const categoria = fondo?.categorias_mensuales?.find(
+      (c) => c.id === formData.categoria_mensual_id,
+    )
+    if (fondo && categoria) {
+      guardarUltimoGasto({
+        fondoNombre: fondo.nombre,
+        categoriaNombre: categoria.nombre,
+        medioPago: formData.medio_pago,
+      })
+    }
+    // Se limpian monto y descripcion pero se mantiene donde se cargo,
+    // asi cargar varios gastos seguidos del mismo lugar es mas rapido.
+    setFormData((prev) => ({
+      ...prev,
       monto: '',
       descripcion: '',
       fecha_transaccion: hoyLocal(),
-      fondo_id: '',
-      categoria_mensual_id: '',
-      medio_pago: 'efectivo',
-    })
+    }))
   }
 
   return (
@@ -80,17 +94,21 @@ export default function CreateGastoModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <Input
             name="monto"
+            id="gasto-monto"
             type="number"
+            inputMode="decimal"
             label="Monto"
-            placeholder="0.00"
+            placeholder="0,00"
             value={formData.monto}
             onChange={handleChange}
             step="0.01"
             min="0"
+            autoFocus={!esEdicion}
             required
           />
 
           <Input
+            id="gasto-descripcion"
             name="descripcion"
             label="Descripción"
             placeholder="Ej: Compra en supermercado"
@@ -100,6 +118,7 @@ export default function CreateGastoModal({
           />
 
           <Input
+            id="gasto-fecha"
             name="fecha_transaccion"
             type="date"
             label="Fecha"
