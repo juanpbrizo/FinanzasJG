@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'node_modules', 'supabase/.temp', 'supabase/.branches']),
+  globalIgnores(['dist', 'node_modules', 'apps/mobile/.expo', 'apps/mobile/dist', 'supabase/.temp', 'supabase/.branches']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -40,6 +40,21 @@ export default defineConfig([
       prettier,
     ],
     languageOptions: { globals: globals.browser },
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
+    },
+  },
+  {
+    // App nativa (Expo): TypeScript y React Native, el chequeo de tipos lo hace `tsc`.
+    files: ['apps/**/*.{ts,tsx}'],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      prettier,
+    ],
+    languageOptions: { globals: { ...globals.browser, process: 'readonly' } },
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
