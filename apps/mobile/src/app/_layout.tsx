@@ -1,3 +1,5 @@
+// Sentry va primero para capturar errores desde el arranque.
+import { envolverConSentry } from '../lib/sentry'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -10,7 +12,7 @@ import '../lib/supabase'
 
 const modal = { presentation: 'modal', headerShown: true } as const
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <SafeAreaProvider>
       <PersistQueryClientProvider
@@ -57,6 +59,14 @@ export default function RootLayout() {
                 <Stack.Screen name="reglas" options={{ headerShown: true, title: 'Reglas' }} />
                 <Stack.Screen name="meta" options={{ ...modal, title: 'Meta' }} />
                 <Stack.Screen name="mover-plata" options={{ ...modal, title: 'Mover plata' }} />
+                <Stack.Screen
+                  name="anual"
+                  options={{ headerShown: true, title: 'Evolución anual' }}
+                />
+                <Stack.Screen
+                  name="importar"
+                  options={{ headerShown: true, title: 'Importar movimientos' }}
+                />
               </Stack>
             </Bloqueo>
           </PendientesProvider>
@@ -65,3 +75,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   )
 }
+
+export default envolverConSentry(RootLayout)
