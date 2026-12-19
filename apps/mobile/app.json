@@ -72,6 +72,12 @@
     "scheme": "finanzasjg",
     "experiments": {
       "typedRoutes": true
+    },
+    "owner": "juanchot",
+    "extra": {
+      "eas": {
+        "projectId": "2a68ea21-7220-455a-b7b8-73b31cb60482"
+      }
     }
   }
 }
