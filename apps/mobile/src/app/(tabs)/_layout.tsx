@@ -1,22 +1,56 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { ColorValue } from 'react-native'
-import { Redirect } from 'expo-router'
+import { Pressable, View, type ColorValue } from 'react-native'
+import { Redirect, router } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
 import * as QuickActions from 'expo-quick-actions'
 import { useQuickActionRouting } from 'expo-quick-actions/router'
 import { useEffect } from 'react'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useResumenesAPagar } from '@finanzasjg/core/tarjetas/hooks'
 import { Cargando } from '../../componentes/ui'
 import { programarAvisosVencimiento } from '../../lib/avisos'
 import { avisosDeVencimiento } from '../../lib/vencimientos'
 import { useAuth } from '../../lib/auth'
-import { useColores } from '../../lib/tema'
+import { FUENTES, useColores } from '../../lib/tema'
 
 type NombreIcono = keyof typeof Ionicons.glyphMap
 
-function icono(nombre: NombreIcono) {
-  return ({ color, size }: { color: ColorValue; size: number }) => (
-    <Ionicons name={nombre} color={color as string} size={size} />
+function icono(nombre: NombreIcono, activo: NombreIcono) {
+  return ({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) => (
+    <Ionicons name={focused ? activo : nombre} color={color as string} size={size} />
+  )
+}
+
+/** Botón + central: abre la carga de gasto desde cualquier pestaña. */
+function BotonCargar() {
+  const c = useColores()
+  return (
+    <View style={{ flex: 1, alignItems: 'center' }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Cargar gasto"
+        onPress={() => router.push('/gasto')}
+        style={({ pressed }) => ({
+          marginTop: -22,
+          width: 60,
+          height: 60,
+          borderRadius: 30,
+          backgroundColor: c.primario,
+          borderWidth: 4,
+          borderColor: c.fondo,
+          alignItems: 'center',
+          justifyContent: 'center',
+          transform: [{ scale: pressed ? 0.94 : 1 }],
+          shadowColor: c.primario,
+          shadowOpacity: 0.35,
+          shadowRadius: 10,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 6,
+        })}
+      >
+        <Ionicons name="add" size={30} color={c.sobrePrimario} />
+      </Pressable>
+    </View>
   )
 }
 
@@ -50,6 +84,7 @@ function useAvisosVencimiento(activo: boolean) {
 export default function LayoutPestanas() {
   const { session, cargando } = useAuth()
   const c = useColores()
+  const insets = useSafeAreaInsets()
   useAccesoRapido()
   useAvisosVencimiento(Boolean(session))
 
@@ -60,28 +95,40 @@ export default function LayoutPestanas() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: c.texto,
+        tabBarActiveTintColor: c.primario,
         tabBarInactiveTintColor: c.textoTenue,
-        tabBarStyle: { backgroundColor: c.tarjeta, borderTopColor: c.borde },
+        tabBarLabelStyle: { fontFamily: FUENTES.negrita, fontSize: 10.5 },
+        tabBarStyle: {
+          backgroundColor: c.tarjeta,
+          borderTopColor: c.borde,
+          height: 62 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: insets.bottom + 6,
+        },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Mes', tabBarIcon: icono('calendar-outline') }} />
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'Mes', tabBarIcon: icono('calendar-outline', 'calendar') }}
+      />
       <Tabs.Screen
         name="movimientos"
-        options={{ title: 'Movimientos', tabBarIcon: icono('search-outline') }}
+        options={{ title: 'Movimientos', tabBarIcon: icono('list-outline', 'list') }}
+      />
+      <Tabs.Screen
+        name="nuevo"
+        options={{ title: 'Cargar', tabBarButton: () => <BotonCargar /> }}
       />
       <Tabs.Screen
         name="cuentas"
-        options={{ title: 'Cuentas', tabBarIcon: icono('wallet-outline') }}
+        options={{ title: 'Cuentas', tabBarIcon: icono('wallet-outline', 'wallet') }}
       />
       <Tabs.Screen
         name="tarjetas"
-        options={{ title: 'Tarjetas', tabBarIcon: icono('card-outline') }}
+        options={{ title: 'Tarjetas', tabBarIcon: icono('card-outline', 'card') }}
       />
-      <Tabs.Screen
-        name="ajustes"
-        options={{ title: 'Ajustes', tabBarIcon: icono('settings-outline') }}
-      />
+      {/* Ajustes se abre desde el avatar de la pantalla Mes. */}
+      <Tabs.Screen name="ajustes" options={{ title: 'Ajustes', href: null }} />
     </Tabs>
   )
 }

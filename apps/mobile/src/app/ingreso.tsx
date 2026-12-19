@@ -183,7 +183,12 @@ function FormularioIngreso({
             onPress={guardar}
           />
           {editando && (
-            <Boton titulo="Borrar ingreso" secundario desactivado={ocupado} onPress={borrar} />
+            <Boton
+              titulo="Borrar ingreso"
+              variante="peligro"
+              desactivado={ocupado}
+              onPress={borrar}
+            />
           )}
         </View>
       )}

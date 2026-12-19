@@ -1,14 +1,25 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import type { ReactNode } from 'react'
-import { ActivityIndicator, Pressable, Text, View, type TextStyle } from 'react-native'
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useColores, type Colores } from '../lib/tema'
+import type { Identidad, NombreIcono } from '../lib/identidad'
+import { fuente, sombraSuave, useColores, type Colores } from '../lib/tema'
 
 export function Pantalla({ children }: { children: ReactNode }) {
   const c = useColores()
   return (
     <SafeAreaView
       edges={['top']}
-      style={{ flex: 1, backgroundColor: c.fondo, paddingHorizontal: 16 }}
+      style={{ flex: 1, backgroundColor: c.fondo, paddingHorizontal: 20 }}
     >
       {children}
     </SafeAreaView>
@@ -16,10 +27,12 @@ export function Pantalla({ children }: { children: ReactNode }) {
 }
 
 const VARIANTES: Record<string, TextStyle> = {
-  titulo: { fontSize: 24, fontWeight: '700' },
-  subtitulo: { fontSize: 17, fontWeight: '600' },
-  cuerpo: { fontSize: 15 },
-  chico: { fontSize: 12 },
+  titulo: { fontSize: 28, fontWeight: '800', letterSpacing: -0.3 },
+  seccion: { fontSize: 20, fontWeight: '800' },
+  subtitulo: { fontSize: 16, fontWeight: '700' },
+  cuerpo: { fontSize: 15, fontWeight: '500' },
+  chico: { fontSize: 13, fontWeight: '500' },
+  etiqueta: { fontSize: 12, fontWeight: '700' },
 }
 
 export function Texto({
@@ -32,78 +45,332 @@ export function Texto({
   children: ReactNode
   variante?: keyof typeof VARIANTES
   tenue?: boolean
-  style?: TextStyle
+  style?: StyleProp<TextStyle>
   numberOfLines?: number
 }) {
   const c = useColores()
+  // El peso se traduce a la familia de Manrope que corresponde.
+  const { fontWeight, ...resto }: TextStyle =
+    StyleSheet.flatten([VARIANTES[variante], { color: tenue ? c.textoTenue : c.texto }, style]) ??
+    {}
   return (
-    <Text
-      numberOfLines={numberOfLines}
-      style={[VARIANTES[variante], { color: tenue ? c.textoSuave : c.texto }, style]}
-    >
+    <Text numberOfLines={numberOfLines} style={[resto, fuente(fontWeight)]}>
       {children}
     </Text>
   )
 }
 
-export function Tarjeta({ children }: { children: ReactNode }) {
+/**
+ * Monto grande con los decimales atenuados: "$ 135.500" y ",00" más chico.
+ * Recibe el texto ya formateado (formatCurrency).
+ */
+export function Monto({
+  texto,
+  tamano = 16,
+  color,
+  colorDecimales,
+}: {
+  texto: string
+  tamano?: number
+  color?: string
+  colorDecimales?: string
+}) {
+  const c = useColores()
+  const coma = texto.lastIndexOf(',')
+  const entero = coma >= 0 ? texto.slice(0, coma) : texto
+  const decimales = coma >= 0 ? texto.slice(coma) : ''
+  return (
+    <Text
+      numberOfLines={1}
+      style={[
+        { fontSize: tamano, color: color ?? c.texto, letterSpacing: tamano >= 28 ? -0.5 : 0 },
+        fuente('800'),
+      ]}
+    >
+      {entero}
+      {decimales ? (
+        <Text style={{ fontSize: Math.round(tamano * 0.6), color: colorDecimales ?? c.textoTenue }}>
+          {decimales}
+        </Text>
+      ) : null}
+    </Text>
+  )
+}
+
+export function Tarjeta({
+  children,
+  style,
+}: {
+  children: ReactNode
+  style?: StyleProp<ViewStyle>
+}) {
   const c = useColores()
   return (
     <View
-      style={{
-        backgroundColor: c.tarjeta,
-        borderRadius: 12,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: c.borde,
-        gap: 8,
-      }}
+      style={[
+        { backgroundColor: c.tarjeta, borderRadius: 20, padding: 16, gap: 10 },
+        sombraSuave(c),
+        style,
+      ]}
     >
       {children}
     </View>
   )
 }
 
+/** Tarjeta oscura que destaca el dato principal de la pantalla. */
+export function TarjetaDestacada({ children }: { children: ReactNode }) {
+  const c = useColores()
+  return (
+    <View style={{ backgroundColor: c.destacado, borderRadius: 24, padding: 20, gap: 14 }}>
+      {children}
+    </View>
+  )
+}
+
+type VarianteBoton = 'primario' | 'suave' | 'secundario' | 'peligro'
+
 export function Boton({
   titulo,
   onPress,
   desactivado,
   secundario,
+  variante,
+  icono,
+  compacto,
 }: {
   titulo: string
   onPress: () => void
   desactivado?: boolean
+  /** Atajo de variante="secundario" (borde y fondo de tarjeta). */
   secundario?: boolean
+  variante?: VarianteBoton
+  icono?: NombreIcono
+  compacto?: boolean
 }) {
   const c = useColores()
+  const v: VarianteBoton = variante ?? (secundario ? 'secundario' : 'primario')
+  const colores = {
+    primario: { fondo: c.primario, texto: c.sobrePrimario, borde: c.primario },
+    suave: { fondo: c.primarioSuave, texto: c.sobrePrimarioSuave, borde: c.primarioSuave },
+    secundario: { fondo: c.tarjeta, texto: c.texto, borde: c.borde },
+    peligro: { fondo: c.errorFondo, texto: c.peligro, borde: c.errorFondo },
+  }[v]
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!desactivado }}
       onPress={onPress}
       disabled={desactivado}
       style={({ pressed }) => ({
-        backgroundColor: secundario ? c.tarjeta : c.primario,
-        borderWidth: secundario ? 1 : 0,
-        borderColor: c.borde,
-        borderRadius: 8,
-        paddingVertical: 14,
+        backgroundColor: colores.fondo,
+        borderWidth: 1.5,
+        borderColor: colores.borde,
+        borderRadius: 16,
+        minHeight: compacto ? 44 : 52,
+        paddingHorizontal: 18,
+        flexDirection: 'row',
+        gap: 8,
         alignItems: 'center',
-        opacity: desactivado ? 0.5 : pressed ? 0.8 : 1,
+        justifyContent: 'center',
+        opacity: desactivado ? 0.5 : pressed ? 0.85 : 1,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <Text
-        style={{ color: secundario ? c.texto : c.sobrePrimario, fontWeight: '600', fontSize: 15 }}
-      >
+      {icono && <Ionicons name={icono} size={18} color={colores.texto} />}
+      <Text style={[{ color: colores.texto, fontSize: compacto ? 14 : 16 }, fuente('700')]}>
         {titulo}
       </Text>
     </Pressable>
   )
 }
 
+/** Acción chica en forma de píldora (por ejemplo "+ Cuenta" en un encabezado). */
+export function BotonPildora({
+  titulo,
+  onPress,
+  icono = 'add',
+}: {
+  titulo: string
+  onPress: () => void
+  icono?: NombreIcono
+}) {
+  const c = useColores()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        height: 40,
+        paddingHorizontal: 14,
+        borderRadius: 12,
+        backgroundColor: c.primarioSuave,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <Ionicons name={icono} size={16} color={c.sobrePrimarioSuave} />
+      <Text style={[{ color: c.sobrePrimarioSuave, fontSize: 14 }, fuente('800')]}>{titulo}</Text>
+    </Pressable>
+  )
+}
+
+/** Título grande de una pestaña con una acción opcional a la derecha. */
+export function Encabezado({ titulo, accion }: { titulo: string; accion?: ReactNode }) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingTop: 12,
+        paddingBottom: 16,
+      }}
+    >
+      <Texto variante="titulo" style={{ flexShrink: 1 }}>
+        {titulo}
+      </Texto>
+      {accion}
+    </View>
+  )
+}
+
+/** Título de sección con un enlace opcional ("Ver todos", "Mover plata"). */
+export function Seccion({
+  titulo,
+  enlace,
+  onEnlace,
+}: {
+  titulo: string
+  enlace?: string
+  onEnlace?: () => void
+}) {
+  const c = useColores()
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginTop: 8,
+      }}
+    >
+      <Texto variante="seccion">{titulo}</Texto>
+      {enlace && onEnlace && (
+        <Pressable accessibilityRole="button" hitSlop={12} onPress={onEnlace}>
+          <Texto style={{ color: c.okTexto, fontWeight: '700', fontSize: 14 }}>{enlace}</Texto>
+        </Pressable>
+      )}
+    </View>
+  )
+}
+
+/** Cuadradito de color con un ícono, que identifica un fondo o una cuenta. */
+export function IconoTile({
+  identidad,
+  tamano = 44,
+  iniciales,
+}: {
+  identidad: Identidad
+  tamano?: number
+  iniciales?: string
+}) {
+  return (
+    <View
+      style={{
+        width: tamano,
+        height: tamano,
+        borderRadius: Math.round(tamano * 0.32),
+        backgroundColor: identidad.fondo,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {iniciales ? (
+        <Text style={[{ color: identidad.color, fontSize: tamano * 0.34 }, fuente('800')]}>
+          {iniciales}
+        </Text>
+      ) : (
+        <Ionicons name={identidad.icono} size={Math.round(tamano * 0.46)} color={identidad.color} />
+      )}
+    </View>
+  )
+}
+
+/** Fila de lista: ícono, título con detalle y un monto a la derecha. */
+export function FilaLista({
+  identidad,
+  iniciales,
+  titulo,
+  detalle,
+  monto,
+  colorMonto,
+  derecha,
+  onPress,
+  accessibilityHint,
+  apagada,
+}: {
+  identidad: Identidad
+  iniciales?: string
+  titulo: string
+  detalle?: string
+  monto?: string
+  colorMonto?: string
+  derecha?: ReactNode
+  onPress?: () => void
+  accessibilityHint?: string
+  apagada?: boolean
+}) {
+  const contenido = (
+    <>
+      <IconoTile identidad={identidad} iniciales={iniciales} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Texto variante="subtitulo" numberOfLines={1} style={{ fontSize: 15 }}>
+          {titulo}
+        </Texto>
+        {!!detalle && (
+          <Texto variante="chico" tenue numberOfLines={1}>
+            {detalle}
+          </Texto>
+        )}
+      </View>
+      {monto !== undefined && <Monto texto={monto} tamano={15} color={colorMonto} />}
+      {derecha}
+    </>
+  )
+  const estilo: ViewStyle = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    minHeight: 64,
+    opacity: apagada ? 0.6 : 1,
+  }
+  if (!onPress) return <View style={estilo}>{contenido}</View>
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={accessibilityHint}
+      onPress={onPress}
+      style={({ pressed }) => [estilo, pressed && { opacity: 0.6 }]}
+    >
+      {contenido}
+    </Pressable>
+  )
+}
+
+export function Separador() {
+  const c = useColores()
+  return <View style={{ height: 1, backgroundColor: c.suave }} />
+}
+
 export function Campo({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
     <View style={{ gap: 6 }}>
-      <Texto variante="chico" tenue>
+      <Texto variante="etiqueta" tenue>
         {etiqueta}
       </Texto>
       {children}
@@ -113,38 +380,73 @@ export function Campo({ etiqueta, children }: { etiqueta: string; children: Reac
 
 export function estilosCampo(c: Colores): TextStyle {
   return {
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: c.borde,
-    borderRadius: 8,
-    paddingHorizontal: 12,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    minHeight: 52,
     paddingVertical: 12,
     fontSize: 16,
     color: c.texto,
     backgroundColor: c.tarjeta,
+    ...fuente('600'),
   }
 }
 
 export function Cargando() {
   const c = useColores()
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <ActivityIndicator color={c.texto} />
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <ActivityIndicator color={c.primario} />
     </View>
   )
 }
 
+/** Color del estado de un fondo: verde, ambar desde el 80 % y rojo al pasarse. */
+export function colorNivel(c: Colores, nivel: string) {
+  return nivel === 'excedido'
+    ? { barra: c.peligro, texto: c.peligro }
+    : nivel === 'alerta'
+      ? { barra: c.alerta, texto: c.alertaTexto }
+      : { barra: c.ok, texto: c.okTexto }
+}
+
 /** Barra de consumo de un fondo: verde, ambar desde el 80 % y roja al pasarse. */
-export function BarraConsumo({ porcentaje, nivel }: { porcentaje: number; nivel: string }) {
+export function BarraConsumo({
+  porcentaje,
+  nivel,
+  alto = 8,
+  pista,
+  color,
+}: {
+  porcentaje: number
+  nivel: string
+  alto?: number
+  pista?: string
+  color?: string
+}) {
   const c = useColores()
-  const color = nivel === 'excedido' ? c.peligro : nivel === 'alerta' ? c.alerta : c.ok
-  const ancho = Number.isFinite(porcentaje) ? Math.min(porcentaje, 100) : 100
+  const relleno = color ?? colorNivel(c, nivel).barra
+  const ancho = Number.isFinite(porcentaje) ? Math.max(0, Math.min(porcentaje, 100)) : 100
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(ancho) }}
-      style={{ height: 8, borderRadius: 4, backgroundColor: c.borde, overflow: 'hidden' }}
+      style={{
+        height: alto,
+        borderRadius: alto / 2,
+        backgroundColor: pista ?? c.pista,
+        overflow: 'hidden',
+      }}
     >
-      <View style={{ width: `${ancho}%`, height: '100%', backgroundColor: color }} />
+      <View
+        style={{
+          width: `${ancho}%`,
+          height: '100%',
+          borderRadius: alto / 2,
+          backgroundColor: relleno,
+        }}
+      />
     </View>
   )
 }

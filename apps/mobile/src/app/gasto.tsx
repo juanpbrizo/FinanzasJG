@@ -492,7 +492,12 @@ function FormularioGasto({
             onPress={guardar}
           />
           {editando && (
-            <Boton titulo="Borrar gasto" secundario desactivado={ocupado} onPress={borrar} />
+            <Boton
+              titulo="Borrar gasto"
+              variante="peligro"
+              desactivado={ocupado}
+              onPress={borrar}
+            />
           )}
         </View>
       )}

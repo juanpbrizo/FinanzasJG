@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, Text } from 'react-native'
-import { useColores } from '../lib/tema'
+import { fuente, useColores } from '../lib/tema'
 
 export interface OpcionChip {
   valor: string
@@ -34,16 +34,21 @@ export function Chips({
             accessibilityRole="radio"
             accessibilityState={{ selected: activo }}
             onPress={() => onCambio(o.valor)}
-            style={{
-              paddingHorizontal: 14,
-              paddingVertical: 8,
+            style={({ pressed }) => ({
+              height: 40,
+              justifyContent: 'center',
+              paddingHorizontal: 16,
               borderRadius: 999,
-              borderWidth: 1,
-              borderColor: activo ? c.primario : c.borde,
-              backgroundColor: activo ? c.primario : c.tarjeta,
-            }}
+              backgroundColor: activo ? c.seleccion : c.suave,
+              opacity: pressed ? 0.8 : 1,
+            })}
           >
-            <Text style={{ color: activo ? c.sobrePrimario : c.texto, fontSize: 14 }}>
+            <Text
+              style={[
+                { color: activo ? c.sobreSeleccion : c.textoSuave, fontSize: 14 },
+                fuente('700'),
+              ]}
+            >
               {o.etiqueta}
             </Text>
           </Pressable>

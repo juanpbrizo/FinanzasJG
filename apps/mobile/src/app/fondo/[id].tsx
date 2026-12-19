@@ -10,7 +10,18 @@ import {
   usePeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
 import { CampoTexto, MensajeError, montoParaEditar } from '../../componentes/Formulario'
-import { BarraConsumo, Boton, Cargando, Tarjeta, Texto } from '../../componentes/ui'
+import {
+  BarraConsumo,
+  Boton,
+  Cargando,
+  IconoTile,
+  Monto,
+  Separador,
+  Tarjeta,
+  Texto,
+  colorNivel,
+} from '../../componentes/ui'
+import { useIdentidadFondo } from '../../lib/identidad'
 import { useAuth } from '../../lib/auth'
 import { leerMonto } from '../../lib/monto'
 import { useColores } from '../../lib/tema'
@@ -18,6 +29,7 @@ import { useColores } from '../../lib/tema'
 /** Detalle de un fondo: presupuesto editable y gastos por categoria. */
 export default function PantallaFondo() {
   const c = useColores()
+  const identidad = useIdentidadFondo()
   const params = useLocalSearchParams<{ id: string; periodo?: string }>()
   const periodo = params.periodo ?? periodoActual()
   const { session } = useAuth()
@@ -57,24 +69,60 @@ export default function PantallaFondo() {
     }
   }
 
+  const id = identidad(fondo.nombre)
+  const nivel = colorNivel(c, e.nivel)
+
   return (
     <ScrollView
       style={{ backgroundColor: c.fondo }}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}
     >
       <Stack.Screen options={{ title: fondo.nombre }} />
-      <Tarjeta>
-        <BarraConsumo porcentaje={e.porcentaje} nivel={e.nivel} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Texto tenue>Gastado</Texto>
-          <Texto style={{ fontWeight: '600' }}>{formatCurrency(e.gastado)}</Texto>
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Texto tenue>Quedan</Texto>
-          <Texto style={{ fontWeight: '600', color: e.disponible < 0 ? c.peligro : c.texto }}>
-            {formatCurrency(e.disponible)}
+      <View style={{ backgroundColor: id.fondo, borderRadius: 24, padding: 20, gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <IconoTile identidad={{ ...id, fondo: c.tarjeta }} tamano={48} />
+          <View style={{ flex: 1 }}>
+            <Texto variante="chico" style={{ color: c.textoSuave, fontWeight: '700' }}>
+              {e.disponible < 0 ? 'Te pasaste por' : 'Te quedan'}
+            </Texto>
+            <Monto
+              texto={formatCurrency(Math.abs(e.disponible))}
+              tamano={32}
+              color={e.disponible < 0 ? c.peligro : c.texto}
+            />
+          </View>
+          <Texto style={{ color: nivel.texto, fontWeight: '800', fontSize: 18 }}>
+            {Number.isFinite(e.porcentaje) ? `${Math.round(e.porcentaje)} %` : '—'}
           </Texto>
         </View>
+        <BarraConsumo porcentaje={e.porcentaje} nivel={e.nivel} alto={10} pista={c.tarjeta} />
+        <Texto variante="chico" style={{ color: c.textoSuave }}>
+          Gastaste {formatCurrency(e.gastado)} de {formatCurrency(e.presupuesto)}
+        </Texto>
+        {!cerrado && (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Boton
+                titulo="Gasto"
+                icono="add"
+                compacto
+                onPress={() => router.push({ pathname: '/gasto', params: { periodo } })}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Boton
+                titulo="Mover plata"
+                icono="swap-horizontal"
+                variante="secundario"
+                compacto
+                onPress={() => router.push({ pathname: '/transferencia', params: { periodo } })}
+              />
+            </View>
+          </View>
+        )}
+      </View>
+
+      <Tarjeta>
         <CampoTexto
           etiqueta="Presupuesto del mes"
           value={valorCampo}
@@ -98,41 +146,52 @@ export default function PantallaFondo() {
         )
         const total = movimientos.reduce((s, m) => s + Number(m.monto), 0)
         return (
-          <Tarjeta key={cat.id}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Tarjeta key={cat.id} style={{ gap: 4 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                paddingBottom: 6,
+              }}
+            >
               <Texto variante="subtitulo">{cat.nombre}</Texto>
-              <Texto tenue>{formatCurrency(total)}</Texto>
+              <Monto texto={formatCurrency(total)} tamano={15} />
             </View>
             {movimientos.length === 0 && (
               <Texto variante="chico" tenue>
                 Sin gastos este mes.
               </Texto>
             )}
-            {movimientos.map((m) => (
-              <Pressable
-                key={m.id}
-                accessibilityRole="button"
-                accessibilityHint="Editar o borrar el gasto"
-                onPress={() => router.push({ pathname: '/gasto', params: { periodo, id: m.id } })}
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  gap: 12,
-                  paddingVertical: 6,
-                  opacity: pressed ? 0.6 : 1,
-                })}
-              >
-                <View style={{ flex: 1 }}>
-                  <Texto numberOfLines={1}>
-                    {m.descripcion}
-                    {m.numero_cuota ? ` (${m.numero_cuota}/${m.total_cuotas})` : ''}
-                  </Texto>
-                  <Texto variante="chico" tenue>
-                    {formatDate(m.fecha_transaccion)}
-                    {detalleMoneda(m) ? ` · ${detalleMoneda(m)}` : ''}
-                  </Texto>
-                </View>
-                <Texto>{formatCurrency(m.monto)}</Texto>
-              </Pressable>
+            {movimientos.map((m, i) => (
+              <View key={m.id}>
+                {i > 0 && <Separador />}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityHint="Editar o borrar el gasto"
+                  onPress={() => router.push({ pathname: '/gasto', params: { periodo, id: m.id } })}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    minHeight: 52,
+                    paddingVertical: 8,
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                >
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Texto numberOfLines={1} style={{ fontWeight: '700' }}>
+                      {m.descripcion}
+                      {m.numero_cuota ? ` (${m.numero_cuota}/${m.total_cuotas})` : ''}
+                    </Texto>
+                    <Texto variante="chico" tenue>
+                      {formatDate(m.fecha_transaccion)}
+                      {detalleMoneda(m) ? ` · ${detalleMoneda(m)}` : ''}
+                    </Texto>
+                  </View>
+                  <Monto texto={formatCurrency(m.monto)} tamano={15} />
+                </Pressable>
+              </View>
             ))}
           </Tarjeta>
         )

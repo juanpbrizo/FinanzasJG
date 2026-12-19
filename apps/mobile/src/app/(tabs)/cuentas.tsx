@@ -1,46 +1,48 @@
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
+import { RefreshControl, ScrollView, View, useColorScheme } from 'react-native'
 import { router } from 'expo-router'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { formatUsd } from '@finanzasjg/core/moneda/cotizaciones'
 import { totalesPorMoneda } from '@finanzasjg/core/cuentas/conciliar'
 import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
-import { Boton, Cargando, Pantalla, Tarjeta, Texto } from '../../componentes/ui'
+import {
+  Boton,
+  BotonPildora,
+  Cargando,
+  Encabezado,
+  FilaLista,
+  Monto,
+  Pantalla,
+  Seccion,
+  Separador,
+  Tarjeta,
+  TarjetaDestacada,
+  Texto,
+} from '../../componentes/ui'
+import { identidadFondo } from '../../lib/identidad'
 import { enMoneda, nombreTipoCuenta } from '../../lib/cuentas'
 import { useColores } from '../../lib/tema'
 
 /** F2: cuentas y billeteras con su saldo real. */
 export default function PantallaCuentas() {
   const c = useColores()
+  const oscuro = useColorScheme() === 'dark'
   const { data: cuentas, isLoading, error, refetch, isRefetching } = useSaldosCuentas()
   const totales = totalesPorMoneda(cuentas ?? [])
   const hayDolares = (cuentas ?? []).some((x) => x.moneda === 'USD')
 
   return (
     <Pantalla>
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          paddingVertical: 12,
-        }}
-      >
-        <Texto variante="titulo">Cuentas</Texto>
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={8}
-          onPress={() => router.push('/cuenta/editar')}
-        >
-          <Texto style={{ fontWeight: '600' }}>+ Cuenta</Texto>
-        </Pressable>
-      </View>
+      <Encabezado
+        titulo="Cuentas"
+        accion={<BotonPildora titulo="Cuenta" onPress={() => router.push('/cuenta/editar')} />}
+      />
       {isLoading ? (
         <Cargando />
       ) : error ? (
         <Texto style={{ color: c.peligro }}>{(error as Error).message}</Texto>
       ) : (
         <ScrollView
-          contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
+          contentContainerStyle={{ gap: 14, paddingBottom: 32 }}
           refreshControl={
             <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
           }
@@ -57,61 +59,53 @@ export default function PantallaCuentas() {
             </Tarjeta>
           ) : (
             <>
-              <View
-                style={{
-                  backgroundColor: c.primario,
-                  borderRadius: 12,
-                  padding: 16,
-                  flexDirection: 'row',
-                  gap: 24,
-                }}
-              >
-                <View>
-                  <Texto variante="chico" style={{ color: c.sobrePrimario, opacity: 0.8 }}>
-                    En pesos
+              <TarjetaDestacada>
+                <View style={{ gap: 4 }}>
+                  <Texto variante="chico" style={{ color: c.acentoDestacado, fontWeight: '700' }}>
+                    Tenés en pesos
                   </Texto>
-                  <Texto variante="subtitulo" style={{ color: c.sobrePrimario }}>
-                    {formatCurrency(totales.ARS)}
-                  </Texto>
+                  <Monto
+                    texto={formatCurrency(totales.ARS)}
+                    tamano={34}
+                    color={c.sobreDestacado}
+                    colorDecimales={c.sobreDestacadoSuave}
+                  />
+                  {hayDolares && (
+                    <Texto
+                      variante="chico"
+                      style={{ color: c.sobreDestacadoSuave, fontWeight: '700' }}
+                    >
+                      y {formatUsd(totales.USD)} en dólares
+                    </Texto>
+                  )}
                 </View>
-                {hayDolares && (
-                  <View>
-                    <Texto variante="chico" style={{ color: c.sobrePrimario, opacity: 0.8 }}>
-                      En dólares
-                    </Texto>
-                    <Texto variante="subtitulo" style={{ color: c.sobrePrimario }}>
-                      {formatUsd(totales.USD)}
-                    </Texto>
+              </TarjetaDestacada>
+              <Boton
+                titulo="Mover plata entre cuentas"
+                variante="suave"
+                icono="swap-horizontal"
+                onPress={() => router.push('/mover-plata')}
+              />
+              <Seccion titulo="Mis cuentas" />
+              <Tarjeta style={{ paddingVertical: 4, gap: 0 }}>
+                {cuentas.map((cta, i) => (
+                  <View key={cta.id}>
+                    {i > 0 && <Separador />}
+                    <FilaLista
+                      identidad={identidadFondo(cta.nombre + cta.tipo, oscuro)}
+                      iniciales={cta.nombre.slice(0, 2).toUpperCase()}
+                      titulo={cta.nombre}
+                      detalle={`${nombreTipoCuenta(cta.tipo)}${cta.activa ? '' : ' · inactiva'}`}
+                      monto={enMoneda(cta.moneda, cta.saldo)}
+                      colorMonto={cta.saldo < 0 ? c.peligro : undefined}
+                      apagada={!cta.activa}
+                      onPress={() =>
+                        router.push({ pathname: '/cuenta/[id]', params: { id: cta.id } })
+                      }
+                    />
                   </View>
-                )}
-              </View>
-              <Boton titulo="Mover plata" secundario onPress={() => router.push('/mover-plata')} />
-              {cuentas.map((cta) => (
-                <Pressable
-                  key={cta.id}
-                  accessibilityRole="button"
-                  onPress={() => router.push({ pathname: '/cuenta/[id]', params: { id: cta.id } })}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.7 : cta.activa ? 1 : 0.6 })}
-                >
-                  <Tarjeta>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <View>
-                        <Texto variante="subtitulo">{cta.nombre}</Texto>
-                        <Texto variante="chico" tenue>
-                          {nombreTipoCuenta(cta.tipo)}
-                          {cta.activa ? '' : ' · inactiva'}
-                        </Texto>
-                      </View>
-                      <Texto
-                        variante="subtitulo"
-                        style={cta.saldo < 0 ? { color: c.peligro } : undefined}
-                      >
-                        {enMoneda(cta.moneda, cta.saldo)}
-                      </Texto>
-                    </View>
-                  </Tarjeta>
-                </Pressable>
-              ))}
+                ))}
+              </Tarjeta>
             </>
           )}
         </ScrollView>
