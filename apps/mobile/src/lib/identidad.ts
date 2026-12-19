@@ -102,3 +102,34 @@ export function useTono() {
     return { color, fondo }
   }
 }
+
+/** Colores de tarjeta: oscuros y saturados para que el texto blanco se lea bien. */
+const COLORES_TARJETA = [
+  '#0F172A',
+  '#065F46',
+  '#5B21B6',
+  '#C2410C',
+  '#1D4ED8',
+  '#9D174D',
+  '#0369A1',
+  '#B91C1C',
+]
+
+const BANCOS: { palabras: string[]; color: string }[] = [
+  { palabras: ['galicia', 'naranja'], color: '#C2410C' },
+  { palabras: ['santander', 'icbc', 'hsbc'], color: '#B91C1C' },
+  { palabras: ['nacion', 'mercado pago', 'mercadopago'], color: '#0369A1' },
+  { palabras: ['bbva', 'frances', 'macro', 'patagonia'], color: '#1D4ED8' },
+  { palabras: ['brubank', 'uala', 'naranja x'], color: '#5B21B6' },
+  { palabras: ['provincia', 'ciudad', 'credicoop'], color: '#065F46' },
+]
+
+/** Color de fondo de una tarjeta según el banco que aparece en su nombre o entidad. */
+export function colorTarjeta(texto: string): string {
+  const n = sinAcentos(texto ?? '')
+  const banco = BANCOS.find((b) => b.palabras.some((p) => n.includes(p)))
+  if (banco) return banco.color
+  let h = 0
+  for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return COLORES_TARJETA[h % COLORES_TARJETA.length]
+}
