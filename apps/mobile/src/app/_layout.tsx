@@ -1,7 +1,16 @@
 // Sentry va primero para capturar errores desde el arranque.
 import { envolverConSentry } from '../lib/sentry'
+import {
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/manrope'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { Stack } from 'expo-router'
+import { View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Bloqueo } from '../componentes/Bloqueo'
@@ -9,10 +18,22 @@ import { AuthProvider } from '../lib/auth'
 import { PendientesProvider } from '../lib/pendientes'
 import { MAXIMA_EDAD_CACHE, persister, queryClient } from '../lib/queryClient'
 import '../lib/supabase'
+import { FUENTES, useColores } from '../lib/tema'
 
 const modal = { presentation: 'modal', headerShown: true } as const
 
 function RootLayout() {
+  const c = useColores()
+  // Si la fuente tarda o falla, la app sigue con la del sistema.
+  const [fuentesListas, errorFuentes] = useFonts({
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
+  })
+  if (!fuentesListas && !errorFuentes) return <View style={{ flex: 1, backgroundColor: c.fondo }} />
+
   return (
     <SafeAreaProvider>
       <PersistQueryClientProvider
@@ -23,7 +44,17 @@ function RootLayout() {
           <PendientesProvider>
             <StatusBar style="auto" />
             <Bloqueo>
-              <Stack screenOptions={{ headerShown: false }}>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  headerStyle: { backgroundColor: c.fondo },
+                  headerShadowVisible: false,
+                  headerTintColor: c.texto,
+                  headerTitleStyle: { fontFamily: FUENTES.extra, fontSize: 17 },
+                  headerBackButtonDisplayMode: 'minimal',
+                  contentStyle: { backgroundColor: c.fondo },
+                }}
+              >
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="login" />
                 <Stack.Screen name="gasto" options={{ ...modal, title: 'Cargar gasto' }} />

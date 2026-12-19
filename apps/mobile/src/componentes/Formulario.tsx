@@ -6,7 +6,7 @@ import {
   TextInput,
   type TextInputProps,
 } from 'react-native'
-import { useColores } from '../lib/tema'
+import { fuente, useColores } from '../lib/tema'
 import { Campo, Texto, estilosCampo } from './ui'
 
 /** Contenedor de las pantallas modales con formulario. */
@@ -18,7 +18,7 @@ export function Formulario({ children }: { children: ReactNode }) {
       style={{ flex: 1, backgroundColor: c.fondo }}
     >
       <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 16 }}
+        contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
       >
         {children}
@@ -40,7 +40,19 @@ export function CampoTexto({
         accessibilityLabel={etiqueta}
         placeholderTextColor={c.textoTenue}
         {...props}
-        style={[estilosCampo(c), grande ? { fontSize: 28, fontWeight: '600' } : null]}
+        style={[
+          estilosCampo(c),
+          grande
+            ? {
+                fontSize: 40,
+                ...fuente('800'),
+                textAlign: 'center',
+                borderWidth: 0,
+                backgroundColor: 'transparent',
+                minHeight: 64,
+              }
+            : null,
+        ]}
       />
     </Campo>
   )
@@ -51,7 +63,7 @@ export function MensajeError({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
     <Texto
-      style={{ color: c.errorTexto, backgroundColor: c.errorFondo, padding: 12, borderRadius: 8 }}
+      style={{ color: c.errorTexto, backgroundColor: c.errorFondo, padding: 12, borderRadius: 14 }}
     >
       {children}
     </Texto>
