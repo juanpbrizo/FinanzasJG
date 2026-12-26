@@ -4,6 +4,7 @@ import Spinner from '../../components/ui/Spinner'
 import ProyeccionCuotasTabla from './components/ProyeccionCuotasTabla'
 import CuotaEditModal from './components/CuotaEditModal'
 import ResumenesAPagar from './components/ResumenesAPagar'
+import ComprasRegistradas from './components/ComprasRegistradas'
 import CreateCompraTarjetaModal from './components/CreateCompraTarjetaModal'
 import { construirProyeccionCuotas } from '@finanzasjg/core/tarjetas/proyeccion'
 import {
@@ -84,6 +85,11 @@ export default function TarjetasPage() {
           onClose={() => setShowCompraCuotasModal(false)}
           onSubmit={handleRegistrarCompraCuotas}
           isLoading={registrarCompraCuotas.isPending}
+          tarjetas={tarjetas}
+          fondosPlantilla={fondosPlantilla}
+        />
+        <ComprasRegistradas
+          compras={comprasCuotas}
           tarjetas={tarjetas}
           fondosPlantilla={fondosPlantilla}
         />

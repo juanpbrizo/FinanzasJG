@@ -155,6 +155,21 @@ function datosIniciales() {
       { tipo: 'oficial', valor: 1450, actualizado_en: new Date().toISOString() },
       { tipo: 'tarjeta', valor: 1885, actualizado_en: new Date().toISOString() },
     ],
+    compras: [
+      {
+        id: '44444444-4444-4444-8444-444444444444',
+        tarjeta_id: '11111111-1111-4111-8111-111111111111',
+        descripcion: 'Teléfono',
+        monto_total: 25000000,
+        cantidad_cuotas: 5,
+        fecha_compra: DIA(1),
+        primer_periodo_impacto: PERIODO,
+        categoria_plantilla_id: '22222222-2222-4222-8222-222222222222',
+        es_monto_variable: false,
+        saldo_recalculado: null,
+        recalculo_desde_cuota: null,
+      },
+    ],
     tarjetas: [
       {
         id: '11111111-1111-4111-8111-111111111111',
@@ -251,7 +266,47 @@ export async function instalarSupabaseFalso(context) {
     else if (ruta === '/rest/v1/fondos_mensuales') cuerpo = datos.fondos
     else if (ruta === '/rest/v1/v_resumen_periodo') cuerpo = [datos.resumen]
     else if (ruta === '/rest/v1/tarjetas_credito') cuerpo = datos.tarjetas
-    else if (ruta === '/rest/v1/cotizaciones_usuario') cuerpo = datos.cotizaciones
+    else if (ruta === '/rest/v1/compras_cuotas' && metodo === 'DELETE') {
+      const id = url.searchParams.get('id')?.replace('eq.', '')
+      datos.compras = datos.compras.filter((c) => c.id !== id)
+      estado = 204
+    } else if (ruta === '/rest/v1/compras_cuotas') cuerpo = datos.compras
+    else if (ruta === '/rest/v1/v_estado_compra_cuotas') {
+      cuerpo = datos.compras.map((c) => ({
+        compra_cuota_id: c.id,
+        tarjeta_id: c.tarjeta_id,
+        descripcion: c.descripcion,
+        monto_pactado_original: c.monto_total,
+        total_pagado_acumulado: 0,
+        saldo_pendiente: c.monto_total,
+        cuotas_totales: c.cantidad_cuotas,
+        cuotas_pagadas: 0,
+        cuotas_pendientes: c.cantidad_cuotas,
+      }))
+    } else if (ruta === '/rest/v1/v_cuotas_detalle') {
+      const [anio, mes] = PERIODO.split('-').map(Number)
+      cuerpo = datos.compras.flatMap((c) =>
+        Array.from({ length: c.cantidad_cuotas }, (_, i) => ({
+          numero_cuota: i + 1,
+          periodo: new Date(Date.UTC(anio, mes - 1 + i, 1)).toISOString().slice(0, 10),
+          monto: c.monto_total / c.cantidad_cuotas,
+          pagada: false,
+        })),
+      )
+    } else if (ruta === '/rest/v1/rpc/editar_compra_cuotas') {
+      const p = req.postDataJSON()
+      datos.compras = datos.compras.map((c) =>
+        c.id === p.p_compra_cuota_id
+          ? {
+              ...c,
+              descripcion: p.p_descripcion,
+              monto_total: p.p_monto_total,
+              cantidad_cuotas: p.p_cantidad_cuotas,
+            }
+          : c,
+      )
+      cuerpo = null
+    } else if (ruta === '/rest/v1/cotizaciones_usuario') cuerpo = datos.cotizaciones
     else if (ruta === '/rest/v1/v_saldos_cuentas') cuerpo = datos.cuentas
     else if (ruta === '/rest/v1/v_metas_ahorro') cuerpo = datos.metas
     else if (ruta === '/rest/v1/v_analytics_anual') cuerpo = datos.analyticsAnual

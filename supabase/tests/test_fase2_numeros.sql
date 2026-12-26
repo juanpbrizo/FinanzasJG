@@ -94,14 +94,15 @@ select pg_temp.igual(
   'sin asignar = 5000 ingresos + 700 arrastrado - 1700 presupuestado');
 
 -- 3. Recalcular saldo alcanza a cuotas futuras -------------------------------
--- Compra de 300 en 3 cuotas: marzo, abril y mayo de 2026 (marzo ya existe).
+-- Compra de 300 en 3 cuotas desde el mes en curso (que ya existe).
+select inicializar_periodo(mes_actual());
 select registrar_compra_cuotas(
-  (select id from tarjetas_credito), 'TV', 300, 3, '2026-02-10',
-  (select id from categorias_plantilla where nombre = 'Servicios'), false, '2026-03-01');
-select inicializar_periodo('2026-03-01');
+  (select id from tarjetas_credito), 'TV', 300, 3, mes_actual() - 20,
+  (select id from categorias_plantilla where nombre = 'Servicios'), false, mes_actual());
+select inicializar_periodo(mes_actual());
 select recalcular_cuotas_pendientes((select id from compras_cuotas), 150);
-select inicializar_periodo('2026-04-01');
-select inicializar_periodo('2026-05-01');
+select inicializar_periodo((mes_actual() + interval '1 month')::date);
+select inicializar_periodo((mes_actual() + interval '2 months')::date);
 
 select pg_temp.igual(
   (select sum(monto) from movimientos where compra_cuota_id is not null), 150,
@@ -113,9 +114,9 @@ select registrar_compra_cuotas(
   (select id from categorias_plantilla where nombre = 'Servicios'), false,
   (mes_actual() - interval '2 months')::date);
 
--- 'TV' (2026) ya vencio entera; 'Heladera' tiene 2 cuotas vencidas de 6.
+-- 'TV' debe 150; 'Heladera' tiene 2 cuotas vencidas de 6 y debe 400.
 select pg_temp.igual(
-  (select comprometido from v_resumen_tarjetas), 400, 'comprometido de la tarjeta');
+  (select comprometido from v_resumen_tarjetas), 550, 'comprometido de la tarjeta');
 select pg_temp.igual(
   (select cuotas_pagadas from v_estado_compra_cuotas where descripcion = 'Heladera'), 2,
   'cuotas pagadas de la heladera');

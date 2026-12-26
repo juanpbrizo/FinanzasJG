@@ -1059,6 +1059,20 @@ export type Database = {
         Returns: string
       }
       cerrar_periodo: { Args: { p_periodo: string }; Returns: undefined }
+      editar_compra_cuotas: {
+        Args: {
+          p_cantidad_cuotas: number
+          p_categoria_plantilla_id: string
+          p_compra_cuota_id: string
+          p_descripcion: string
+          p_es_monto_variable?: boolean
+          p_fecha_compra: string
+          p_monto_total: number
+          p_primer_periodo_impacto: string
+          p_tarjeta_id: string
+        }
+        Returns: undefined
+      }
       es_categoria_mensual_propia: { Args: { p_id: string }; Returns: boolean }
       es_categoria_plantilla_propia: { Args: { p_id: string }; Returns: boolean }
       es_compra_cuota_propia: { Args: { p_id: string }; Returns: boolean }

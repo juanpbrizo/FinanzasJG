@@ -20,6 +20,9 @@ export interface CargoCredito {
   periodo: string
   tipo: 'cuota' | 'suscripcion' | 'consumo'
   cuota?: string | null
+  /** Compra en cuotas o suscripcion que origino el cargo. */
+  compraId?: string | null
+  suscripcionId?: string | null
 }
 
 export interface ResumenTarjetaMes {

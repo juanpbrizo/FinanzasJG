@@ -87,7 +87,7 @@ function FormularioTarjeta({ original }: { original?: Tarjeta }) {
     if (!original) return
     const ok = await confirmar(
       'Eliminar tarjeta',
-      `¿Eliminar ${original.nombre}? Si tiene compras en cuotas, la base no lo va a permitir.`,
+      `¿Eliminar ${original.nombre}? También se borran sus compras en cuotas, con las cuotas ya cargadas en cada mes. No se puede deshacer.`,
       'Eliminar',
     )
     if (!ok) return
