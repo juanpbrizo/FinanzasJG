@@ -607,6 +607,7 @@ export type Database = {
       }
       periodos_mes: {
         Row: {
+          arrastra_saldo: boolean
           created_at: string
           estado: Database['public']['Enums']['estado_periodo']
           id: string
@@ -617,6 +618,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          arrastra_saldo?: boolean
           created_at?: string
           estado?: Database['public']['Enums']['estado_periodo']
           id?: string
@@ -626,6 +628,7 @@ export type Database = {
           usuario_id: string
         }
         Update: {
+          arrastra_saldo?: boolean
           created_at?: string
           estado?: Database['public']['Enums']['estado_periodo']
           id?: string
@@ -991,6 +994,7 @@ export type Database = {
       }
       v_resumen_periodo: {
         Row: {
+          arrastre_desde: string | null
           dinero_sin_asignar: number | null
           periodo: string
           periodo_id: string

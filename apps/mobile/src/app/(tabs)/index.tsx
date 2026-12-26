@@ -25,16 +25,15 @@ import { MetasAhorro } from '../../componentes/MetasAhorro'
 import { CierreMes } from '../../componentes/CierreMes'
 import { IngresosDelMes } from '../../componentes/IngresosDelMes'
 import { Pendientes } from '../../componentes/Pendientes'
+import { ResumenDelMes } from '../../componentes/ResumenDelMes'
 import {
   BarraConsumo,
   Boton,
   Cargando,
   IconoTile,
-  Monto,
   Pantalla,
   Seccion,
   Tarjeta,
-  TarjetaDestacada,
   Texto,
   colorNivel,
 } from '../../componentes/ui'
@@ -51,23 +50,6 @@ function diasAlCierre(periodo: string): number | null {
   const hoy = parseLocalDate(hoyLocal())
   const fin = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0)
   return Math.round((fin.getTime() - hoy.getTime()) / MS_DIA) + 1
-}
-
-function Dato({ etiqueta, valor, color }: { etiqueta: string; valor: number; color?: string }) {
-  const c = useColores()
-  return (
-    <View style={{ flex: 1, gap: 2 }}>
-      <Texto variante="etiqueta" style={{ color: c.sobreDestacadoSuave }}>
-        {etiqueta}
-      </Texto>
-      <Texto
-        numberOfLines={1}
-        style={{ color: color ?? c.sobreDestacado, fontWeight: '800', fontSize: 15 }}
-      >
-        {formatCurrency(valor).replace(/,\d\d$/, '')}
-      </Texto>
-    </View>
-  )
 }
 
 /** Acceso rápido en forma de cuadradito con ícono. */
@@ -120,12 +102,6 @@ export default function PantallaMes() {
   const alertas = fondosEnAlerta(fondos)
   const cerrado = periodoData?.estado === 'cerrado'
   const iniciales = (session?.user.email ?? '?').slice(0, 2).toUpperCase()
-
-  const presupuestado = Number(resumen?.total_presupuestado ?? 0)
-  const gastado = Number(resumen?.total_gastado ?? 0)
-  const quedan = presupuestado - gastado
-  const pctGastado = presupuestado > 0 ? (gastado / presupuestado) * 100 : 0
-  const dias = diasAlCierre(periodo)
 
   // El resumen de tarjeta sin pagar que vence primero.
   const proximoVencimiento = (aPagar ?? [])
@@ -228,44 +204,7 @@ export default function PantallaMes() {
         >
           <Pendientes />
 
-          <TarjetaDestacada>
-            <View style={{ gap: 4 }}>
-              <Texto variante="chico" style={{ color: c.acentoDestacado, fontWeight: '700' }}>
-                {cerrado
-                  ? 'Mes cerrado · te sobró'
-                  : quedan < 0
-                    ? 'Te pasaste del presupuesto'
-                    : 'Te quedan para gastar'}
-              </Texto>
-              <Monto
-                texto={formatCurrency(Math.abs(quedan))}
-                tamano={38}
-                color={c.sobreDestacado}
-                colorDecimales={c.sobreDestacadoSuave}
-              />
-              <Texto variante="chico" style={{ color: c.sobreDestacadoSuave }}>
-                de {formatCurrency(presupuestado).replace(/,\d\d$/, '')} presupuestados
-                {dias !== null && !cerrado
-                  ? ` · ${dias} ${dias === 1 ? 'día' : 'días'} al cierre`
-                  : ''}
-              </Texto>
-            </View>
-            <BarraConsumo
-              porcentaje={pctGastado}
-              nivel={pctGastado > 100 ? 'excedido' : pctGastado >= 80 ? 'alerta' : 'ok'}
-              alto={10}
-              pista={c.pistaDestacado}
-            />
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Dato etiqueta="Ingresos" valor={Number(resumen?.total_ingresos ?? 0)} />
-              <Dato etiqueta="Gastado" valor={gastado} />
-              <Dato
-                etiqueta="Sin asignar"
-                valor={Number(resumen?.dinero_sin_asignar ?? 0)}
-                color={c.acentoDestacado}
-              />
-            </View>
-          </TarjetaDestacada>
+          <ResumenDelMes resumen={resumen} cerrado={cerrado} dias={diasAlCierre(periodo)} />
 
           {proximoVencimiento && (
             <Pressable
