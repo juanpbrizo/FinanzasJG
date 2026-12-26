@@ -1,22 +1,12 @@
-import { useState } from 'react'
 import { Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button'
-import TransferenciaFondosModal from './TransferenciaFondosModal'
 
 /**
  * Widget prominente de "Dinero Sin Asignar".
  * Muestra verde si = 0, ámbar si > 0, rojo si < 0.
- * Incluye botón "Auto-asignar" que abre modal para distribuir.
+ * Incluye el botón para pasar esa plata a un fondo.
  */
-export default function DineroSinAsignarWidget({
-  resumen,
-  fondos,
-  periodoId,
-  periodoEstado,
-  onTransferirSuccess,
-}) {
-  const [showModal, setShowModal] = useState(false)
-
+export default function DineroSinAsignarWidget({ resumen, periodoEstado, onPasarPlata }) {
   if (!resumen) {
     return null
   }
@@ -43,59 +33,39 @@ export default function DineroSinAsignarWidget({
 
   const isLocked = periodoEstado === 'cerrado'
 
-  const handleAutoAsignar = () => {
-    setShowModal(true)
-  }
-
   return (
-    <>
-      <div className={`rounded-lg border-2 ${borderColor} ${bgColor} p-6 shadow-sm`}>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className={`text-sm font-medium ${textColor} opacity-75`}>Dinero Sin Asignar</p>
-            <p className={`text-3xl font-bold ${textColor} mt-2`}>
-              $
-              {Math.abs(dineroSinAsignar).toLocaleString('es-AR', {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 0,
-              })}
+    <div className={`rounded-lg border-2 ${borderColor} ${bgColor} p-6 shadow-sm`}>
+      <div className="flex items-center justify-between">
+        <div>
+          <p className={`text-sm font-medium ${textColor} opacity-75`}>Dinero Sin Asignar</p>
+          <p className={`text-3xl font-bold ${textColor} mt-2`}>
+            $
+            {Math.abs(dineroSinAsignar).toLocaleString('es-AR', {
+              minimumFractionDigits: 0,
+              maximumFractionDigits: 0,
+            })}
+          </p>
+          {dineroSinAsignar !== 0 && (
+            <p className={`text-xs mt-1 ${textColor} opacity-60`}>
+              {dineroSinAsignar > 0 ? 'Disponible para distribuir' : 'Presupuesto excedido'}
             </p>
-            {dineroSinAsignar !== 0 && (
-              <p className={`text-xs mt-1 ${textColor} opacity-60`}>
-                {dineroSinAsignar > 0 ? 'Disponible para distribuir' : 'Presupuesto excedido'}
-              </p>
-            )}
-          </div>
-          <div className={`rounded-full ${badgeColor} p-4`}>
-            <Zap className="w-6 h-6" />
-          </div>
+          )}
         </div>
-
-        {/* Acciones de reasignacion: siempre visibles mientras el periodo este abierto */}
-        {!isLocked && (
-          <Button onClick={handleAutoAsignar} variant="outline" className="mt-4 w-full text-sm">
-            {dineroSinAsignar > 0 ? 'Auto-asignar a Ahorro/Inversión' : 'Transferir entre Fondos'}
-          </Button>
-        )}
-
-        {isLocked && (
-          <p className="text-xs text-gray-500 mt-4 italic">Período cerrado — solo lectura</p>
-        )}
+        <div className={`rounded-full ${badgeColor} p-4`}>
+          <Zap className="w-6 h-6" />
+        </div>
       </div>
 
-      {/* Modal de auto-asignación */}
-      <TransferenciaFondosModal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        periodoId={periodoId}
-        fondos={fondos}
-        dineroSinAsignar={dineroSinAsignar}
-        isAutoAsign={true}
-        onSuccess={() => {
-          setShowModal(false)
-          onTransferirSuccess?.()
-        }}
-      />
-    </>
+      {/* Acciones de reasignacion: siempre visibles mientras el periodo este abierto */}
+      {!isLocked && (
+        <Button onClick={onPasarPlata} variant="outline" className="mt-4 w-full text-sm">
+          {dineroSinAsignar > 0 ? 'Pasar a un fondo' : 'Pasar plata entre fondos'}
+        </Button>
+      )}
+
+      {isLocked && (
+        <p className="text-xs text-gray-500 mt-4 italic">Período cerrado — solo lectura</p>
+      )}
+    </div>
   )
 }

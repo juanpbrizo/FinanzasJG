@@ -323,6 +323,12 @@ export async function instalarSupabaseFalso(context) {
     } else if (ruta === '/rest/v1/rpc/cerrar_periodo') {
       datos.periodo = { ...datos.periodo, estado: 'cerrado' }
       cuerpo = null
+    } else if (ruta === '/rest/v1/rpc/asignar_a_fondo') {
+      const { p_destino_id, p_monto } = req.postDataJSON()
+      datos.fondos.find((f) => f.id === p_destino_id).monto_presupuestado += p_monto
+      datos.resumen.total_presupuestado += p_monto
+      datos.resumen.dinero_sin_asignar -= p_monto
+      cuerpo = 't-2'
     } else if (ruta === '/rest/v1/rpc/transferir_entre_fondos') {
       const { p_origen_id, p_destino_id, p_monto } = req.postDataJSON()
       for (const f of datos.fondos) {

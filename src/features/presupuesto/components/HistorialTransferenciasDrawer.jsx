@@ -43,7 +43,9 @@ export default function HistorialTransferenciasDrawer({ isOpen, onClose, periodo
                   <div className="flex items-center gap-3 mb-2">
                     <div className="flex-1">
                       <p className="text-sm font-medium text-gray-900">
-                        {t.fondo_origen?.nombre || 'Fondo Origen'}
+                        {t.fondo_origen_id
+                          ? t.fondo_origen?.nombre || 'Fondo Origen'
+                          : 'Sin asignar'}
                       </p>
                       <p className="text-xs text-gray-500">Origen</p>
                     </div>

@@ -1,6 +1,7 @@
 import { getSupabase } from '../supabase'
 import type { CambiosFila, FechaISO, MedioPago, NuevaFila, Periodo } from '../tipos'
 import { aPesos, type Moneda, type TipoCotizacionGasto } from '../moneda/cotizaciones'
+import { SIN_ASIGNAR } from './moverPlata'
 
 /** Datos del formulario de gasto. */
 export interface DatosGasto {
@@ -387,8 +388,8 @@ export async function eliminarCategoriaPlantilla(categoriaId: string) {
 }
 
 /**
- * Transfiere un monto de un fondo a otro (RPC Fase 3).
- * @param {object} payload - { periodo_id, origen_id, destino_id, monto, motivo }
+ * Pasa un monto a un fondo, desde otro fondo o desde el dinero sin asignar
+ * (origen_id = SIN_ASIGNAR).
  */
 export async function transferirEntreFondos(payload: {
   periodo_id: string
@@ -398,6 +399,18 @@ export async function transferirEntreFondos(payload: {
   motivo?: string
 }) {
   const supabase = getSupabase()
+  if (payload.origen_id === SIN_ASIGNAR) {
+    const { data, error } = await supabase.rpc('asignar_a_fondo', {
+      p_periodo_id: payload.periodo_id,
+      p_destino_id: payload.destino_id,
+      p_monto: payload.monto,
+      p_motivo: payload.motivo || 'Dinero sin asignar',
+    })
+
+    if (error) throw error
+    return data
+  }
+
   const { data, error } = await supabase.rpc('transferir_entre_fondos', {
     p_periodo_id: payload.periodo_id,
     p_origen_id: payload.origen_id,

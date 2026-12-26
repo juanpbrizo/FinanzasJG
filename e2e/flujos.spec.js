@@ -155,11 +155,11 @@ test('el botón + recuerda el último fondo y categoría', async ({ page }) => {
 
 test('transferir entre fondos', async ({ page }) => {
   await page.goto(`#/mes/${PERIODO}`)
-  await page.getByRole('button', { name: /Auto-asignar/ }).click()
-  await page.getByLabel('Fondo Origen').selectOption('f-casa')
-  await page.getByLabel('Fondo Destino').selectOption('f-ahorro')
+  await page.getByRole('button', { name: 'Pasar a un fondo' }).click()
+  await page.getByLabel('Desde', { exact: true }).selectOption('f-casa')
+  await page.getByLabel('Hacia', { exact: true }).selectOption('f-ahorro')
   await page.getByLabel('Monto', { exact: true }).fill('20000')
-  await page.getByRole('button', { name: 'Transferir', exact: true }).click()
+  await page.getByRole('button', { name: 'Pasar plata', exact: true }).click()
 
   await expect.poll(() => escrituras('/rest/v1/rpc/transferir_entre_fondos').length).toBe(1)
   expect(escrituras('/rest/v1/rpc/transferir_entre_fondos')[0].cuerpo).toMatchObject({
@@ -168,6 +168,39 @@ test('transferir entre fondos', async ({ page }) => {
     p_destino_id: 'f-ahorro',
     p_monto: 20000,
   })
+})
+
+test('cubrir un fondo pasado con dinero sin asignar', async ({ page }) => {
+  backend.datos.fondos[0].categorias_mensuales[0].movimientos[0].monto = 130000
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Agregar plata a Casa' }).click()
+
+  // Viene elegido lo sin asignar y el monto que falta.
+  await expect(page.getByLabel('Desde', { exact: true })).toHaveValue('sin-asignar')
+  await expect(page.getByLabel('Hacia', { exact: true })).toHaveValue('f-casa')
+  const monto = page.getByLabel('Monto', { exact: true })
+  await expect(monto).toHaveValue('30000')
+
+  // No deja usar más de lo que hay.
+  await monto.fill('200001')
+  await page.getByRole('button', { name: 'Pasar plata', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('No alcanza')
+  expect(escrituras('/rest/v1/rpc/asignar_a_fondo')).toHaveLength(0)
+
+  await monto.fill('30000')
+  await page.getByRole('button', { name: 'Pasar plata', exact: true }).click()
+  await expect.poll(() => escrituras('/rest/v1/rpc/asignar_a_fondo').length).toBe(1)
+  expect(escrituras('/rest/v1/rpc/asignar_a_fondo')[0].cuerpo).toMatchObject({
+    p_periodo_id: 'p-1',
+    p_destino_id: 'f-casa',
+    p_monto: 30000,
+  })
+  await expect(
+    page
+      .getByText('Sin asignar', { exact: true })
+      .locator('..')
+      .getByText(/170\.000,00/),
+  ).toBeVisible()
 })
 
 test('cerrar el mes deja todo en solo lectura', async ({ page }) => {
