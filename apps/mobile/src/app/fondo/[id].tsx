@@ -9,7 +9,7 @@ import {
   useFondosMensuales,
   usePeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
-import { CampoTexto, MensajeError, montoParaEditar } from '../../componentes/Formulario'
+import { CampoMonto, MensajeError } from '../../componentes/Formulario'
 import {
   BarraConsumo,
   Boton,
@@ -23,7 +23,7 @@ import {
 } from '../../componentes/ui'
 import { useIdentidadFondo } from '../../lib/identidad'
 import { useAuth } from '../../lib/auth'
-import { leerMonto } from '../../lib/monto'
+import { leerMonto, montoParaEditar } from '../../lib/monto'
 import { useColores } from '../../lib/tema'
 
 /** Detalle de un fondo: presupuesto editable y gastos por categoria. */
@@ -106,7 +106,9 @@ export default function PantallaFondo() {
                 titulo="Gasto"
                 icono="add"
                 compacto
-                onPress={() => router.push({ pathname: '/gasto', params: { periodo } })}
+                onPress={() =>
+                  router.push({ pathname: '/gasto', params: { periodo, fondo: fondo.id } })
+                }
               />
             </View>
             <View style={{ flex: 1 }}>
@@ -128,11 +130,10 @@ export default function PantallaFondo() {
       </View>
 
       <Tarjeta>
-        <CampoTexto
+        <CampoMonto
           etiqueta="Presupuesto del mes"
           value={valorCampo}
           onChangeText={setPresupuesto}
-          keyboardType="decimal-pad"
           editable={!cerrado}
         />
         {cambioPresupuesto && (

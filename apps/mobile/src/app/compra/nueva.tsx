@@ -22,10 +22,10 @@ import {
 } from '@finanzasjg/core/tarjetas/hooks'
 import { Chips } from '../../componentes/Chips'
 import { SelectorCategoria } from '../../componentes/SelectorCategoria'
-import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../../componentes/Formulario'
+import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../../componentes/Formulario'
 import { Boton, Campo, Cargando, Tarjeta, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
-import { leerMonto } from '../../lib/monto'
+import { leerMonto, montoParaEditar } from '../../lib/monto'
 import { useColores } from '../../lib/tema'
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
@@ -201,11 +201,10 @@ function FormularioCompra({
       />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 2 }}>
-          <CampoTexto
+          <CampoMonto
             etiqueta="Monto total"
             value={montoTotal}
             onChangeText={setMontoTotal}
-            keyboardType="decimal-pad"
             placeholder="0,00"
           />
         </View>
