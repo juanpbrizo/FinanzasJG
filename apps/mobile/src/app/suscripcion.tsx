@@ -9,13 +9,13 @@ import {
 } from '@finanzasjg/core/suscripciones/hooks'
 import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
 import { Chips } from '../componentes/Chips'
-import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
+import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { SelectorCategoria } from '../componentes/SelectorCategoria'
 import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { confirmar } from '../lib/confirmar'
 import { FRECUENCIAS, MESES } from '../lib/frecuencias'
-import { leerMonto } from '../lib/monto'
+import { leerMonto, montoParaEditar } from '../lib/monto'
 
 type Suscripcion = NonNullable<ReturnType<typeof useSuscripciones>['data']>[number]
 
@@ -114,11 +114,10 @@ function FormularioSuscripcion({ original }: { original?: Suscripcion }) {
           Cada mes se pasa a pesos con el dólar tarjeta (o el oficial) de Ajustes › Dólar.
         </Texto>
       )}
-      <CampoTexto
+      <CampoMonto
         etiqueta={moneda === 'USD' ? 'Monto en dólares' : 'Monto'}
         value={monto}
         onChangeText={setMonto}
-        keyboardType="decimal-pad"
         placeholder="0,00"
       />
       <Campo etiqueta="Tarjeta">

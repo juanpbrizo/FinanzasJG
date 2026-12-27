@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import type { MetaAhorro } from '@finanzasjg/core/metas/api'
 import { useGuardarMeta, useMetas } from '@finanzasjg/core/metas/hooks'
-import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
+import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { Boton, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
-import { leerMonto } from '../lib/monto'
+import { leerMonto, montoParaEditar } from '../lib/monto'
 
 /** F3: definir o quitar la meta de un fondo de ahorro. */
 export default function PantallaMeta() {
@@ -55,12 +55,11 @@ function FormularioMeta({ meta }: { meta: MetaAhorro }) {
 
   return (
     <Formulario>
-      <CampoTexto
+      <CampoMonto
         etiqueta="Objetivo"
         grande
         value={objetivo}
         onChangeText={setObjetivo}
-        keyboardType="decimal-pad"
         placeholder="0,00"
       />
       <CampoTexto
@@ -70,11 +69,10 @@ function FormularioMeta({ meta }: { meta: MetaAhorro }) {
         keyboardType="numbers-and-punctuation"
         placeholder="2027-06"
       />
-      <CampoTexto
+      <CampoMonto
         etiqueta="Lo que ya tenías ahorrado antes de usar la app"
         value={inicial}
         onChangeText={setInicial}
-        keyboardType="decimal-pad"
         placeholder="0,00"
       />
       <MensajeError>{error}</MensajeError>

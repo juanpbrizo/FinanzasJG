@@ -9,13 +9,13 @@ import {
   useIngresos,
   usePeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
-import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
+import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { Chips } from '../componentes/Chips'
 import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
 import { useAuth } from '../lib/auth'
 import { confirmar } from '../lib/confirmar'
-import { leerMonto } from '../lib/monto'
+import { leerMonto, montoParaEditar } from '../lib/monto'
 
 /** Cargar un ingreso del mes, o editarlo/borrarlo si llega `id`. */
 export default function PantallaIngreso() {
@@ -126,12 +126,11 @@ function FormularioIngreso({
   return (
     <Formulario>
       {cerrado && <Texto tenue>El mes está cerrado: no se pueden cambiar los ingresos.</Texto>}
-      <CampoTexto
+      <CampoMonto
         etiqueta="Monto"
         grande
         value={monto}
         onChangeText={setMonto}
-        keyboardType="decimal-pad"
         placeholder="0,00"
         autoFocus={!editando}
         editable={!cerrado}

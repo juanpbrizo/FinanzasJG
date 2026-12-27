@@ -4,7 +4,7 @@ import { hoyLocal } from '@finanzasjg/core/formatters'
 import { armarTransferencia, type MovimientoCuentaNuevo } from '@finanzasjg/core/cuentas/conciliar'
 import { useRegistrarMovimientoCuenta, useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
 import { Chips } from '../componentes/Chips'
-import { CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
+import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { leerMonto } from '../lib/monto'
@@ -117,20 +117,18 @@ export default function PantallaMoverPlata() {
           />
         </Campo>
       )}
-      <CampoTexto
+      <CampoMonto
         etiqueta={cambiaMoneda ? `Sale (${desde?.moneda === 'USD' ? 'USD' : '$'})` : 'Monto'}
         grande
         value={monto}
         onChangeText={setMonto}
-        keyboardType="decimal-pad"
         placeholder="0,00"
       />
       {cambiaMoneda && (
-        <CampoTexto
+        <CampoMonto
           etiqueta={`Entra (${hacia?.moneda === 'USD' ? 'USD' : '$'})`}
           value={montoDestino}
           onChangeText={setMontoDestino}
-          keyboardType="decimal-pad"
           placeholder="0,00"
         />
       )}

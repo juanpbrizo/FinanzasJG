@@ -11,11 +11,11 @@ import {
   useSaldosCuentas,
 } from '@finanzasjg/core/cuentas/hooks'
 import { Chips } from '../../componentes/Chips'
-import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../../componentes/Formulario'
+import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../../componentes/Formulario'
 import { Boton, Campo, Cargando, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { confirmar } from '../../lib/confirmar'
-import { leerMonto } from '../../lib/monto'
+import { leerMonto, montoParaEditar } from '../../lib/monto'
 
 export default function PantallaEditarCuenta() {
   const { id } = useLocalSearchParams<{ id?: string }>()
@@ -107,7 +107,7 @@ function FormularioCuenta({ original }: { original?: SaldoCuenta }) {
           />
         </Campo>
       )}
-      <CampoTexto
+      <CampoMonto
         etiqueta="Saldo inicial"
         value={saldo}
         onChangeText={setSaldo}
