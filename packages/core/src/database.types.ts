@@ -828,7 +828,7 @@ export type Database = {
           created_at: string
           fecha: string
           fondo_destino_id: string
-          fondo_origen_id: string
+          fondo_origen_id: string | null
           id: string
           monto: number
           motivo: string | null
@@ -839,7 +839,7 @@ export type Database = {
           created_at?: string
           fecha?: string
           fondo_destino_id: string
-          fondo_origen_id: string
+          fondo_origen_id?: string | null
           id?: string
           monto: number
           motivo?: string | null
@@ -849,7 +849,7 @@ export type Database = {
           created_at?: string
           fecha?: string
           fondo_destino_id?: string
-          fondo_origen_id?: string
+          fondo_origen_id?: string | null
           id?: string
           monto?: number
           motivo?: string | null
@@ -1057,6 +1057,10 @@ export type Database = {
       actualizar_cuota_individual: {
         Args: { p_movimiento_id: string; p_nuevo_monto: number }
         Returns: undefined
+      }
+      asignar_a_fondo: {
+        Args: { p_destino_id: string; p_monto: number; p_motivo?: string; p_periodo_id: string }
+        Returns: string
       }
       calcular_primer_periodo_impacto: {
         Args: { p_dia_cierre: number; p_fecha_compra: string; p_mes_impacto_offset?: number }

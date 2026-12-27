@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Pencil, X } from 'lucide-react'
+import { Check, Pencil, Plus, X } from 'lucide-react'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { estadoFondo } from '@finanzasjg/core/presupuesto/estadoFondo'
 
@@ -9,7 +9,14 @@ const COLOR_BARRA = {
   excedido: 'bg-red-500',
 }
 
-function FondoCard({ fondo, onUpdatePresupuesto, onVerGastos, isLocked, isSaving }) {
+function FondoCard({
+  fondo,
+  onUpdatePresupuesto,
+  onVerGastos,
+  onAgregarPlata,
+  isLocked,
+  isSaving,
+}) {
   const [isEditing, setIsEditing] = useState(false)
   const [valor, setValor] = useState('')
 
@@ -53,6 +60,17 @@ function FondoCard({ fondo, onUpdatePresupuesto, onVerGastos, isLocked, isSaving
           >
             {fondo.tipo}
           </button>
+          {!isLocked && (
+            <button
+              type="button"
+              onClick={() => onAgregarPlata?.(fondo)}
+              aria-label={`Agregar plata a ${fondo.nombre}`}
+              className="inline-flex items-center gap-1 rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white hover:bg-slate-700"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Agregar plata
+            </button>
+          )}
           {!isLocked && !isEditing && (
             <button
               type="button"
@@ -152,6 +170,7 @@ export default function FondosList({
   fondos,
   onUpdatePresupuesto,
   onVerGastos,
+  onAgregarPlata,
   isLocked,
   isSaving,
 }) {
@@ -172,6 +191,7 @@ export default function FondosList({
           fondo={fondo}
           onUpdatePresupuesto={onUpdatePresupuesto}
           onVerGastos={onVerGastos}
+          onAgregarPlata={onAgregarPlata}
           isLocked={isLocked}
           isSaving={isSaving}
         />

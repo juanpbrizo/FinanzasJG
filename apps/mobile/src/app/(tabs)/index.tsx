@@ -270,7 +270,7 @@ export default function PantallaMes() {
 
           <Seccion
             titulo="Fondos"
-            enlace={!cerrado && (fondos?.length ?? 0) > 1 ? 'Mover plata' : undefined}
+            enlace={!cerrado && (fondos?.length ?? 0) > 0 ? 'Mover plata' : undefined}
             onEnlace={() => router.push({ pathname: '/transferencia', params: { periodo } })}
           />
           {cargandoFondos ? (

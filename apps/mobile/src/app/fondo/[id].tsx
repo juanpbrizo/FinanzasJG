@@ -111,11 +111,16 @@ export default function PantallaFondo() {
             </View>
             <View style={{ flex: 1 }}>
               <Boton
-                titulo="Mover plata"
+                titulo="Agregar plata"
                 icono="swap-horizontal"
                 variante="secundario"
                 compacto
-                onPress={() => router.push({ pathname: '/transferencia', params: { periodo } })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/transferencia',
+                    params: { periodo, destino: fondo.id },
+                  })
+                }
               />
             </View>
           </View>

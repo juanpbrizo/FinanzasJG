@@ -17,6 +17,7 @@ import CreateIngresoModal from './components/CreateIngresoModal'
 import IngresosDelMesPanel from './components/IngresosDelMesPanel'
 import DineroSinAsignarWidget from './components/DineroSinAsignarWidget'
 import HistorialTransferenciasDrawer from './components/HistorialTransferenciasDrawer'
+import TransferenciaFondosModal from './components/TransferenciaFondosModal'
 import BotonCerrarPeriodo from './components/BotonCerrarPeriodo'
 import AvisoCargosSinCategoria from './components/AvisoCargosSinCategoria'
 import AvisoPresupuesto from './components/AvisoPresupuesto'
@@ -47,6 +48,8 @@ export default function MesPage() {
   const [editingIngreso, setEditingIngreso] = useState(null)
   const [editingGasto, setEditingGasto] = useState(null)
   const [fondoDetalleId, setFondoDetalleId] = useState(null)
+  // null = cerrado; si no, el fondo que recibe la plata ('' para elegirlo).
+  const [pasarPlataA, setPasarPlataA] = useState(null)
   const [toast, setToast] = useState(null)
 
   // Hooks SIEMPRE llamados, independientemente de validaciones.
@@ -386,12 +389,8 @@ export default function MesPage() {
           {/* Widget Dinero Sin Asignar (FASE 3) */}
           <DineroSinAsignarWidget
             resumen={resumen}
-            fondos={fondos}
-            periodoId={periodoData?.id}
             periodoEstado={periodoData?.estado}
-            onTransferirSuccess={() => {
-              // Los hooks ya invalidan automaticamente
-            }}
+            onPasarPlata={() => setPasarPlataA('')}
           />
 
           {/* Lista de fondos */}
@@ -401,12 +400,26 @@ export default function MesPage() {
               fondos={fondos}
               onUpdatePresupuesto={handleActualizarPresupuesto}
               onVerGastos={(fondo) => setFondoDetalleId(fondo.id)}
+              onAgregarPlata={(fondo) => setPasarPlataA(fondo.id)}
               isLocked={estaCerrado}
               isSaving={actualizarFondo.isPending}
             />
           </div>
 
           {/* Modales y Drawers */}
+          {pasarPlataA !== null && (
+            <TransferenciaFondosModal
+              onClose={() => setPasarPlataA(null)}
+              periodoId={periodoData.id}
+              resumen={resumen}
+              fondos={fondos}
+              destinoInicial={pasarPlataA}
+              onSuccess={() => {
+                setPasarPlataA(null)
+                setToast({ variant: 'success', message: 'Listo, la plata ya está en el fondo' })
+              }}
+            />
+          )}
           {fondoDetalle && (
             <DetalleGastosFondoModal
               fondo={fondoDetalle}

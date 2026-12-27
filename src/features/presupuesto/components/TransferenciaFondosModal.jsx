@@ -1,26 +1,39 @@
 import { useState } from 'react'
-import { ArrowRightLeft } from 'lucide-react'
+import { ArrowDown } from 'lucide-react'
+import { formatCurrency } from '@finanzasjg/core/formatters'
 import { useTransferirFondos } from '@finanzasjg/core/presupuesto/hooks'
+import {
+  SIN_ASIGNAR,
+  errorAlMover,
+  faltanteDelFondo,
+  origenesDePlata,
+} from '@finanzasjg/core/presupuesto/moverPlata'
 import Button from '../../../components/ui/Button'
 import Modal from '../../../components/ui/Modal'
 import Input from '../../../components/ui/Input'
 
+const CLASE_SELECT =
+  'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+const CLASE_LABEL = 'block text-sm font-medium text-gray-700 mb-2'
+
 /**
- * Modal de transferencia entre fondos.
- * Si isAutoAsign=true, preselectiona fondos de ahorro/inversión como destino.
+ * Pasa plata a un fondo, desde el dinero sin asignar o desde otro fondo.
+ * Se monta al abrirse: `destinoInicial` deja elegido el fondo y, si está pasado,
+ * propone el monto que le falta.
  */
 export default function TransferenciaFondosModal({
-  isOpen,
   onClose,
   periodoId,
+  resumen,
   fondos,
-  _dineroSinAsignar,
-  _isAutoAsign,
+  destinoInicial = '',
   onSuccess,
 }) {
-  const [origenId, setOrigenId] = useState('')
-  const [destinoId, setDestinoId] = useState('')
-  const [monto, setMonto] = useState('')
+  const origenes = origenesDePlata(resumen, fondos)
+  const faltante = faltanteDelFondo(fondos?.find((f) => f.id === destinoInicial))
+  const [origenId, setOrigenId] = useState(origenes[0].disponible > 0 ? SIN_ASIGNAR : '')
+  const [destinoId, setDestinoId] = useState(destinoInicial)
+  const [monto, setMonto] = useState(faltante > 0 ? String(faltante) : '')
   const [motivo, setMotivo] = useState('')
   const [error, setError] = useState(null)
 
@@ -28,32 +41,19 @@ export default function TransferenciaFondosModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setError(null)
-
-    if (!origenId || !destinoId || !monto) {
-      setError('Completá todos los campos')
-      return
-    }
-
-    if (origenId === destinoId) {
-      setError('Origen y destino no pueden ser el mismo fondo')
-      return
-    }
+    const valor = parseFloat(monto)
+    const problema = errorAlMover(origenes, { origenId, destinoId, monto: valor })
+    setError(problema)
+    if (problema) return
 
     try {
       await transferir.mutateAsync({
         periodo_id: periodoId,
         origen_id: origenId,
         destino_id: destinoId,
-        monto: parseFloat(monto),
-        motivo: motivo || 'Reasignación de fondos',
+        monto: valor,
+        motivo: motivo.trim() || undefined,
       })
-
-      // Reset
-      setOrigenId('')
-      setDestinoId('')
-      setMonto('')
-      setMotivo('')
       onSuccess?.()
     } catch (error) {
       console.error('Error al transferir:', error)
@@ -62,67 +62,56 @@ export default function TransferenciaFondosModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Transferir Entre Fondos">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Fondo Origen */}
+    <Modal isOpen onClose={onClose} title="Pasar plata a un fondo">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
-          <label
-            className="block text-sm font-medium text-gray-700 mb-2"
-            htmlFor="transferencia-fondo-origen"
-          >
-            Fondo Origen
+          <label className={CLASE_LABEL} htmlFor="transferencia-fondo-origen">
+            Desde
           </label>
           <select
             id="transferencia-fondo-origen"
             value={origenId}
             onChange={(e) => setOrigenId(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            className={CLASE_SELECT}
           >
             <option value="">Seleccionar...</option>
-            {fondos?.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.nombre} (${f.monto_presupuestado?.toLocaleString('es-AR') || 0})
+            {origenes.map((o) => (
+              <option key={o.id} value={o.id} disabled={o.disponible <= 0}>
+                {o.nombre} (hay {formatCurrency(o.disponible)})
               </option>
             ))}
           </select>
         </div>
 
-        {error && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
-
-        {/* Icono de transferencia */}
         <div className="flex justify-center">
-          <ArrowRightLeft className="w-5 h-5 text-gray-400" />
+          <ArrowDown className="w-5 h-5 text-gray-400" />
         </div>
 
-        {/* Fondo Destino */}
         <div>
-          <label
-            className="block text-sm font-medium text-gray-700 mb-2"
-            htmlFor="transferencia-fondo-destino"
-          >
-            Fondo Destino
+          <label className={CLASE_LABEL} htmlFor="transferencia-fondo-destino">
+            Hacia
           </label>
           <select
             id="transferencia-fondo-destino"
             value={destinoId}
             onChange={(e) => setDestinoId(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            className={CLASE_SELECT}
           >
             <option value="">Seleccionar...</option>
-            {fondos?.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.nombre} (${f.monto_presupuestado?.toLocaleString('es-AR') || 0})
-              </option>
-            ))}
+            {fondos?.map((f) => {
+              const falta = faltanteDelFondo(f)
+              return (
+                <option key={f.id} value={f.id}>
+                  {f.nombre}
+                  {falta > 0 ? ` (pasado por ${formatCurrency(falta)})` : ''}
+                </option>
+              )
+            })}
           </select>
         </div>
 
-        {/* Monto */}
         <div>
-          <label
-            className="block text-sm font-medium text-gray-700 mb-2"
-            htmlFor="transferencia-monto"
-          >
+          <label className={CLASE_LABEL} htmlFor="transferencia-monto">
             Monto
           </label>
           <Input
@@ -137,12 +126,8 @@ export default function TransferenciaFondosModal({
           />
         </div>
 
-        {/* Motivo */}
         <div>
-          <label
-            className="block text-sm font-medium text-gray-700 mb-2"
-            htmlFor="transferencia-motivo-opcional"
-          >
+          <label className={CLASE_LABEL} htmlFor="transferencia-motivo-opcional">
             Motivo (opcional)
           </label>
           <Input
@@ -150,12 +135,17 @@ export default function TransferenciaFondosModal({
             type="text"
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            placeholder="Ej: Reasignación por ahorro excedente"
+            placeholder="Ej: Me pasé con el súper"
             className="w-full"
           />
         </div>
 
-        {/* Botones */}
+        {error && (
+          <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+
         <div className="flex gap-2 justify-end">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
@@ -166,7 +156,7 @@ export default function TransferenciaFondosModal({
             disabled={transferir.isPending}
             isLoading={transferir.isPending}
           >
-            Transferir
+            Pasar plata
           </Button>
         </div>
       </form>

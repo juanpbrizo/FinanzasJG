@@ -61,7 +61,7 @@ function RootLayout() {
                 <Stack.Screen name="ingreso" options={{ ...modal, title: 'Cargar ingreso' }} />
                 <Stack.Screen
                   name="transferencia"
-                  options={{ ...modal, title: 'Mover entre fondos' }}
+                  options={{ ...modal, title: 'Pasar plata a un fondo' }}
                 />
                 <Stack.Screen name="fondo/[id]" options={{ headerShown: true, title: 'Fondo' }} />
                 <Stack.Screen

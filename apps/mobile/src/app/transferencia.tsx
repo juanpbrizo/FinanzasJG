@@ -1,46 +1,56 @@
 import { useState } from 'react'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { formatCurrency, periodoActual } from '@finanzasjg/core/formatters'
-import { estadoFondo } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
   useFondosMensuales,
   usePeriodo,
+  useResumenPeriodo,
   useTransferirFondos,
 } from '@finanzasjg/core/presupuesto/hooks'
+import {
+  SIN_ASIGNAR,
+  errorAlMover,
+  faltanteDelFondo,
+  origenesDePlata,
+} from '@finanzasjg/core/presupuesto/moverPlata'
 import { Chips } from '../componentes/Chips'
-import { CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
+import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
 import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { leerMonto } from '../lib/monto'
 
-/** Mover presupuesto de un fondo a otro dentro del mes. */
+/** Pasar plata a un fondo: desde lo sin asignar del mes o desde otro fondo. */
 export default function PantallaTransferencia() {
-  const params = useLocalSearchParams<{ periodo?: string }>()
+  const params = useLocalSearchParams<{ periodo?: string; destino?: string }>()
   const periodo = params.periodo ?? periodoActual()
   const { session } = useAuth()
   const { data: periodoData } = usePeriodo(periodo)
+  const { data: resumen, isLoading: cargandoResumen } = useResumenPeriodo(periodoData?.id)
   const { data: fondos, isLoading } = useFondosMensuales(periodoData?.id)
   const transferir = useTransferirFondos()
 
-  const [origen, setOrigen] = useState('')
-  const [destino, setDestino] = useState('')
-  const [monto, setMonto] = useState('')
+  // null = todavia no lo toco: se usa la sugerencia.
+  const [origenElegido, setOrigen] = useState<string | null>(null)
+  const [destino, setDestino] = useState(params.destino ?? '')
+  const [montoEscrito, setMonto] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   if (!session) return <Redirect href="/login" />
-  if (isLoading) return <Cargando />
+  if (isLoading || cargandoResumen) return <Cargando />
 
-  const opciones = (fondos ?? []).map((f) => ({ valor: f.id, etiqueta: f.nombre }))
-  const fondoOrigen = fondos?.find((f) => f.id === origen)
-  const disponible = fondoOrigen ? estadoFondo(fondoOrigen).disponible : null
+  const origenes = origenesDePlata(resumen, fondos)
+  const origen = origenElegido ?? (origenes[0].disponible > 0 ? SIN_ASIGNAR : '')
+  const datosOrigen = origenes.find((o) => o.id === origen)
+  const fondoDestino = fondos?.find((f) => f.id === destino)
+  const faltante = faltanteDelFondo(fondoDestino)
+  const monto = montoEscrito ?? montoParaEditar(faltante)
 
   const guardar = async () => {
     setError(null)
     const valor = leerMonto(monto)
-    if (!origen || !destino) return setError('Elegí el fondo de origen y el de destino.')
-    if (origen === destino) return setError('El origen y el destino tienen que ser distintos.')
-    if (!Number.isFinite(valor) || valor <= 0) return setError('El monto debe ser mayor a 0.')
+    const problema = errorAlMover(origenes, { origenId: origen, destinoId: destino, monto: valor })
+    if (problema) return setError(problema)
     if (!periodoData) return setError('El mes todavía no está armado.')
     try {
       await transferir.mutateAsync({
@@ -59,21 +69,35 @@ export default function PantallaTransferencia() {
   return (
     <Formulario>
       <Campo etiqueta="Desde">
-        <Chips etiquetaAccesible="Desde" opciones={opciones} valor={origen} onCambio={setOrigen} />
+        <Chips
+          etiquetaAccesible="Desde"
+          opciones={origenes
+            .filter((o) => o.id !== destino)
+            .map((o) => ({ valor: o.id, etiqueta: o.nombre }))}
+          valor={origen}
+          onCambio={setOrigen}
+        />
       </Campo>
-      {disponible !== null && (
+      {datosOrigen && (
         <Texto variante="chico" tenue>
-          Disponible en {fondoOrigen?.nombre}: {formatCurrency(disponible)}
+          Disponible en {datosOrigen.nombre}: {formatCurrency(datosOrigen.disponible)}
         </Texto>
       )}
       <Campo etiqueta="Hacia">
         <Chips
           etiquetaAccesible="Hacia"
-          opciones={opciones.filter((o) => o.valor !== origen)}
+          opciones={(fondos ?? [])
+            .filter((f) => f.id !== origen)
+            .map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
           valor={destino}
           onCambio={setDestino}
         />
       </Campo>
+      {faltante > 0 && (
+        <Texto variante="chico" tenue>
+          {fondoDestino?.nombre} está pasado por {formatCurrency(faltante)}
+        </Texto>
+      )}
       <CampoTexto
         etiqueta="Monto"
         grande
@@ -86,11 +110,11 @@ export default function PantallaTransferencia() {
         etiqueta="Motivo (opcional)"
         value={motivo}
         onChangeText={setMotivo}
-        placeholder="Reasignación de fondos"
+        placeholder="Me pasé con el súper"
       />
       <MensajeError>{error}</MensajeError>
       <Boton
-        titulo={transferir.isPending ? 'Moviendo…' : 'Mover plata'}
+        titulo={transferir.isPending ? 'Moviendo…' : 'Pasar plata'}
         desactivado={transferir.isPending}
         onPress={guardar}
       />
