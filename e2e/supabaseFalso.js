@@ -76,7 +76,9 @@ function datosIniciales() {
       total_ingresos: 300000,
       total_presupuestado: 150000,
       total_gastado: 40000,
-      dinero_sin_asignar: 150000,
+      dinero_sin_asignar: 200000,
+      saldo_arrastrado: 50000,
+      arrastre_desde: MES_ANTERIOR,
     },
     ingresos: [
       {

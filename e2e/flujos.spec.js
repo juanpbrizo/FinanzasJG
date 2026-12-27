@@ -286,3 +286,16 @@ test('ver la evolución anual en pesos de hoy', async ({ page }) => {
     'true',
   )
 })
+
+test('el resumen del mes suma lo que quedó del mes anterior y descuenta los fondos', async ({
+  page,
+}) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  // 300.000 de ingresos + 50.000 del mes anterior - 150.000 en fondos.
+  const tarjeta = (titulo) => page.getByText(titulo, { exact: true }).locator('..')
+  await expect(tarjeta('Dinero disponible')).toContainText(/\$\s?350\.000,00/)
+  await expect(tarjeta('Dinero disponible')).toContainText(/50\.000,00 que te quedó de/)
+  await expect(tarjeta('Repartido en fondos')).toContainText(/\$\s?150\.000,00/)
+  await expect(tarjeta('Sin asignar')).toContainText(/\$\s?200\.000,00/)
+  await expect(tarjeta('Gastado')).toContainText(/Quedan \$\s?110\.000,00 en los fondos/)
+})

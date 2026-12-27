@@ -1,4 +1,5 @@
 import { formatCurrency } from '@finanzasjg/core/formatters'
+import { cuentasDelMes } from '@finanzasjg/core/presupuesto/cuentasDelMes'
 
 function SummaryCard({ label, value, variant = 'default', detalle }) {
   const variantClass = {
@@ -20,24 +21,40 @@ function SummaryCard({ label, value, variant = 'default', detalle }) {
 export default function SummaryCards({ resumen }) {
   if (!resumen) return null
 
-  const dineroSinAsignar = resumen.dinero_sin_asignar ?? 0
-  const variantActual =
-    dineroSinAsignar === 0 ? 'highlight' : dineroSinAsignar > 0 ? 'warning' : 'danger'
+  const m = cuentasDelMes(resumen)
+  const variante = m.sinAsignar === 0 ? 'highlight' : m.sinAsignar > 0 ? 'warning' : 'danger'
 
   return (
-    <div className="grid gap-4 grid-cols-2 sm:grid-cols-4">
+    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
       <SummaryCard
-        label="Total Ingresos"
-        value={resumen.total_ingresos}
+        label="Dinero disponible"
+        value={m.disponible}
         detalle={
-          Number(resumen.saldo_arrastrado) > 0
-            ? `+ ${formatCurrency(resumen.saldo_arrastrado)} del mes anterior`
-            : null
+          m.arrastre > 0
+            ? `${formatCurrency(m.ingresos)} de ingresos + ${formatCurrency(m.arrastre)} que te quedó de ${m.origenArrastre}`
+            : 'Tus ingresos del mes'
         }
       />
-      <SummaryCard label="Presupuestado" value={resumen.total_presupuestado} />
-      <SummaryCard label="Gastado" value={resumen.total_gastado} />
-      <SummaryCard label="Sin Asignar" value={dineroSinAsignar} variant={variantActual} />
+      <SummaryCard
+        label="Repartido en fondos"
+        value={m.enFondos}
+        detalle="Lo que separaste para cada fondo"
+      />
+      <SummaryCard
+        label={m.sinAsignar < 0 ? 'Repartiste de más' : 'Sin asignar'}
+        value={Math.abs(m.sinAsignar)}
+        variant={variante}
+        detalle="Disponible menos lo repartido en fondos"
+      />
+      <SummaryCard
+        label="Gastado"
+        value={m.gastado}
+        detalle={
+          m.quedaGastar < 0
+            ? `Te pasaste por ${formatCurrency(-m.quedaGastar)}`
+            : `Quedan ${formatCurrency(m.quedaGastar)} en los fondos`
+        }
+      />
     </div>
   )
 }

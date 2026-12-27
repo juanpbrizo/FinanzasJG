@@ -77,11 +77,8 @@ begin
 end
 $$;
 
--- Sobrante de enero = 1000 presupuestado - 300 gastado = 700: se arrastra y
--- se asigna al fondo de ahorro, sin inflar los ingresos.
-select pg_temp.igual(
-  (select saldo_arrastrado from periodos_mes where periodo = '2026-03-01'), 700,
-  'saldo arrastrado');
+-- El arrastre (4700 = 5000 ingresos - 300 gastados) se prueba en
+-- test_resumen_arrastre. Al fondo de ahorro va el presupuesto que no se gasto.
 select pg_temp.igual(
   (select fm.monto_presupuestado from fondos_mensuales fm join periodos_mes pm on pm.id = fm.periodo_id
    where pm.periodo = '2026-03-01' and fm.nombre = 'Ahorro'), 700,
@@ -90,8 +87,8 @@ select pg_temp.igual(
   (select r.total_ingresos from v_resumen_periodo r where r.periodo = '2026-03-01'), 5000,
   'ingresos de marzo sin el sobrante');
 select pg_temp.igual(
-  (select r.dinero_sin_asignar from v_resumen_periodo r where r.periodo = '2026-03-01'), 4000,
-  'sin asignar = 5000 ingresos + 700 arrastrado - 1700 presupuestado');
+  (select r.dinero_sin_asignar from v_resumen_periodo r where r.periodo = '2026-03-01'), 8000,
+  'sin asignar = 5000 ingresos + 4700 arrastrado - 1700 presupuestado');
 
 -- 3. Recalcular saldo alcanza a cuotas futuras -------------------------------
 -- Compra de 300 en 3 cuotas desde el mes en curso (que ya existe).

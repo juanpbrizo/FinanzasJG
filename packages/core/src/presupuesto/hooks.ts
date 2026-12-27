@@ -83,7 +83,8 @@ export function useMutateInicializarPeriodo() {
     onSuccess: (periodoId, periodo) => {
       // Invalida las queries relacionadas para que se refresquen.
       queryClient.invalidateQueries({ queryKey: queryKeys.periodo(periodo) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.resumen(periodoId) })
+      // Todos los resumenes: cada mes suma lo que quedo de los anteriores.
+      queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: queryKeys.fondos(periodoId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.ingresos(periodoId) })
       queryClient.invalidateQueries({ queryKey: ['fondos_mensuales'] })
