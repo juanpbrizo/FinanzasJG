@@ -94,44 +94,56 @@ export type Database = {
           cantidad_cuotas: number
           categoria_plantilla_id: string | null
           created_at: string
+          cotizacion: number | null
           descripcion: string
           es_monto_variable: boolean
           fecha_compra: string
           id: string
+          moneda: string
+          monto_original: number | null
           monto_total: number
           primer_periodo_impacto: string
           recalculo_desde_cuota: number | null
           saldo_recalculado: number | null
           tarjeta_id: string
+          tipo_cotizacion: string | null
         }
         ComputedFields: never
         Insert: {
           cantidad_cuotas: number
           categoria_plantilla_id?: string | null
           created_at?: string
+          cotizacion?: number | null
           descripcion: string
           es_monto_variable?: boolean
           fecha_compra: string
           id?: string
+          moneda?: string
+          monto_original?: number | null
           monto_total: number
           primer_periodo_impacto: string
           recalculo_desde_cuota?: number | null
           saldo_recalculado?: number | null
           tarjeta_id: string
+          tipo_cotizacion?: string | null
         }
         Update: {
           cantidad_cuotas?: number
           categoria_plantilla_id?: string | null
           created_at?: string
+          cotizacion?: number | null
           descripcion?: string
           es_monto_variable?: boolean
           fecha_compra?: string
           id?: string
+          moneda?: string
+          monto_original?: number | null
           monto_total?: number
           primer_periodo_impacto?: string
           recalculo_desde_cuota?: number | null
           saldo_recalculado?: number | null
           tarjeta_id?: string
+          tipo_cotizacion?: string | null
         }
         Relationships: [
           {
@@ -1072,12 +1084,16 @@ export type Database = {
           p_cantidad_cuotas: number
           p_categoria_plantilla_id: string
           p_compra_cuota_id: string
+          p_cotizacion?: number
           p_descripcion: string
           p_es_monto_variable?: boolean
           p_fecha_compra: string
+          p_moneda?: string
+          p_monto_original?: number
           p_monto_total: number
           p_primer_periodo_impacto: string
           p_tarjeta_id: string
+          p_tipo_cotizacion?: string
         }
         Returns: undefined
       }
@@ -1123,12 +1139,16 @@ export type Database = {
         Args: {
           p_cantidad_cuotas: number
           p_categoria_plantilla_id?: string
+          p_cotizacion?: number
           p_descripcion: string
           p_es_monto_variable?: boolean
           p_fecha_compra: string
+          p_moneda?: string
+          p_monto_original?: number
           p_monto_total: number
           p_primer_periodo_impacto?: string
           p_tarjeta_id: string
+          p_tipo_cotizacion?: string
         }
         Returns: string
       }

@@ -237,6 +237,31 @@ test('registrar una compra en cuotas', async ({ page }) => {
   })
 })
 
+test('pasar una compra en cuotas a dólares', async ({ page }) => {
+  await page.goto('#/tarjetas')
+  const lista = page.getByRole('list', { name: 'Compras registradas' })
+  await lista.getByRole('button', { name: 'Editar Teléfono' }).click()
+  await page.getByRole('radio', { name: 'Dólares' }).click()
+  await page.getByLabel('Monto total (USD)', { exact: true }).fill('500')
+  await expect(page.getByLabel('Cotización', { exact: true })).toHaveValue('1885')
+  await expect(page.getByText(/Son \$\s*942\.500,00/)).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+
+  await expect.poll(() => escrituras('/rest/v1/rpc/editar_compra_cuotas').length).toBe(1)
+  expect(escrituras('/rest/v1/rpc/editar_compra_cuotas')[0].cuerpo).toMatchObject({
+    p_monto_total: 942500,
+    p_moneda: 'USD',
+    p_monto_original: 500,
+    p_cotizacion: 1885,
+    p_tipo_cotizacion: 'tarjeta',
+  })
+  await expect(lista.getByText('USD 500,00 a $ 1.885')).toBeVisible()
+
+  // Al volver a editar aparece el monto en dólares.
+  await lista.getByRole('button', { name: 'Editar Teléfono' }).click()
+  await expect(page.getByLabel('Monto total (USD)', { exact: true })).toHaveValue('500')
+})
+
 test('corregir y borrar una compra en cuotas mal cargada', async ({ page }) => {
   await page.goto('#/tarjetas')
   const lista = page.getByRole('list', { name: 'Compras registradas' })

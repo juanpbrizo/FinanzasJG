@@ -304,6 +304,10 @@ export async function instalarSupabaseFalso(context) {
               descripcion: p.p_descripcion,
               monto_total: p.p_monto_total,
               cantidad_cuotas: p.p_cantidad_cuotas,
+              moneda: p.p_moneda ?? 'ARS',
+              monto_original: p.p_monto_original ?? null,
+              cotizacion: p.p_cotizacion ?? null,
+              tipo_cotizacion: p.p_tipo_cotizacion ?? null,
             }
           : c,
       )

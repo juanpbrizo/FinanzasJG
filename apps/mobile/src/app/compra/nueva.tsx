@@ -9,6 +9,14 @@ import {
   parseLocalDate,
   toPeriodo,
 } from '@finanzasjg/core/formatters'
+import {
+  aPesos,
+  formatUsd,
+  NOMBRE_COTIZACION,
+  type Moneda,
+  type TipoCotizacionGasto,
+} from '@finanzasjg/core/moneda/cotizaciones'
+import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
 import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
 import {
   calcularPrimerPeriodoImpacto,
@@ -93,7 +101,15 @@ function FormularioCompra({
 
   const [tarjetaId, setTarjetaId] = useState(original?.tarjeta_id ?? tarjetaInicial ?? '')
   const [descripcion, setDescripcion] = useState(original?.descripcion ?? '')
-  const [montoTotal, setMontoTotal] = useState(montoParaEditar(original?.monto_total))
+  const [montoTotal, setMontoTotal] = useState(
+    montoParaEditar(original?.moneda === 'USD' ? original.monto_original : original?.monto_total),
+  )
+  const [moneda, setMoneda] = useState<Moneda>(original?.moneda === 'USD' ? 'USD' : 'ARS')
+  const [cotizacion, setCotizacion] = useState(montoParaEditar(original?.cotizacion))
+  const [tipoCotizacion, setTipoCotizacion] = useState<TipoCotizacionGasto>(
+    (original?.tipo_cotizacion as TipoCotizacionGasto | null | undefined) ?? 'tarjeta',
+  )
+  const { data: cotizaciones } = useCotizaciones()
   const [cuotas, setCuotas] = useState(original ? String(original.cantidad_cuotas) : '')
   const [fechaCompra, setFechaCompra] = useState(original?.fecha_compra ?? hoyLocal())
   // Meses de diferencia con el primer vencimiento sugerido (se puede correr a mano).
@@ -111,7 +127,10 @@ function FormularioCompra({
 
   const activas = tarjetas.filter((t) => t.activa || t.id === original?.tarjeta_id)
   const tarjeta = activas.find((t) => t.id === tarjetaId)
-  const total = leerMonto(montoTotal)
+  const enDolares = moneda === 'USD'
+  const montoEscrito = leerMonto(montoTotal)
+  // Las cuotas y el presupuesto van siempre en pesos.
+  const total = enDolares ? aPesos(montoEscrito, leerMonto(cotizacion)) : montoEscrito
   const cantidad = parseInt(cuotas, 10)
 
   // Primer vencimiento sugerido segun el cierre de la tarjeta.
@@ -131,11 +150,23 @@ function FormularioCompra({
   const periodos =
     primerPeriodo && cantidad > 0 && total > 0 ? generarPeriodosCuotas(primerPeriodo, cantidad) : []
 
+  const elegirCotizacion = (tipo: TipoCotizacionGasto) => {
+    setTipoCotizacion(tipo)
+    const valor = tipo === 'manual' ? undefined : cotizaciones?.[tipo]?.valor
+    if (valor) setCotizacion(montoParaEditar(valor))
+  }
+
+  const elegirMoneda = (m: Moneda) => {
+    setMoneda(m)
+    if (m === 'USD' && !cotizacion) elegirCotizacion('tarjeta')
+  }
+
   const guardar = async () => {
     setError(null)
     if (!tarjetaId) return setError('Elegí una tarjeta.')
     if (!descripcion.trim()) return setError('Falta la descripción.')
-    if (!Number.isFinite(total) || total <= 0) return setError('El monto total debe ser mayor a 0.')
+    if (!(montoEscrito > 0)) return setError('El monto total debe ser mayor a 0.')
+    if (enDolares && !(leerMonto(cotizacion) > 0)) return setError('Cargá la cotización del dólar.')
     if (!Number.isInteger(cantidad) || cantidad < 1)
       return setError('La cantidad de cuotas debe ser 1 o más.')
     if (!primerPeriodo) return setError('Revisá la fecha de compra (AAAA-MM-DD).')
@@ -156,6 +187,10 @@ function FormularioCompra({
         primer_periodo_impacto: toPeriodo(primerPeriodo),
         categoria_plantilla_id: categoriaId,
         es_monto_variable: variable,
+        moneda,
+        monto_original: enDolares ? montoEscrito : null,
+        cotizacion: enDolares ? leerMonto(cotizacion) : null,
+        tipo_cotizacion: enDolares ? tipoCotizacion : null,
       }
       if (original) await editar.mutateAsync({ compraId: original.id, payload })
       else await registrar.mutateAsync(payload)
@@ -199,10 +234,21 @@ function FormularioCompra({
         onChangeText={setDescripcion}
         placeholder="Heladera, notebook…"
       />
+      <Campo etiqueta="Moneda">
+        <Chips
+          etiquetaAccesible="Moneda"
+          opciones={[
+            { valor: 'ARS', etiqueta: 'Pesos' },
+            { valor: 'USD', etiqueta: 'Dólares' },
+          ]}
+          valor={moneda}
+          onCambio={(v) => elegirMoneda(v as Moneda)}
+        />
+      </Campo>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 2 }}>
           <CampoTexto
-            etiqueta="Monto total"
+            etiqueta={enDolares ? 'Total en dólares' : 'Monto total'}
             value={montoTotal}
             onChangeText={setMontoTotal}
             keyboardType="decimal-pad"
@@ -219,6 +265,35 @@ function FormularioCompra({
           />
         </View>
       </View>
+      {enDolares && (
+        <>
+          <Campo etiqueta="Dólar">
+            <Chips
+              etiquetaAccesible="Tipo de dólar"
+              opciones={Object.entries(NOMBRE_COTIZACION).map(([valor, etiqueta]) => ({
+                valor,
+                etiqueta,
+              }))}
+              valor={tipoCotizacion}
+              onCambio={(v) => elegirCotizacion(v as TipoCotizacionGasto)}
+            />
+          </Campo>
+          <CampoTexto
+            etiqueta="Cotización"
+            value={cotizacion}
+            onChangeText={(v) => {
+              setCotizacion(v)
+              setTipoCotizacion('manual')
+            }}
+            keyboardType="decimal-pad"
+          />
+          <Texto variante="chico" tenue>
+            {total > 0
+              ? `Son ${formatCurrency(total)}. Todas las cuotas se calculan con esta cotización.`
+              : 'Cargá el monto y la cotización para ver cuánto es en pesos.'}
+          </Texto>
+        </>
+      )}
       <CampoTexto
         etiqueta="Fecha de compra (AAAA-MM-DD)"
         value={fechaCompra}
@@ -256,7 +331,7 @@ function FormularioCompra({
         <View style={{ flex: 1 }}>
           <Texto>Monto variable</Texto>
           <Texto variante="chico" tenue>
-            Para compras en dólares o con cuotas que cambian: después ajustás cada una.
+            Para compras con cuotas que cambian: después ajustás cada una.
           </Texto>
         </View>
         <Switch accessibilityLabel="Monto variable" value={variable} onValueChange={setVariable} />
@@ -265,6 +340,7 @@ function FormularioCompra({
         <Tarjeta>
           <Texto variante="chico" tenue>
             {cantidad} cuotas de {formatCurrency(total / cantidad)}
+            {enDolares ? ` (${formatUsd(montoEscrito / cantidad)})` : ''}
           </Texto>
           <Texto variante="chico" tenue>
             De {formatMonthLabel(periodos[0])} a {formatMonthLabel(periodos[periodos.length - 1])}
