@@ -120,13 +120,10 @@ const RE_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/
 const RE_PERIODO = /^\d{4}-\d{2}-01$/
 
 /**
- * Registra una compra en N cuotas via RPC.
- * El payload se normaliza a los tipos que espera la funcion de Postgres
- * (uuid / numeric / integer / date) para evitar 400 Bad Request.
+ * Valida y normaliza los datos de una compra a los tipos que esperan las
+ * funciones de Postgres (uuid / numeric / integer / date).
  */
-export async function registrarCompraCuotas(payload: DatosCompraCuotas) {
-  const supabase = getSupabase()
-
+function normalizarCompra(payload: DatosCompraCuotas) {
   const tarjeta_id = payload.tarjeta_id?.trim()
   const categoria_plantilla_id = payload.categoria_plantilla_id?.trim() || null
   const descripcion = payload.descripcion?.trim()
@@ -158,7 +155,7 @@ export async function registrarCompraCuotas(payload: DatosCompraCuotas) {
     throw new Error('El primer vencimiento debe ser el día 1 de un mes (YYYY-MM-01)')
   }
 
-  const { data, error } = await supabase.rpc('registrar_compra_cuotas', {
+  return {
     p_tarjeta_id: tarjeta_id,
     p_descripcion: descripcion,
     p_monto_total: monto_total,
@@ -166,12 +163,52 @@ export async function registrarCompraCuotas(payload: DatosCompraCuotas) {
     p_fecha_compra: fecha_compra,
     p_categoria_plantilla_id: categoria_plantilla_id,
     p_es_monto_variable: Boolean(payload.es_monto_variable),
+    p_primer_periodo_impacto: primer_periodo_impacto,
+  }
+}
+
+/** Registra una compra en N cuotas via RPC. */
+export async function registrarCompraCuotas(payload: DatosCompraCuotas) {
+  const supabase = getSupabase()
+  const datos = normalizarCompra(payload)
+  const { data, error } = await supabase.rpc('registrar_compra_cuotas', {
+    ...datos,
     // Sin valor se omite y la base usa su default (null: lo calcula ella).
-    p_primer_periodo_impacto: primer_periodo_impacto ?? undefined,
+    p_primer_periodo_impacto: datos.p_primer_periodo_impacto ?? undefined,
   })
 
   if (error) throw error
   return data
+}
+
+/**
+ * Corrige una compra ya registrada. Si cambian el monto, las cuotas o el primer
+ * vencimiento, la base rehace las cuotas de los meses abiertos.
+ */
+export async function editarCompraCuotas(compraId: string, payload: DatosCompraCuotas) {
+  const supabase = getSupabase()
+  const { p_primer_periodo_impacto, ...datos } = normalizarCompra(payload)
+  if (!p_primer_periodo_impacto) throw new Error('Indicá el mes del primer vencimiento')
+
+  const { error } = await supabase.rpc('editar_compra_cuotas', {
+    p_compra_cuota_id: compraId,
+    ...datos,
+    p_primer_periodo_impacto,
+  })
+  if (error) throw error
+}
+
+/** Borra una compra con todas sus cuotas (la base las elimina en cascada). */
+export async function eliminarCompraCuotas(compraId: string) {
+  const supabase = getSupabase()
+  const { error } = await supabase.from('compras_cuotas').delete().eq('id', compraId)
+
+  if (error?.message.includes('periodo cerrado')) {
+    throw new Error(
+      'Esta compra tiene cuotas en un mes cerrado. Reabrí ese mes para poder borrarla.',
+    )
+  }
+  if (error) throw error
 }
 
 export async function obtenerComprasCuotas(tarjetaId: string | null = null) {
@@ -237,6 +274,19 @@ export async function obtenerMovimientosCompraCuotas(compraId: string) {
       created_at
     `,
     )
+    .eq('compra_cuota_id', compraId)
+    .order('numero_cuota', { ascending: true })
+
+  if (error) throw error
+  return data || []
+}
+
+/** Todas las cuotas de una compra, tambien las de meses que todavia no se abrieron. */
+export async function obtenerCuotasDetalle(compraId: string) {
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('v_cuotas_detalle')
+    .select('numero_cuota, periodo, monto, pagada')
     .eq('compra_cuota_id', compraId)
     .order('numero_cuota', { ascending: true })
 
@@ -371,6 +421,8 @@ export async function obtenerCargosCredito(desdePeriodo: Periodo): Promise<Cargo
       fecha: m.fecha_transaccion,
       periodo: m.categorias_mensuales.fondos_mensuales.periodos_mes.periodo,
       tipo: m.compra_cuota_id ? 'cuota' : m.suscripcion_id ? 'suscripcion' : 'consumo',
+      compraId: m.compra_cuota_id,
+      suscripcionId: m.suscripcion_id,
       cuota: m.numero_cuota ? `${m.numero_cuota}/${m.total_cuotas}` : null,
     })
   }

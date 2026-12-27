@@ -62,7 +62,7 @@ export default function TarjetaCreditoCard({ tarjeta, resumen, onEdit, onDelete,
               onClick={async () => {
                 const ok = await confirm({
                   titulo: 'Eliminar tarjeta',
-                  mensaje: `¿Eliminar la tarjeta ${tarjeta.nombre}?`,
+                  mensaje: `¿Eliminar la tarjeta ${tarjeta.nombre}? También se borran sus compras en cuotas, con las cuotas ya cargadas en cada mes. No se puede deshacer.`,
                   textoConfirmar: 'Eliminar',
                   peligro: true,
                 })
@@ -105,9 +105,7 @@ export default function TarjetaCreditoCard({ tarjeta, resumen, onEdit, onDelete,
         {/* Barra de progreso */}
         <div className="mb-3 h-1.5 bg-white/20 rounded-full overflow-hidden">
           <div
-            className={`h-full transition-all ${
-              esAlerta ? 'bg-red-300' : 'bg-emerald-300'
-            }`}
+            className={`h-full transition-all ${esAlerta ? 'bg-red-300' : 'bg-emerald-300'}`}
             style={{ width: `${Math.min(porcentajeUsado, 100)}%` }}
           />
         </div>

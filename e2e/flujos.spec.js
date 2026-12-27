@@ -204,6 +204,32 @@ test('registrar una compra en cuotas', async ({ page }) => {
   })
 })
 
+test('corregir y borrar una compra en cuotas mal cargada', async ({ page }) => {
+  await page.goto('#/tarjetas')
+  const lista = page.getByRole('list', { name: 'Compras registradas' })
+  await lista.getByRole('button', { name: 'Editar Teléfono' }).click()
+  await expect(page.getByLabel('Categoría', { exact: true })).toHaveValue(
+    '22222222-2222-4222-8222-222222222222',
+  )
+  await page.getByLabel('Monto total ($)', { exact: true }).fill('2500000')
+  await expect(page.getByText('Al guardar se rehacen las cuotas')).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+
+  await expect.poll(() => escrituras('/rest/v1/rpc/editar_compra_cuotas').length).toBe(1)
+  expect(escrituras('/rest/v1/rpc/editar_compra_cuotas')[0].cuerpo).toMatchObject({
+    p_compra_cuota_id: '44444444-4444-4444-8444-444444444444',
+    p_monto_total: 2500000,
+    p_cantidad_cuotas: 5,
+    p_primer_periodo_impacto: PERIODO,
+  })
+  await expect(lista.getByText(/2\.500\.000,00 en 5 cuotas/)).toBeVisible()
+
+  await lista.getByRole('button', { name: 'Borrar Teléfono' }).click()
+  await page.getByRole('button', { name: 'Borrar', exact: true }).click()
+  await expect.poll(() => escrituras('/rest/v1/compras_cuotas').length).toBe(1)
+  await expect(lista).toHaveCount(0)
+})
+
 test('buscar movimientos en todos los meses', async ({ page }) => {
   await page.goto('#/movimientos')
   await expect(page.getByText('Coto')).toBeVisible()

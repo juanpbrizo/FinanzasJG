@@ -14,19 +14,34 @@ function aMesInput(fecha) {
 }
 
 /**
- * CompraCuotasForm: Formulario para registrar compra en N cuotas.
+ * CompraCuotasForm: Formulario para registrar compra en N cuotas, o corregirla
+ * si llega `compra`.
  * Incluye preview en vivo de la distribución de cuotas.
  */
-export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, isLoading }) {
-  const [tarjetaId, setTarjetaId] = useState('')
-  const [descripcion, setDescripcion] = useState('')
-  const [montoTotal, setMontoTotal] = useState('')
-  const [cantidadCuotas, setCantidadCuotas] = useState('')
-  const [fechaCompra, setFechaCompra] = useState(hoyLocal())
-  const [primerVencimiento, setPrimerVencimiento] = useState('')
-  const [fondoId, setFondoId] = useState('')
-  const [categoriaId, setCategoriaId] = useState('')
-  const [esMontVariable, setEsMontVariable] = useState(false)
+export default function CompraCuotasForm({
+  compra,
+  tarjetas,
+  fondosPlantilla,
+  onSubmit,
+  isLoading,
+}) {
+  const [tarjetaId, setTarjetaId] = useState(compra?.tarjeta_id ?? '')
+  const [descripcion, setDescripcion] = useState(compra?.descripcion ?? '')
+  const [montoTotal, setMontoTotal] = useState(String(compra?.monto_total ?? ''))
+  const [cantidadCuotas, setCantidadCuotas] = useState(String(compra?.cantidad_cuotas ?? ''))
+  const [fechaCompra, setFechaCompra] = useState(compra?.fecha_compra ?? hoyLocal())
+  const [primerVencimiento, setPrimerVencimiento] = useState(
+    compra?.primer_periodo_impacto?.slice(0, 7) ?? '',
+  )
+  const [fondoId, setFondoId] = useState(
+    fondosPlantilla?.find((f) =>
+      f.categorias_plantilla?.some((c) => c.id === compra?.categoria_plantilla_id),
+    )?.id ?? '',
+  )
+  const [categoriaId, setCategoriaId] = useState(
+    fondoId ? (compra?.categoria_plantilla_id ?? '') : '',
+  )
+  const [esMontVariable, setEsMontVariable] = useState(compra?.es_monto_variable ?? false)
   const [error, setError] = useState('')
 
   const tarjetaSeleccionada = tarjetas?.find((t) => t.id === tarjetaId)
@@ -70,6 +85,12 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
     primerPeriodo && cantidadCuotasNum > 0 && montoTotalNum > 0
       ? generarPeriodosCuotas(primerPeriodo, cantidadCuotasNum)
       : []
+
+  const cambiaPlan =
+    compra &&
+    (montoTotalNum !== Number(compra.monto_total) ||
+      cantidadCuotasNum !== compra.cantidad_cuotas ||
+      vencimientoEfectivo !== compra.primer_periodo_impacto.slice(0, 7))
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -116,6 +137,8 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
         categoria_plantilla_id: categoriaId,
         es_monto_variable: esMontVariable,
       })
+
+      if (compra) return
 
       // Limpia el formulario
       setTarjetaId('')
@@ -322,10 +345,17 @@ export default function CompraCuotasForm({ tarjetas, fondosPlantilla, onSubmit, 
         </div>
       )}
 
+      {cambiaPlan && (
+        <p className="text-xs text-slate-600">
+          Al guardar se rehacen las cuotas con estos datos. Se pierden los montos que hayas ajustado
+          a mano y el saldo recalculado.
+        </p>
+      )}
+
       {error && <div className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</div>}
 
       <Button type="submit" disabled={isLoading} className="w-full">
-        {isLoading ? 'Registrando...' : 'Registrar compra en cuotas'}
+        {isLoading ? 'Guardando...' : compra ? 'Guardar cambios' : 'Registrar compra en cuotas'}
       </Button>
     </form>
   )

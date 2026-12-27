@@ -154,6 +154,7 @@ export default function PantallaGasto() {
             ? `${original.mov.numero_cuota}/${original.mov.total_cuotas}`
             : null
         }
+        compraId={original?.mov.compra_cuota_id ?? null}
       />
     </>
   )
@@ -165,12 +166,14 @@ function FormularioGasto({
   idGasto,
   cerrado,
   cuota,
+  compraId,
 }: {
   fondos: Fondos
   inicial: Inicial
   idGasto?: string
   cerrado: boolean
   cuota: string | null
+  compraId: string | null
 }) {
   const editando = !!idGasto
   const crearGasto = useCrearGasto()
@@ -331,9 +334,17 @@ function FormularioGasto({
     <Formulario>
       {cerrado && <Texto tenue>El mes está cerrado: no se pueden cargar ni cambiar gastos.</Texto>}
       {esCuota && (
-        <Texto tenue>
-          Es la cuota {cuota} de una compra con tarjeta: se cambia desde Tarjetas.
-        </Texto>
+        <>
+          <Texto tenue>
+            Es la cuota {cuota} de una compra con tarjeta: se corrige o se borra desde la compra.
+          </Texto>
+          {compraId && (
+            <Boton
+              titulo="Ver la compra"
+              onPress={() => router.replace({ pathname: '/compra/[id]', params: { id: compraId } })}
+            />
+          )}
+        </>
       )}
       {!esCuota && (
         <Chips

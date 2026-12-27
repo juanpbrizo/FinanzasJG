@@ -1,11 +1,20 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
+import { router } from 'expo-router'
 import { formatCurrency, formatDate, formatMonthLabel } from '@finanzasjg/core/formatters'
-import type { ResumenTarjetaMes } from '@finanzasjg/core/tarjetas/resumenMes'
+import type { CargoCredito, ResumenTarjetaMes } from '@finanzasjg/core/tarjetas/resumenMes'
 import { useMarcarResumenPagado } from '@finanzasjg/core/tarjetas/hooks'
 import { Boton, Tarjeta, Texto } from './ui'
 
 const ETIQUETA_TIPO = { cuota: 'cuota', suscripcion: 'suscripción', consumo: 'un pago' }
+
+/** Abre la pantalla donde se corrige o borra el cargo. */
+function abrirCargo(c: CargoCredito) {
+  if (c.compraId) router.push({ pathname: '/compra/[id]', params: { id: c.compraId } })
+  else if (c.suscripcionId)
+    router.push({ pathname: '/suscripcion', params: { id: c.suscripcionId } })
+  else router.push({ pathname: '/gasto', params: { periodo: c.periodo, id: c.id } })
+}
 
 /** F4: un resumen de tarjeta a pagar, con el detalle desplegable. */
 export function ResumenAPagar({ resumen, titulo }: { resumen: ResumenTarjetaMes; titulo: string }) {
@@ -35,16 +44,25 @@ export function ResumenAPagar({ resumen, titulo }: { resumen: ResumenTarjetaMes;
       </Pressable>
       {abierto &&
         resumen.cargos.map((c) => (
-          <View
+          <Pressable
             key={c.id}
-            style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}
+            accessibilityRole="button"
+            accessibilityHint="Editar o borrar el cargo"
+            onPress={() => abrirCargo(c)}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              gap: 12,
+              paddingVertical: 6,
+              opacity: pressed ? 0.6 : 1,
+            })}
           >
             <Texto variante="chico" style={{ flex: 1 }} numberOfLines={1}>
               {c.descripcion}
               {c.cuota ? ` (${c.cuota})` : ''} · {ETIQUETA_TIPO[c.tipo]}
             </Texto>
             <Texto variante="chico">{formatCurrency(c.monto)}</Texto>
-          </View>
+          </Pressable>
         ))}
       <Boton
         secundario

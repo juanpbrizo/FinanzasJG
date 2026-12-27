@@ -1,17 +1,28 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Pressable, Switch, View } from 'react-native'
-import { Redirect, router, useLocalSearchParams } from 'expo-router'
-import { formatCurrency, formatMonthLabel, hoyLocal, toPeriodo } from '@finanzasjg/core/formatters'
+import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
+import {
+  formatCurrency,
+  formatMonthLabel,
+  hoyLocal,
+  parseLocalDate,
+  toPeriodo,
+} from '@finanzasjg/core/formatters'
 import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
 import {
   calcularPrimerPeriodoImpacto,
   generarPeriodosCuotas,
 } from '@finanzasjg/core/tarjetas/calcularImpacto'
-import { useRegistrarCompraCuotas, useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
+import {
+  useCompraCuota,
+  useEditarCompraCuotas,
+  useRegistrarCompraCuotas,
+  useTarjetas,
+} from '@finanzasjg/core/tarjetas/hooks'
 import { Chips } from '../../componentes/Chips'
 import { SelectorCategoria } from '../../componentes/SelectorCategoria'
-import { CampoTexto, Formulario, MensajeError } from '../../componentes/Formulario'
+import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../../componentes/Formulario'
 import { Boton, Campo, Cargando, Tarjeta, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { leerMonto } from '../../lib/monto'
@@ -19,30 +30,86 @@ import { useColores } from '../../lib/tema'
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** Registrar una compra con tarjeta en N cuotas. */
+type Compra = NonNullable<ReturnType<typeof useCompraCuota>['data']>
+type TarjetaCredito = NonNullable<ReturnType<typeof useTarjetas>['data']>[number]
+
+/** Registrar una compra con tarjeta en N cuotas, o corregirla si llega `id`. */
 export default function PantallaNuevaCompra() {
-  const c = useColores()
-  const params = useLocalSearchParams<{ tarjeta?: string }>()
+  const params = useLocalSearchParams<{ tarjeta?: string; id?: string }>()
   const { session } = useAuth()
   const { data: tarjetas, isLoading } = useTarjetas()
-  const { data: plantilla } = useFondosPlantilla()
-  const registrar = useRegistrarCompraCuotas()
-
-  const [tarjetaId, setTarjetaId] = useState(params.tarjeta ?? '')
-  const [descripcion, setDescripcion] = useState('')
-  const [montoTotal, setMontoTotal] = useState('')
-  const [cuotas, setCuotas] = useState('')
-  const [fechaCompra, setFechaCompra] = useState(hoyLocal())
-  // Meses de diferencia con el primer vencimiento sugerido (se puede correr a mano).
-  const [corrimiento, setCorrimiento] = useState(0)
-  const [categoriaId, setCategoriaId] = useState('')
-  const [variable, setVariable] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { data: compra, isLoading: cargandoCompra } = useCompraCuota(params.id)
 
   if (!session) return <Redirect href="/login" />
-  if (isLoading) return <Cargando />
+  if (isLoading || cargandoCompra) return <Cargando />
+  if (params.id && !compra)
+    return (
+      <Texto tenue style={{ padding: 16 }}>
+        No se encontró la compra.
+      </Texto>
+    )
+  return (
+    <>
+      <Stack.Screen options={{ title: params.id ? 'Editar compra' : 'Compra en cuotas' }} />
+      <FormularioCompra
+        original={params.id ? compra : undefined}
+        tarjetas={tarjetas ?? []}
+        tarjetaInicial={params.tarjeta}
+      />
+    </>
+  )
+}
 
-  const activas = (tarjetas ?? []).filter((t) => t.activa)
+/** Meses entre el primer vencimiento guardado y el que sugiere la tarjeta. */
+function corrimientoGuardado(compra: Compra, tarjeta: TarjetaCredito | undefined): number {
+  if (!tarjeta) return 0
+  const guardado = parseLocalDate(compra.primer_periodo_impacto)
+  const sugerido = calcularPrimerPeriodoImpacto(
+    compra.fecha_compra,
+    tarjeta.dia_cierre,
+    tarjeta.mes_impacto_offset,
+  )
+  return (
+    (guardado.getFullYear() - sugerido.getFullYear()) * 12 +
+    guardado.getMonth() -
+    sugerido.getMonth()
+  )
+}
+
+function FormularioCompra({
+  original,
+  tarjetas,
+  tarjetaInicial,
+}: {
+  original?: Compra
+  tarjetas: TarjetaCredito[]
+  tarjetaInicial?: string
+}) {
+  const c = useColores()
+  const { data: plantilla } = useFondosPlantilla()
+  const registrar = useRegistrarCompraCuotas()
+  const editar = useEditarCompraCuotas()
+  const guardando = registrar.isPending || editar.isPending
+
+  const [tarjetaId, setTarjetaId] = useState(original?.tarjeta_id ?? tarjetaInicial ?? '')
+  const [descripcion, setDescripcion] = useState(original?.descripcion ?? '')
+  const [montoTotal, setMontoTotal] = useState(montoParaEditar(original?.monto_total))
+  const [cuotas, setCuotas] = useState(original ? String(original.cantidad_cuotas) : '')
+  const [fechaCompra, setFechaCompra] = useState(original?.fecha_compra ?? hoyLocal())
+  // Meses de diferencia con el primer vencimiento sugerido (se puede correr a mano).
+  const [corrimiento, setCorrimiento] = useState(() =>
+    original
+      ? corrimientoGuardado(
+          original,
+          tarjetas.find((t) => t.id === original.tarjeta_id),
+        )
+      : 0,
+  )
+  const [categoriaId, setCategoriaId] = useState(original?.categoria_plantilla_id ?? '')
+  const [variable, setVariable] = useState(original?.es_monto_variable ?? false)
+  const [error, setError] = useState<string | null>(null)
+
+  const activas = tarjetas.filter((t) => t.activa || t.id === original?.tarjeta_id)
   const tarjeta = activas.find((t) => t.id === tarjetaId)
   const total = leerMonto(montoTotal)
   const cantidad = parseInt(cuotas, 10)
@@ -80,7 +147,7 @@ export default function PantallaNuevaCompra() {
       )
     }
     try {
-      await registrar.mutateAsync({
+      const payload = {
         tarjeta_id: tarjetaId,
         descripcion: descripcion.trim(),
         monto_total: total,
@@ -89,7 +156,9 @@ export default function PantallaNuevaCompra() {
         primer_periodo_impacto: toPeriodo(primerPeriodo),
         categoria_plantilla_id: categoriaId,
         es_monto_variable: variable,
-      })
+      }
+      if (original) await editar.mutateAsync({ compraId: original.id, payload })
+      else await registrar.mutateAsync(payload)
       router.back()
     } catch (e) {
       setError((e as Error).message)
@@ -104,6 +173,12 @@ export default function PantallaNuevaCompra() {
       </Formulario>
     )
   }
+
+  const cambiaPlan =
+    original &&
+    (total !== Number(original.monto_total) ||
+      cantidad !== original.cantidad_cuotas ||
+      (primerPeriodo && toPeriodo(primerPeriodo) !== original.primer_periodo_impacto))
 
   return (
     <Formulario>
@@ -197,9 +272,15 @@ export default function PantallaNuevaCompra() {
         </Tarjeta>
       )}
       <MensajeError>{error}</MensajeError>
+      {cambiaPlan ? (
+        <Texto variante="chico" tenue>
+          Al guardar se rehacen las cuotas con estos datos. Se pierden los montos que hayas ajustado
+          a mano y el saldo recalculado.
+        </Texto>
+      ) : null}
       <Boton
-        titulo={registrar.isPending ? 'Registrando…' : 'Registrar compra'}
-        desactivado={registrar.isPending}
+        titulo={guardando ? 'Guardando…' : original ? 'Guardar cambios' : 'Registrar compra'}
+        desactivado={guardando}
         onPress={guardar}
       />
     </Formulario>

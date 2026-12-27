@@ -1,4 +1,10 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import * as api from './api'
 import { desplazarPeriodo, hoyLocal, periodoActual } from '../formatters'
 import { armarResumenes } from './resumenMes'
@@ -7,6 +13,26 @@ import { armarResumenes } from './resumenMes'
  * Hooks customizados para tarjetas y compras en cuotas.
  * Integrados con TanStack Query v5 para cache y invalidación.
  */
+
+/** Todo lo que muestra compras, cuotas o los gastos del mes que salen de ellas. */
+function refrescarCompras(queryClient: QueryClient) {
+  const claves = [
+    'compras_cuotas',
+    'compra_cuota',
+    'cuotas_detalle',
+    'movimientos_compra',
+    'estado_compra',
+    'estado_compras',
+    'tarjetas_resumen',
+    'resumen',
+    'fondos',
+    'movimientos_periodo',
+    'metas',
+    'analytics_anual',
+    'cargos_sin_categoria',
+  ]
+  for (const clave of claves) queryClient.invalidateQueries({ queryKey: [clave] })
+}
 
 // ============================================================================
 // QUERY HOOKS (Lectura)
@@ -50,6 +76,15 @@ export function useMovimientosCompraCuotas(compraId: string | null | undefined) 
   return useQuery({
     queryKey: ['movimientos_compra', compraId],
     queryFn: () => api.obtenerMovimientosCompraCuotas(compraId as string),
+    staleTime: 1000 * 60,
+    enabled: !!compraId,
+  })
+}
+
+export function useCuotasDetalle(compraId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['cuotas_detalle', compraId],
+    queryFn: () => api.obtenerCuotasDetalle(compraId as string),
     staleTime: 1000 * 60,
     enabled: !!compraId,
   })
@@ -154,19 +189,33 @@ export function useRegistrarCompraCuotas() {
 
   return useMutation({
     mutationFn: api.registrarCompraCuotas,
-    onSuccess: () => {
-      // Invalida listas de compras
-      queryClient.invalidateQueries({ queryKey: ['compras_cuotas'] })
-      queryClient.invalidateQueries({ queryKey: ['estado_compras'] })
-      queryClient.invalidateQueries({ queryKey: ['movimientos_compra'] })
+    onSuccess: () => refrescarCompras(queryClient),
+  })
+}
 
-      // El comprometido de la tarjeta sube por el monto total de la compra
-      queryClient.invalidateQueries({ queryKey: ['tarjetas_resumen'] })
+/** Corrige una compra ya registrada (tarjeta, monto, cuotas, fecha, categoria). */
+export function useEditarCompraCuotas() {
+  const queryClient = useQueryClient()
 
-      // Invalida resúmenes de presupuesto (nueva compra afecta proyecciones)
-      queryClient.invalidateQueries({ queryKey: ['resumen'] })
-      queryClient.invalidateQueries({ queryKey: ['fondos'] })
-    },
+  return useMutation({
+    mutationFn: ({
+      compraId,
+      payload,
+    }: {
+      compraId: string
+      payload: Parameters<typeof api.editarCompraCuotas>[1]
+    }) => api.editarCompraCuotas(compraId, payload),
+    onSuccess: () => refrescarCompras(queryClient),
+  })
+}
+
+/** Borra una compra con todas sus cuotas. */
+export function useEliminarCompraCuotas() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: api.eliminarCompraCuotas,
+    onSuccess: () => refrescarCompras(queryClient),
   })
 }
 
@@ -181,16 +230,7 @@ export function useActualizarCuotaIndividual() {
       movimientoId: string
       nuevoMonto: Parameters<typeof api.actualizarCuotaIndividual>[1]
     }) => api.actualizarCuotaIndividual(movimientoId, nuevoMonto),
-    onSuccess: () => {
-      // Invalida movimientos y estados
-      queryClient.invalidateQueries({ queryKey: ['movimientos_compra'] })
-      queryClient.invalidateQueries({ queryKey: ['estado_compra'] })
-      queryClient.invalidateQueries({ queryKey: ['estado_compras'] })
-
-      // Invalida resúmenes (cambio en gasto afecta dashboards)
-      queryClient.invalidateQueries({ queryKey: ['resumen'] })
-      queryClient.invalidateQueries({ queryKey: ['fondos'] })
-    },
+    onSuccess: () => refrescarCompras(queryClient),
   })
 }
 
@@ -205,15 +245,7 @@ export function useRecalcularCuotasPendientes() {
       compraId: string
       nuevoSaldo: Parameters<typeof api.recalcularCuotasPendientes>[1]
     }) => api.recalcularCuotasPendientes(compraId, nuevoSaldo),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['compras_cuotas'] })
-      queryClient.invalidateQueries({ queryKey: ['tarjetas_resumen'] })
-      queryClient.invalidateQueries({ queryKey: ['movimientos_compra'] })
-      queryClient.invalidateQueries({ queryKey: ['estado_compra'] })
-      queryClient.invalidateQueries({ queryKey: ['estado_compras'] })
-      queryClient.invalidateQueries({ queryKey: ['resumen'] })
-      queryClient.invalidateQueries({ queryKey: ['fondos'] })
-    },
+    onSuccess: () => refrescarCompras(queryClient),
   })
 }
 
@@ -257,8 +289,7 @@ export function useMarcarResumenPagado() {
       periodoPago: string
       pagado: boolean
     }) => api.marcarResumenPagado(tarjetaId, periodoPago, pagado),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['fondos', 'resumenes_a_pagar'] })
-    },
+    // Las cuotas de un resumen pagado cuentan como pagadas en su compra.
+    onSuccess: () => refrescarCompras(queryClient),
   })
 }
