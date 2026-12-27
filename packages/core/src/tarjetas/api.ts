@@ -1,5 +1,6 @@
 import { getSupabase } from '../supabase'
 import type { CambiosFila, FechaISO, Periodo } from '../tipos'
+import { aPesos, type Moneda, type TipoCotizacionGasto } from '../moneda/cotizaciones'
 import { claveResumen, type CargoCredito } from './resumenMes'
 
 /** Datos del formulario de tarjeta (los numeros pueden venir como texto). */
@@ -15,11 +16,16 @@ export interface DatosCompraCuotas {
   tarjeta_id: string
   categoria_plantilla_id?: string | null
   descripcion: string
+  /** Siempre en pesos. En dolares se recalcula con monto_original y cotizacion. */
   monto_total: number | string
   cantidad_cuotas: number | string
   fecha_compra: FechaISO
   es_monto_variable?: boolean
   primer_periodo_impacto?: Periodo | null
+  moneda?: Moneda
+  monto_original?: number | null
+  cotizacion?: number | null
+  tipo_cotizacion?: TipoCotizacionGasto | null
 }
 
 export interface ResumenTarjeta {
@@ -124,10 +130,13 @@ const RE_PERIODO = /^\d{4}-\d{2}-01$/
  * funciones de Postgres (uuid / numeric / integer / date).
  */
 function normalizarCompra(payload: DatosCompraCuotas) {
+  const enDolares = payload.moneda === 'USD'
+  const monto_original = Number(payload.monto_original)
+  const cotizacion = Number(payload.cotizacion)
   const tarjeta_id = payload.tarjeta_id?.trim()
   const categoria_plantilla_id = payload.categoria_plantilla_id?.trim() || null
   const descripcion = payload.descripcion?.trim()
-  const monto_total = Number(payload.monto_total)
+  const monto_total = enDolares ? aPesos(monto_original, cotizacion) : Number(payload.monto_total)
   const cantidad_cuotas = parseInt(String(payload.cantidad_cuotas), 10)
   const fecha_compra = payload.fecha_compra
 
@@ -139,6 +148,12 @@ function normalizarCompra(payload: DatosCompraCuotas) {
   }
   if (!descripcion) {
     throw new Error('La descripción es obligatoria')
+  }
+  if (enDolares && !(monto_original > 0)) {
+    throw new Error('El monto en dólares debe ser un número mayor a 0')
+  }
+  if (enDolares && !(cotizacion > 0)) {
+    throw new Error('Cargá la cotización del dólar')
   }
   if (!Number.isFinite(monto_total) || monto_total <= 0) {
     throw new Error('El monto total debe ser un número mayor a 0')
@@ -164,6 +179,13 @@ function normalizarCompra(payload: DatosCompraCuotas) {
     p_categoria_plantilla_id: categoria_plantilla_id,
     p_es_monto_variable: Boolean(payload.es_monto_variable),
     p_primer_periodo_impacto: primer_periodo_impacto,
+    // En pesos se omiten y la base usa sus valores por defecto.
+    ...(enDolares && {
+      p_moneda: 'USD',
+      p_monto_original: monto_original,
+      p_cotizacion: cotizacion,
+      p_tipo_cotizacion: payload.tipo_cotizacion ?? 'manual',
+    }),
   }
 }
 
@@ -213,20 +235,7 @@ export async function eliminarCompraCuotas(compraId: string) {
 
 export async function obtenerComprasCuotas(tarjetaId: string | null = null) {
   const supabase = getSupabase()
-  let query = supabase.from('compras_cuotas').select(`
-    id,
-    tarjeta_id,
-    descripcion,
-    monto_total,
-    cantidad_cuotas,
-    fecha_compra,
-    primer_periodo_impacto,
-    categoria_plantilla_id,
-    es_monto_variable,
-    saldo_recalculado,
-    recalculo_desde_cuota,
-    created_at
-  `)
+  let query = supabase.from('compras_cuotas').select('*')
 
   if (tarjetaId) {
     query = query.eq('tarjeta_id', tarjetaId)

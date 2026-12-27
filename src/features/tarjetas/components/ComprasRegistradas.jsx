@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import { formatCurrency } from '@finanzasjg/core/formatters'
+import { detalleMoneda } from '@finanzasjg/core/moneda/cotizaciones'
 import {
   useEditarCompraCuotas,
   useEliminarCompraCuotas,
@@ -57,6 +58,9 @@ export default function ComprasRegistradas({ compras, tarjetas, fondosPlantilla 
                   {tarjeta?.nombre} · {formatCurrency(compra.monto_total)} en{' '}
                   {compra.cantidad_cuotas} {compra.cantidad_cuotas === 1 ? 'cuota' : 'cuotas'}
                 </p>
+                {detalleMoneda(compra) && (
+                  <p className="text-xs text-slate-500">{detalleMoneda(compra)}</p>
+                )}
                 {estado && (
                   <p className="text-xs text-slate-500">
                     Pagado {formatCurrency(estado.total_pagado_acumulado)} · falta{' '}

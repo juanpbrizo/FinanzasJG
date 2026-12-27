@@ -5,6 +5,8 @@ import {
   generarPeriodosCuotas,
 } from '@finanzasjg/core/tarjetas/calcularImpacto'
 import { formatCurrency, formatMonthLabel } from '@finanzasjg/core/formatters'
+import { aPesos, formatUsd, NOMBRE_COTIZACION } from '@finanzasjg/core/moneda/cotizaciones'
+import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 
@@ -27,7 +29,13 @@ export default function CompraCuotasForm({
 }) {
   const [tarjetaId, setTarjetaId] = useState(compra?.tarjeta_id ?? '')
   const [descripcion, setDescripcion] = useState(compra?.descripcion ?? '')
-  const [montoTotal, setMontoTotal] = useState(String(compra?.monto_total ?? ''))
+  const [montoTotal, setMontoTotal] = useState(
+    String((compra?.moneda === 'USD' ? compra.monto_original : compra?.monto_total) ?? ''),
+  )
+  const [moneda, setMoneda] = useState(compra?.moneda === 'USD' ? 'USD' : 'ARS')
+  const [cotizacion, setCotizacion] = useState(String(compra?.cotizacion ?? ''))
+  const [tipoCotizacion, setTipoCotizacion] = useState(compra?.tipo_cotizacion ?? 'tarjeta')
+  const { data: cotizaciones } = useCotizaciones()
   const [cantidadCuotas, setCantidadCuotas] = useState(String(compra?.cantidad_cuotas ?? ''))
   const [fechaCompra, setFechaCompra] = useState(compra?.fecha_compra ?? hoyLocal())
   const [primerVencimiento, setPrimerVencimiento] = useState(
@@ -46,7 +54,22 @@ export default function CompraCuotasForm({
 
   const tarjetaSeleccionada = tarjetas?.find((t) => t.id === tarjetaId)
   const cantidadCuotasNum = parseInt(cantidadCuotas, 10) || 0
-  const montoTotalNum = parseFloat(montoTotal) || 0
+  const enDolares = moneda === 'USD'
+  const montoEscrito = parseFloat(montoTotal) || 0
+  const cotizacionNum = parseFloat(cotizacion) || 0
+  // Las cuotas y el presupuesto van siempre en pesos.
+  const montoTotalNum = enDolares ? aPesos(montoEscrito, cotizacionNum) : montoEscrito
+
+  const elegirCotizacion = (tipo) => {
+    setTipoCotizacion(tipo)
+    const valor = tipo === 'manual' ? undefined : cotizaciones?.[tipo]?.valor
+    if (valor) setCotizacion(String(valor))
+  }
+
+  const elegirMoneda = (valor) => {
+    setMoneda(valor)
+    if (valor === 'USD' && !cotizacion) elegirCotizacion('tarjeta')
+  }
 
   // Categorías filtradas según fondo seleccionado
   const categoriasFiltradas = useMemo(() => {
@@ -121,6 +144,11 @@ export default function CompraCuotasForm({
       return
     }
 
+    if (enDolares && cotizacionNum <= 0) {
+      setError('Cargá la cotización del dólar')
+      return
+    }
+
     if (parseFloat(montoTotal) <= 0 || parseInt(cantidadCuotas, 10) < 1) {
       setError('Monto y cantidad de cuotas inválidos')
       return
@@ -130,12 +158,16 @@ export default function CompraCuotasForm({
       await onSubmit({
         tarjeta_id: tarjetaId,
         descripcion: descripcion.trim(),
-        monto_total: parseFloat(montoTotal),
+        monto_total: montoTotalNum,
         cantidad_cuotas: parseInt(cantidadCuotas, 10),
         fecha_compra: fechaCompra,
         primer_periodo_impacto: `${vencimientoEfectivo}-01`,
         categoria_plantilla_id: categoriaId,
         es_monto_variable: esMontVariable,
+        moneda,
+        monto_original: enDolares ? montoEscrito : null,
+        cotizacion: enDolares ? cotizacionNum : null,
+        tipo_cotizacion: enDolares ? tipoCotizacion : null,
       })
 
       if (compra) return
@@ -144,6 +176,9 @@ export default function CompraCuotasForm({
       setTarjetaId('')
       setDescripcion('')
       setMontoTotal('')
+      setMoneda('ARS')
+      setCotizacion('')
+      setTipoCotizacion('tarjeta')
       setCantidadCuotas('')
       setFechaCompra(hoyLocal())
       setPrimerVencimiento('')
@@ -198,17 +233,39 @@ export default function CompraCuotasForm({
         />
       </div>
 
+      <div role="radiogroup" aria-label="Moneda" className="flex gap-2">
+        {[
+          ['ARS', 'Pesos'],
+          ['USD', 'Dólares'],
+        ].map(([valor, texto]) => (
+          <button
+            key={valor}
+            type="button"
+            role="radio"
+            aria-checked={moneda === valor}
+            onClick={() => elegirMoneda(valor)}
+            className={`rounded-full px-3 py-1 text-sm font-medium ring-1 ${
+              moneda === valor
+                ? 'bg-slate-900 text-white ring-slate-900'
+                : 'bg-white text-slate-700 ring-slate-300'
+            }`}
+          >
+            {texto}
+          </button>
+        ))}
+      </div>
+
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-slate-900" htmlFor="compra-monto-total">
-            Monto total ($)
+            {enDolares ? 'Monto total (USD)' : 'Monto total ($)'}
           </label>
           <Input
             id="compra-monto-total"
             type="number"
             value={montoTotal}
             onChange={(e) => setMontoTotal(e.target.value)}
-            placeholder="120000"
+            placeholder={enDolares ? '500' : '120000'}
             step="0.01"
           />
         </div>
@@ -230,6 +287,57 @@ export default function CompraCuotasForm({
           />
         </div>
       </div>
+
+      {enDolares && (
+        <div className="space-y-2 rounded-md bg-slate-50 p-3">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label
+                className="block text-sm font-medium text-slate-900"
+                htmlFor="compra-tipo-cotizacion"
+              >
+                Dólar
+              </label>
+              <select
+                id="compra-tipo-cotizacion"
+                value={tipoCotizacion}
+                onChange={(e) => elegirCotizacion(e.target.value)}
+                className="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              >
+                {Object.entries(NOMBRE_COTIZACION).map(([tipo, nombre]) => (
+                  <option key={tipo} value={tipo}>
+                    {nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                className="block text-sm font-medium text-slate-900"
+                htmlFor="compra-cotizacion"
+              >
+                Cotización
+              </label>
+              <Input
+                id="compra-cotizacion"
+                type="number"
+                value={cotizacion}
+                onChange={(e) => {
+                  setCotizacion(e.target.value)
+                  setTipoCotizacion('manual')
+                }}
+                step="0.01"
+                min="0"
+              />
+            </div>
+          </div>
+          <p className="text-sm text-slate-600" aria-live="polite">
+            {montoTotalNum > 0
+              ? `Son ${formatCurrency(montoTotalNum)}. Todas las cuotas se calculan con esta cotización.`
+              : 'Cargá el monto y la cotización para ver cuánto es en pesos.'}
+          </p>
+        </div>
+      )}
 
       <div>
         <label
@@ -331,7 +439,8 @@ export default function CompraCuotasForm({
       {periodosPreview.length > 0 && (
         <div className="rounded-lg bg-slate-50 p-3">
           <p className="mb-2 text-sm font-medium text-slate-900">
-            Preview: {cantidadCuotasNum} cuotas de {formatCurrency(montoPorCuota)} desde{' '}
+            Preview: {cantidadCuotasNum} cuotas de {formatCurrency(montoPorCuota)}
+            {enDolares && ` (${formatUsd(montoEscrito / cantidadCuotasNum)})`} desde{' '}
             {formatMonthLabel(primerPeriodo)}
           </p>
           <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">

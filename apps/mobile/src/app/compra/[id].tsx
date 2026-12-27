@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import { formatCurrency, formatMonthLabel } from '@finanzasjg/core/formatters'
+import { detalleMoneda } from '@finanzasjg/core/moneda/cotizaciones'
 import {
   useActualizarCuotaIndividual,
   useCompraCuota,
@@ -114,6 +115,11 @@ export default function PantallaCompra() {
           <Texto tenue>Total</Texto>
           <Texto style={{ fontWeight: '600' }}>{formatCurrency(totalVigente)}</Texto>
         </View>
+        {detalleMoneda(compra) && (
+          <Texto variante="chico" tenue>
+            Compra de {detalleMoneda(compra)}
+          </Texto>
+        )}
         {cambioTotal && (
           <Texto variante="chico" tenue>
             La cargaste por {formatCurrency(compra.monto_total)} y después cambiaste las cuotas o el
