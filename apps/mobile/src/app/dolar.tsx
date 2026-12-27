@@ -12,10 +12,10 @@ import {
   useCotizaciones,
   useGuardarCotizaciones,
 } from '@finanzasjg/core/moneda/hooks'
-import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
+import { CampoMonto, Formulario, MensajeError } from '../componentes/Formulario'
 import { Boton, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
-import { leerMonto } from '../lib/monto'
+import { leerMonto, montoParaEditar } from '../lib/monto'
 
 const fechaHora = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -68,11 +68,10 @@ function FormularioDolar({ cotizaciones }: { cotizaciones: Cotizaciones }) {
       </Texto>
       {TIPOS_COTIZACION.map((tipo) => (
         <View key={tipo} style={{ gap: 2 }}>
-          <CampoTexto
+          <CampoMonto
             etiqueta={`Dólar ${NOMBRE_COTIZACION[tipo]}`}
             value={valores[tipo]}
             onChangeText={(v) => setValores((prev) => ({ ...prev, [tipo]: v }))}
-            keyboardType="decimal-pad"
           />
           {cotizaciones[tipo] && (
             <Texto variante="chico" tenue>

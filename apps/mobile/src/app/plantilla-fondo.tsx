@@ -7,11 +7,11 @@ import {
   useFondosPlantilla,
 } from '@finanzasjg/core/presupuesto/hooks'
 import { Chips } from '../componentes/Chips'
-import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
+import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { confirmar } from '../lib/confirmar'
-import { leerMonto } from '../lib/monto'
+import { leerMonto, montoParaEditar } from '../lib/monto'
 import { TIPOS_FONDO, type TipoFondo } from '../lib/tiposFondo'
 
 type Fondo = NonNullable<ReturnType<typeof useFondosPlantilla>['data']>[number]
@@ -88,11 +88,10 @@ function FormularioFondo({ original }: { original?: Fondo }) {
         onChangeText={setNombre}
         placeholder="Casa, Auto…"
       />
-      <CampoTexto
+      <CampoMonto
         etiqueta="Monto sugerido por mes"
         value={monto}
         onChangeText={setMonto}
-        keyboardType="decimal-pad"
         placeholder="0"
       />
       <Campo etiqueta="Tipo">

@@ -14,10 +14,10 @@ import {
   origenesDePlata,
 } from '@finanzasjg/core/presupuesto/moverPlata'
 import { Chips } from '../componentes/Chips'
-import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
+import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
-import { leerMonto } from '../lib/monto'
+import { leerMonto, montoParaEditar } from '../lib/monto'
 
 /** Pasar plata a un fondo: desde lo sin asignar del mes o desde otro fondo. */
 export default function PantallaTransferencia() {
@@ -98,12 +98,11 @@ export default function PantallaTransferencia() {
           {fondoDestino?.nombre} está pasado por {formatCurrency(faltante)}
         </Texto>
       )}
-      <CampoTexto
+      <CampoMonto
         etiqueta="Monto"
         grande
         value={monto}
         onChangeText={setMonto}
-        keyboardType="decimal-pad"
         placeholder="0,00"
       />
       <CampoTexto

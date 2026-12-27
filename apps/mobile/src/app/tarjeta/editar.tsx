@@ -7,11 +7,11 @@ import {
   useEliminarTarjeta,
   useTarjetas,
 } from '@finanzasjg/core/tarjetas/hooks'
-import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../../componentes/Formulario'
+import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../../componentes/Formulario'
 import { Boton, Cargando, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { confirmar } from '../../lib/confirmar'
-import { leerMonto } from '../../lib/monto'
+import { leerMonto, montoParaEditar } from '../../lib/monto'
 
 type Tarjeta = NonNullable<ReturnType<typeof useTarjetas>['data']>[number]
 
@@ -107,13 +107,7 @@ function FormularioTarjeta({ original }: { original?: Tarjeta }) {
         onChangeText={setNombre}
         placeholder="Visa Galicia"
       />
-      <CampoTexto
-        etiqueta="Límite total"
-        value={limite}
-        onChangeText={setLimite}
-        keyboardType="decimal-pad"
-        placeholder="0"
-      />
+      <CampoMonto etiqueta="Límite total" value={limite} onChangeText={setLimite} placeholder="0" />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <CampoTexto

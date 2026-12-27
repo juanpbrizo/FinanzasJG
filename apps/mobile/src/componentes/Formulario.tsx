@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import {
   KeyboardAvoidingView,
   Platform,
@@ -6,6 +6,7 @@ import {
   TextInput,
   type TextInputProps,
 } from 'react-native'
+import { formatearMontoEscrito } from '../lib/monto'
 import { fuente, useColores } from '../lib/tema'
 import { Campo, Texto, estilosCampo } from './ui'
 
@@ -58,6 +59,25 @@ export function CampoTexto({
   )
 }
 
+/** Campo para montos: agrega los puntos de miles mientras se escribe. */
+export function CampoMonto({
+  value,
+  onChangeText,
+  ...props
+}: Omit<ComponentProps<typeof CampoTexto>, 'value' | 'onChangeText'> & {
+  value: string
+  onChangeText: (texto: string) => void
+}) {
+  return (
+    <CampoTexto
+      keyboardType="decimal-pad"
+      {...props}
+      value={value}
+      onChangeText={(texto) => onChangeText(formatearMontoEscrito(texto, value))}
+    />
+  )
+}
+
 export function MensajeError({ children }: { children: ReactNode }) {
   const c = useColores()
   if (!children) return null
@@ -68,10 +88,4 @@ export function MensajeError({ children }: { children: ReactNode }) {
       {children}
     </Texto>
   )
-}
-
-/** Muestra un monto guardado (numero) en el formato que se escribe: "1234,5". */
-export function montoParaEditar(monto: number | string | null | undefined): string {
-  const n = Number(monto)
-  return Number.isFinite(n) && n !== 0 ? String(n).replace('.', ',') : ''
 }

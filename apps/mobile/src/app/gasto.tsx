@@ -29,14 +29,14 @@ import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
 import type { MedioPago } from '@finanzasjg/core/tipos'
 import { resolverUltimoGasto, type UltimoGasto } from '@finanzasjg/core/ultimoGasto'
 import { Chips } from '../componentes/Chips'
-import { CampoTexto, Formulario, MensajeError, montoParaEditar } from '../componentes/Formulario'
+import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { avisarSiCruzaUmbral } from '../lib/avisos'
 import { esErrorDeRed } from '../lib/cola'
 import { confirmar } from '../lib/confirmar'
 import { MEDIOS_PAGO } from '../lib/medios'
-import { leerMonto } from '../lib/monto'
+import { leerMonto, montoParaEditar } from '../lib/monto'
 import { usePendientes } from '../lib/pendientes'
 import { guardarUltimoGasto, leerUltimoGasto } from '../lib/ultimoGasto'
 
@@ -68,9 +68,12 @@ function buscarGasto(fondos: Fondos | undefined, id: string | undefined) {
   return null
 }
 
-/** Cargar un gasto nuevo, o editarlo/borrarlo si llega `id`. */
+/**
+ * Cargar un gasto nuevo, o editarlo/borrarlo si llega `id`. Con `fondo` (se entra
+ * desde el detalle de un fondo) el gasto nuevo va a ese fondo y no se ofrecen otros.
+ */
 export default function PantallaGasto() {
-  const params = useLocalSearchParams<{ periodo?: string; id?: string }>()
+  const params = useLocalSearchParams<{ periodo?: string; id?: string; fondo?: string }>()
   const periodo = params.periodo ?? periodoActual()
   const { session } = useAuth()
   const { data: periodoData } = usePeriodo(periodo)
@@ -106,6 +109,8 @@ export default function PantallaGasto() {
     )
   }
 
+  const fondoFijo = editando ? undefined : fondos.find((f) => f.id === params.fondo)
+
   let inicial: Inicial
   if (original) {
     inicial = {
@@ -126,9 +131,16 @@ export default function PantallaGasto() {
   } else {
     // Gasto nuevo: arranca con el fondo, la categoria y el medio de pago de la ultima vez.
     const previo = resolverUltimoGasto(fondos, ultimo)
+    const categoriasFijas = fondoFijo?.categorias_mensuales ?? []
+    const categoriaFija =
+      previo.fondo_id === fondoFijo?.id
+        ? previo.categoria_mensual_id
+        : categoriasFijas.length === 1
+          ? categoriasFijas[0].id
+          : ''
     inicial = {
-      fondoId: previo.fondo_id,
-      categoriaId: previo.categoria_mensual_id,
+      fondoId: fondoFijo?.id ?? previo.fondo_id,
+      categoriaId: fondoFijo ? categoriaFija : previo.categoria_mensual_id,
       medioPago: previo.medio_pago as MedioPago,
       monto: '',
       descripcion: '',
@@ -146,6 +158,7 @@ export default function PantallaGasto() {
       {titulo}
       <FormularioGasto
         fondos={fondos}
+        fondoFijo={!!fondoFijo}
         inicial={inicial}
         idGasto={params.id}
         cerrado={periodoData?.estado === 'cerrado'}
@@ -162,6 +175,7 @@ export default function PantallaGasto() {
 
 function FormularioGasto({
   fondos,
+  fondoFijo,
   inicial,
   idGasto,
   cerrado,
@@ -169,6 +183,8 @@ function FormularioGasto({
   compraId,
 }: {
   fondos: Fondos
+  /** Se entro desde un fondo: el gasto va ahi y no se elige otro. */
+  fondoFijo: boolean
   inicial: Inicial
   idGasto?: string
   cerrado: boolean
@@ -202,11 +218,20 @@ function FormularioGasto({
   const [reglaAplicada, setReglaAplicada] = useState<Regla | null>(null)
   const [recordar, setRecordar] = useState(false)
 
+  // El error es del intento anterior: al corregir un campo deja de valer.
+  const alCambiar =
+    <T,>(fijar: (valor: T) => void) =>
+    (valor: T) => {
+      setError(null)
+      fijar(valor)
+    }
+
   const cambiarDescripcion = (texto: string) => {
     setDescripcion(texto)
     if (categoriaManual) return
     const regla = buscarRegla(texto, reglas ?? [])
-    const destino = regla ? categoriaDelMes(fondos, regla.categoria_plantilla_id) : null
+    const posibles = fondoFijo ? fondos.filter((f) => f.id === fondoId) : fondos
+    const destino = regla ? categoriaDelMes(posibles, regla.categoria_plantilla_id) : null
     setReglaAplicada(destino ? regla : null)
     if (destino) {
       setFondoId(destino.fondo_id)
@@ -225,12 +250,14 @@ function FormularioGasto({
       : null
 
   const elegirCotizacion = (tipo: TipoCotizacionGasto) => {
+    setError(null)
     setTipoCotizacion(tipo)
     const valor = tipo === 'manual' ? undefined : cotizaciones?.[tipo]?.valor
-    if (valor) setCotizacion(String(valor).replace('.', ','))
+    if (valor) setCotizacion(montoParaEditar(valor))
   }
 
   const elegirMoneda = (m: Moneda) => {
+    setError(null)
     setMoneda(m)
     if (m === 'USD' && !cotizacion)
       elegirCotizacion(medioPago === 'credito' ? 'tarjeta' : 'oficial')
@@ -357,12 +384,11 @@ function FormularioGasto({
           onCambio={(v) => !soloLectura && elegirMoneda(v as Moneda)}
         />
       )}
-      <CampoTexto
+      <CampoMonto
         etiqueta={moneda === 'USD' ? 'Monto en dólares' : 'Monto'}
         grande
         value={monto}
-        onChangeText={setMonto}
-        keyboardType="decimal-pad"
+        onChangeText={alCambiar(setMonto)}
         placeholder="0,00"
         autoFocus={!editando}
         editable={!soloLectura}
@@ -380,14 +406,13 @@ function FormularioGasto({
               onCambio={(v) => !soloLectura && elegirCotizacion(v as TipoCotizacionGasto)}
             />
           </Campo>
-          <CampoTexto
+          <CampoMonto
             etiqueta="Cotización"
             value={cotizacion}
-            onChangeText={(v) => {
+            onChangeText={alCambiar((v: string) => {
               setCotizacion(v)
               setTipoCotizacion('manual')
-            }}
-            keyboardType="decimal-pad"
+            })}
             editable={!soloLectura}
           />
           <Texto tenue>
@@ -400,23 +425,28 @@ function FormularioGasto({
       <CampoTexto
         etiqueta="Descripción"
         value={descripcion}
-        onChangeText={cambiarDescripcion}
+        onChangeText={alCambiar(cambiarDescripcion)}
         placeholder="Supermercado, nafta…"
         editable={!soloLectura}
       />
       <Campo etiqueta="Fondo">
-        <Chips
-          etiquetaAccesible="Fondo"
-          opciones={fondos.map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
-          valor={fondoId}
-          onCambio={(id) => {
-            if (soloLectura) return
-            setCategoriaManual(true)
-            setReglaAplicada(null)
-            setFondoId(id)
-            setCategoriaId('')
-          }}
-        />
+        {fondoFijo ? (
+          <Texto style={{ fontWeight: '700' }}>{fondo?.nombre}</Texto>
+        ) : (
+          <Chips
+            etiquetaAccesible="Fondo"
+            opciones={fondos.map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
+            valor={fondoId}
+            onCambio={(id) => {
+              if (soloLectura) return
+              setError(null)
+              setCategoriaManual(true)
+              setReglaAplicada(null)
+              setFondoId(id)
+              setCategoriaId('')
+            }}
+          />
+        )}
       </Campo>
       {fondo && (
         <Campo etiqueta="Categoría">
@@ -427,6 +457,7 @@ function FormularioGasto({
               valor={categoriaId}
               onCambio={(id) => {
                 if (soloLectura) return
+                setError(null)
                 setCategoriaManual(true)
                 setReglaAplicada(null)
                 setCategoriaId(id)
@@ -490,7 +521,7 @@ function FormularioGasto({
       <CampoTexto
         etiqueta="Fecha (AAAA-MM-DD)"
         value={fecha}
-        onChangeText={setFecha}
+        onChangeText={alCambiar(setFecha)}
         keyboardType="numbers-and-punctuation"
         editable={!soloLectura}
       />

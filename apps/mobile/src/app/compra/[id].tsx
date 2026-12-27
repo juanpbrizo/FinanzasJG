@@ -12,11 +12,11 @@ import {
   useMovimientosCompraCuotas,
   useRecalcularCuotasPendientes,
 } from '@finanzasjg/core/tarjetas/hooks'
-import { CampoTexto, MensajeError, montoParaEditar } from '../../componentes/Formulario'
+import { CampoMonto, MensajeError } from '../../componentes/Formulario'
 import { Boton, Cargando, Tarjeta, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { confirmar } from '../../lib/confirmar'
-import { leerMonto } from '../../lib/monto'
+import { leerMonto, montoParaEditar } from '../../lib/monto'
 import { useColores } from '../../lib/tema'
 
 /** Una compra: corregirla, borrarla, ajustar una cuota o recalcular lo que falta. */
@@ -199,11 +199,10 @@ export default function PantallaCompra() {
             </Pressable>
             {q.movimiento && cuotaElegida === q.movimiento.id && (
               <View style={{ gap: 8 }}>
-                <CampoTexto
+                <CampoMonto
                   etiqueta={`Nuevo monto de la cuota ${q.numero_cuota}`}
                   value={nuevoMonto}
                   onChangeText={setNuevoMonto}
-                  keyboardType="decimal-pad"
                   autoFocus
                 />
                 <Boton
@@ -228,11 +227,10 @@ export default function PantallaCompra() {
           Si el saldo pendiente cambió (por ejemplo, por una refinanciación), se reparte en las
           cuotas que quedan.
         </Texto>
-        <CampoTexto
+        <CampoMonto
           etiqueta="Nuevo saldo pendiente"
           value={nuevoSaldo}
           onChangeText={setNuevoSaldo}
-          keyboardType="decimal-pad"
           placeholder={estado ? montoParaEditar(estado.saldo_pendiente) : '0'}
         />
         <Boton

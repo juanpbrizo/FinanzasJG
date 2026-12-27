@@ -8,7 +8,7 @@ import {
   useRegistrarMovimientoCuenta,
   useSaldosCuentas,
 } from '@finanzasjg/core/cuentas/hooks'
-import { CampoTexto, MensajeError } from '../../componentes/Formulario'
+import { CampoMonto, MensajeError } from '../../componentes/Formulario'
 import { Boton, Cargando, Tarjeta, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { enMoneda, nombreTipoCuenta } from '../../lib/cuentas'
@@ -70,7 +70,7 @@ export default function PantallaCuenta() {
         <Texto variante="chico" tenue>
           Escribí lo que ves en el banco o la billetera y se ajusta la diferencia.
         </Texto>
-        <CampoTexto
+        <CampoMonto
           etiqueta="Saldo real"
           value={real}
           onChangeText={setReal}
