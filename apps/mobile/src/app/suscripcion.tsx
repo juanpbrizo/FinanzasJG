@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Switch, View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import {
   useActualizarSuscripcion,
@@ -11,7 +10,8 @@ import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
 import { Chips } from '../componentes/Chips'
 import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { SelectorCategoria } from '../componentes/SelectorCategoria'
-import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
+import { useAviso } from '../componentes/Aviso'
+import { Boton, Campo, Cargando, Interruptor, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { confirmar } from '../lib/confirmar'
 import { FRECUENCIAS, MESES } from '../lib/frecuencias'
@@ -46,6 +46,7 @@ function FormularioSuscripcion({ original }: { original?: Suscripcion }) {
   const crear = useCrearSuscripcion()
   const actualizar = useActualizarSuscripcion()
   const eliminar = useEliminarSuscripcion()
+  const avisar = useAviso()
 
   const [nombre, setNombre] = useState(original?.nombre ?? '')
   const [monto, setMonto] = useState(montoParaEditar(original?.monto))
@@ -78,6 +79,7 @@ function FormularioSuscripcion({ original }: { original?: Suscripcion }) {
       if (original) await actualizar.mutateAsync({ suscripcionId: original.id, payload: datos })
       else await crear.mutateAsync(datos)
       router.back()
+      avisar('Suscripción guardada')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -96,7 +98,18 @@ function FormularioSuscripcion({ original }: { original?: Suscripcion }) {
   }
 
   return (
-    <Formulario>
+    <Formulario
+      pie={
+        <>
+          <MensajeError>{error}</MensajeError>
+          <Boton
+            titulo={ocupado ? 'Guardando…' : original ? 'Guardar cambios' : 'Crear suscripción'}
+            desactivado={ocupado}
+            onPress={guardar}
+          />
+        </>
+      }
+    >
       <CampoTexto etiqueta="Nombre" value={nombre} onChangeText={setNombre} placeholder="Netflix" />
       <Campo etiqueta="Moneda">
         <Chips
@@ -155,19 +168,21 @@ function FormularioSuscripcion({ original }: { original?: Suscripcion }) {
       />
       <SelectorCategoria categoriaId={categoriaId} onCambio={setCategoriaId} />
       {original && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Texto style={{ flex: 1 }}>Activa</Texto>
-          <Switch accessibilityLabel="Activa" value={activa} onValueChange={setActiva} />
-        </View>
+        <Interruptor
+          titulo="Activa"
+          detalle="Apagala para pausarla sin borrarla."
+          valor={activa}
+          onCambio={setActiva}
+        />
       )}
-      <MensajeError>{error}</MensajeError>
-      <Boton
-        titulo={ocupado ? 'Guardando…' : original ? 'Guardar cambios' : 'Crear suscripción'}
-        desactivado={ocupado}
-        onPress={guardar}
-      />
       {original && (
-        <Boton titulo="Eliminar suscripción" secundario desactivado={ocupado} onPress={borrar} />
+        <Boton
+          titulo="Eliminar suscripción"
+          icono="trash-outline"
+          variante="peligro"
+          desactivado={ocupado}
+          onPress={borrar}
+        />
       )}
     </Formulario>
   )

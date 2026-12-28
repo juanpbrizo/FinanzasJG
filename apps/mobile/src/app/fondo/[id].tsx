@@ -2,25 +2,29 @@ import { detalleMoneda } from '@finanzasjg/core/moneda/cotizaciones'
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
-import { formatCurrency, formatDate, periodoActual } from '@finanzasjg/core/formatters'
+import { formatCurrency, periodoActual } from '@finanzasjg/core/formatters'
 import { estadoFondo } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
   useActualizarFondoMensual,
   useFondosMensuales,
   usePeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
+import { useAviso } from '../../componentes/Aviso'
 import { CampoMonto, MensajeError } from '../../componentes/Formulario'
 import {
   BarraConsumo,
   Boton,
   Cargando,
+  FilaAccion,
   IconoTile,
   Monto,
+  Seccion,
   Separador,
   Tarjeta,
   Texto,
   colorNivel,
 } from '../../componentes/ui'
+import { fechaCercana } from '../../lib/fechas'
 import { useIdentidadFondo } from '../../lib/identidad'
 import { useAuth } from '../../lib/auth'
 import { leerMonto, montoParaEditar } from '../../lib/monto'
@@ -37,6 +41,8 @@ export default function PantallaFondo() {
   const { data: fondos, isLoading } = useFondosMensuales(periodoData?.id)
   const actualizar = useActualizarFondoMensual()
   const [presupuesto, setPresupuesto] = useState<string | null>(null)
+  const [editandoPresupuesto, setEditandoPresupuesto] = useState(false)
+  const avisar = useAviso()
   const [error, setError] = useState<string | null>(null)
 
   if (!session) return <Redirect href="/login" />
@@ -64,6 +70,8 @@ export default function PantallaFondo() {
     try {
       await actualizar.mutateAsync({ fondoId: fondo.id, payload: { monto_presupuestado: valor } })
       setPresupuesto(null)
+      setEditandoPresupuesto(false)
+      avisar('Presupuesto guardado')
     } catch (err) {
       setError((err as Error).message)
     }
@@ -113,7 +121,7 @@ export default function PantallaFondo() {
             </View>
             <View style={{ flex: 1 }}>
               <Boton
-                titulo="Agregar plata"
+                titulo="Pasar plata"
                 icono="swap-horizontal"
                 variante="secundario"
                 compacto
@@ -129,23 +137,45 @@ export default function PantallaFondo() {
         )}
       </View>
 
-      <Tarjeta>
-        <CampoMonto
-          etiqueta="Presupuesto del mes"
-          value={valorCampo}
-          onChangeText={setPresupuesto}
-          editable={!cerrado}
-        />
-        {cambioPresupuesto && (
-          <Boton
-            titulo={actualizar.isPending ? 'Guardando…' : 'Guardar presupuesto'}
-            desactivado={actualizar.isPending}
-            onPress={guardarPresupuesto}
+      <Tarjeta style={{ paddingVertical: 4 }}>
+        {cerrado ? (
+          <View style={{ minHeight: 56, justifyContent: 'center' }}>
+            <Texto variante="subtitulo" style={{ fontSize: 15 }}>
+              Presupuesto del mes: {formatCurrency(e.presupuesto)}
+            </Texto>
+          </View>
+        ) : (
+          <FilaAccion
+            icono="create-outline"
+            titulo="Cambiar el presupuesto"
+            detalle={`Este mes: ${formatCurrency(e.presupuesto)}`}
+            abierta={editandoPresupuesto}
+            onPress={() => {
+              setError(null)
+              setPresupuesto(null)
+              setEditandoPresupuesto((a) => !a)
+            }}
           />
         )}
-        <MensajeError>{error}</MensajeError>
+        {editandoPresupuesto && !cerrado && (
+          <View style={{ gap: 12, paddingBottom: 12 }}>
+            <CampoMonto
+              etiqueta="Presupuesto del mes"
+              value={valorCampo}
+              onChangeText={setPresupuesto}
+              autoFocus
+            />
+            <MensajeError>{error}</MensajeError>
+            <Boton
+              titulo={actualizar.isPending ? 'Guardando…' : 'Guardar presupuesto'}
+              desactivado={actualizar.isPending || !cambioPresupuesto}
+              onPress={guardarPresupuesto}
+            />
+          </View>
+        )}
       </Tarjeta>
 
+      <Seccion titulo="Gastos" />
       {(fondo.categorias_mensuales ?? []).map((cat) => {
         const movimientos = [...(cat.movimientos ?? [])].sort((a, b) =>
           b.fecha_transaccion.localeCompare(a.fecha_transaccion),
@@ -191,7 +221,7 @@ export default function PantallaFondo() {
                       {m.numero_cuota ? ` (${m.numero_cuota}/${m.total_cuotas})` : ''}
                     </Texto>
                     <Texto variante="chico" tenue>
-                      {formatDate(m.fecha_transaccion)}
+                      {fechaCercana(m.fecha_transaccion)}
                       {detalleMoneda(m) ? ` · ${detalleMoneda(m)}` : ''}
                     </Texto>
                   </View>

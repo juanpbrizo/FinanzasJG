@@ -3,8 +3,9 @@ import { router } from 'expo-router'
 import { formatCurrency, formatMonthLabel, hoyLocal } from '@finanzasjg/core/formatters'
 import { calcularMeta } from '@finanzasjg/core/metas/calcular'
 import { useMetas } from '@finanzasjg/core/metas/hooks'
+import { sinCentavos } from '../lib/plata'
 import { useColores } from '../lib/tema'
-import { Tarjeta, Texto } from './ui'
+import { BarraConsumo, Tarjeta, Texto } from './ui'
 
 /** F3: avance de las metas de los fondos de ahorro e inversion. */
 export function MetasAhorro() {
@@ -28,7 +29,7 @@ export function MetasAhorro() {
               <Texto>
                 {m.nombre}: {formatCurrency(m.acumulado)}
               </Texto>
-              <Texto style={{ fontWeight: '600' }}>Ponerle meta</Texto>
+              <Texto style={{ fontWeight: '700', color: c.okTexto }}>Ponerle meta</Texto>
             </Pressable>
           )
         }
@@ -42,9 +43,9 @@ export function MetasAhorro() {
         const detalle = e.alcanzada
           ? '¡Meta cumplida!'
           : e.vencida
-            ? `Se pasó la fecha; faltan ${formatCurrency(e.faltan)}.`
+            ? `Se pasó la fecha; faltan ${sinCentavos(e.faltan)}.`
             : e.aporteSugerido != null && m.fecha
-              ? `Para ${formatMonthLabel(m.fecha)}: ${formatCurrency(e.aporteSugerido)} por mes.`
+              ? `Para ${formatMonthLabel(m.fecha)}: ${sinCentavos(e.aporteSugerido)} por mes.`
               : e.mesesAlRitmo != null
                 ? `Al ritmo actual llegás en ${e.mesesAlRitmo} ${e.mesesAlRitmo === 1 ? 'mes' : 'meses'}.`
                 : 'Asignale plata todos los meses para avanzar.'
@@ -54,27 +55,19 @@ export function MetasAhorro() {
             accessibilityRole="button"
             accessibilityHint="Editar la meta"
             onPress={abrir}
-            style={({ pressed }) => ({ gap: 4, opacity: pressed ? 0.7 : 1 })}
+            style={({ pressed }) => ({ gap: 7, paddingVertical: 4, opacity: pressed ? 0.7 : 1 })}
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Texto>{m.nombre}</Texto>
+              <Texto style={{ fontWeight: '700' }}>{m.nombre}</Texto>
               <Texto tenue>{Math.round(e.porcentaje)} %</Texto>
             </View>
-            <View
-              accessibilityRole="progressbar"
-              accessibilityValue={{ min: 0, max: 100, now: Math.round(e.porcentaje) }}
-              style={{ height: 8, borderRadius: 4, backgroundColor: c.borde, overflow: 'hidden' }}
-            >
-              <View
-                style={{
-                  width: `${e.porcentaje}%`,
-                  height: '100%',
-                  backgroundColor: e.alcanzada ? c.ok : e.vencida ? c.alerta : c.primario,
-                }}
-              />
-            </View>
+            <BarraConsumo
+              porcentaje={e.porcentaje}
+              nivel="ok"
+              color={e.vencida && !e.alcanzada ? c.alerta : c.primario}
+            />
             <Texto variante="chico" tenue>
-              {formatCurrency(e.acumulado)} de {formatCurrency(e.objetivo)} · {detalle}
+              {sinCentavos(e.acumulado)} de {sinCentavos(e.objetivo)} · {detalle}
             </Texto>
           </Pressable>
         )

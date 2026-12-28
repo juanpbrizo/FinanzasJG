@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Switch, View } from 'react-native'
+import { useEffect, useState, type ReactNode } from 'react'
+import { View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import { formatCurrency, hoyLocal, periodoActual } from '@finanzasjg/core/formatters'
 import {
@@ -29,16 +29,27 @@ import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
 import type { MedioPago } from '@finanzasjg/core/tipos'
 import { resolverUltimoGasto, type UltimoGasto } from '@finanzasjg/core/ultimoGasto'
 import { Chips } from '../componentes/Chips'
-import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
-import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
+import { useAviso } from '../componentes/Aviso'
+import { CampoFecha } from '../componentes/CampoFecha'
+import {
+  CampoMonto,
+  CampoTexto,
+  Formulario,
+  MensajeError,
+  MontoPrincipal,
+} from '../componentes/Formulario'
+import { Segmentado } from '../componentes/Segmentado'
+import { Boton, Campo, Cargando, IconoTile, Interruptor, Texto, Vacio } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { avisarSiCruzaUmbral } from '../lib/avisos'
 import { esErrorDeRed } from '../lib/cola'
 import { confirmar } from '../lib/confirmar'
+import { useIdentidadFondo } from '../lib/identidad'
 import { MEDIOS_PAGO } from '../lib/medios'
 import { leerMonto, montoParaEditar } from '../lib/monto'
 import { usePendientes } from '../lib/pendientes'
 import { guardarUltimoGasto, leerUltimoGasto } from '../lib/ultimoGasto'
+import { volver } from '../lib/volver'
 
 type Fondos = NonNullable<ReturnType<typeof useFondosMensuales>['data']>
 
@@ -72,7 +83,7 @@ function buscarGasto(fondos: Fondos | undefined, id: string | undefined) {
  * Cargar un gasto nuevo, o editarlo/borrarlo si llega `id`. Con `fondo` (se entra
  * desde el detalle de un fondo) el gasto nuevo va a ese fondo y no se ofrecen otros.
  */
-export default function PantallaGasto() {
+export default function PantallaGasto({ cabecera }: { cabecera?: ReactNode }) {
   const params = useLocalSearchParams<{ periodo?: string; id?: string; fondo?: string }>()
   const periodo = params.periodo ?? periodoActual()
   const { session } = useAuth()
@@ -96,7 +107,14 @@ export default function PantallaGasto() {
     return (
       <Formulario>
         {titulo}
-        <Texto tenue>Este mes no tiene fondos. Armalo desde la pantalla del mes.</Texto>
+        {cabecera}
+        <Vacio
+          icono="calendar-outline"
+          titulo="Este mes todavía no tiene fondos"
+          detalle="Armá el mes para poder repartir y cargar tus gastos."
+          accion="Ir al mes"
+          onAccion={() => router.dismissTo('/')}
+        />
       </Formulario>
     )
   }
@@ -157,6 +175,7 @@ export default function PantallaGasto() {
     <>
       {titulo}
       <FormularioGasto
+        cabecera={cabecera}
         fondos={fondos}
         fondoFijo={!!fondoFijo}
         inicial={inicial}
@@ -174,6 +193,7 @@ export default function PantallaGasto() {
 }
 
 function FormularioGasto({
+  cabecera,
   fondos,
   fondoFijo,
   inicial,
@@ -182,6 +202,7 @@ function FormularioGasto({
   cuota,
   compraId,
 }: {
+  cabecera?: ReactNode
   fondos: Fondos
   /** Se entro desde un fondo: el gasto va ahi y no se elige otro. */
   fondoFijo: boolean
@@ -192,6 +213,8 @@ function FormularioGasto({
   compraId: string | null
 }) {
   const editando = !!idGasto
+  const avisar = useAviso()
+  const identidad = useIdentidadFondo()
   const crearGasto = useCrearGasto()
   const actualizarGasto = useActualizarGasto()
   const eliminarGasto = useEliminarGasto()
@@ -316,7 +339,8 @@ function FormularioGasto({
       const montoValido = validarGasto(datos)
       if (editando && idGasto) {
         await actualizarGasto.mutateAsync({ movimientoId: idGasto, payload: datos })
-        router.back()
+        volver()
+        avisar('Cambios guardados')
         return
       }
       try {
@@ -327,11 +351,13 @@ function FormularioGasto({
         const categoria = categorias.find((cat) => cat.id === categoriaId)
         await agregar(datos, `${fondo?.nombre ?? ''} › ${categoria?.nombre ?? ''}`)
         await recordarSeleccion()
-        router.back()
+        volver()
+        avisar('Guardado sin conexión: se sube solo')
         return
       }
       await recordarSeleccion()
-      router.back()
+      volver()
+      avisar(`Gasto guardado en ${fondo?.nombre ?? 'el mes'}`)
       // N1: el aviso usa el fondo como estaba antes de este gasto.
       avisarSiCruzaUmbral(fondo, montoValido).catch(() => undefined)
     } catch (e) {
@@ -349,7 +375,8 @@ function FormularioGasto({
     if (!ok) return
     try {
       await eliminarGasto.mutateAsync(idGasto)
-      router.back()
+      volver()
+      avisar('Gasto borrado')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -358,7 +385,21 @@ function FormularioGasto({
   const soloLectura = cerrado || esCuota
 
   return (
-    <Formulario>
+    <Formulario
+      pie={
+        soloLectura ? undefined : (
+          <>
+            <MensajeError>{error}</MensajeError>
+            <Boton
+              titulo={ocupado ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar gasto'}
+              desactivado={ocupado}
+              onPress={guardar}
+            />
+          </>
+        )
+      }
+    >
+      {cabecera}
       {cerrado && <Texto tenue>El mes está cerrado: no se pueden cargar ni cambiar gastos.</Texto>}
       {esCuota && (
         <>
@@ -373,25 +414,28 @@ function FormularioGasto({
           )}
         </>
       )}
-      {!esCuota && (
-        <Chips
-          etiquetaAccesible="Moneda"
-          opciones={[
-            { valor: 'ARS', etiqueta: 'Pesos' },
-            { valor: 'USD', etiqueta: 'Dólares' },
-          ]}
-          valor={moneda}
-          onCambio={(v) => !soloLectura && elegirMoneda(v as Moneda)}
-        />
-      )}
-      <CampoMonto
+      <MontoPrincipal
         etiqueta={moneda === 'USD' ? 'Monto en dólares' : 'Monto'}
-        grande
         value={monto}
         onChangeText={alCambiar(setMonto)}
-        placeholder="0,00"
+        placeholder="0"
         autoFocus={!editando}
         editable={!soloLectura}
+        accion={
+          esCuota ? undefined : (
+            <Segmentado
+              compacto
+              etiquetaAccesible="Moneda"
+              opciones={[
+                { valor: 'ARS', etiqueta: 'Pesos' },
+                { valor: 'USD', etiqueta: 'Dólares' },
+              ]}
+              valor={moneda}
+              onCambio={elegirMoneda}
+              desactivado={soloLectura}
+            />
+          )
+        }
       />
       {moneda === 'USD' && (
         <>
@@ -423,27 +467,36 @@ function FormularioGasto({
         </>
       )}
       <CampoTexto
-        etiqueta="Descripción"
+        etiqueta="¿En qué gastaste?"
         value={descripcion}
         onChangeText={alCambiar(cambiarDescripcion)}
         placeholder="Supermercado, nafta…"
         editable={!soloLectura}
       />
       <Campo etiqueta="Fondo">
-        {fondoFijo ? (
-          <Texto style={{ fontWeight: '700' }}>{fondo?.nombre}</Texto>
+        {fondoFijo && fondo ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <IconoTile identidad={identidad(fondo.nombre)} tamano={36} />
+            <Texto style={{ fontWeight: '700' }}>{fondo.nombre}</Texto>
+          </View>
         ) : (
           <Chips
             etiquetaAccesible="Fondo"
-            opciones={fondos.map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
+            opciones={fondos.map((f) => ({
+              valor: f.id,
+              etiqueta: f.nombre,
+              identidad: identidad(f.nombre),
+            }))}
             valor={fondoId}
             onCambio={(id) => {
               if (soloLectura) return
+              const suyas = fondos.find((f) => f.id === id)?.categorias_mensuales ?? []
               setError(null)
               setCategoriaManual(true)
               setReglaAplicada(null)
               setFondoId(id)
-              setCategoriaId('')
+              // Con una sola categoría no hay nada que elegir.
+              setCategoriaId(suyas.length === 1 ? suyas[0].id : '')
             }}
           />
         )}
@@ -474,18 +527,14 @@ function FormularioGasto({
         </Texto>
       )}
       {puedeRecordar && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Texto variante="chico" style={{ flex: 1 }}>
-            Usar siempre esta categoría para «{patronSugerido(descripcion)}»
-          </Texto>
-          <Switch
-            accessibilityLabel="Usar siempre esta categoría"
-            value={recordar}
-            onValueChange={setRecordar}
-          />
-        </View>
+        <Interruptor
+          titulo="Usar siempre esta categoría"
+          detalle={`Para los gastos con «${patronSugerido(descripcion)}»`}
+          valor={recordar}
+          onCambio={setRecordar}
+        />
       )}
-      <Campo etiqueta="Medio de pago">
+      <Campo etiqueta="¿Cómo pagaste?">
         <Chips
           etiquetaAccesible="Medio de pago"
           opciones={MEDIOS_PAGO}
@@ -506,7 +555,7 @@ function FormularioGasto({
         </Campo>
       )}
       {medioPago !== 'credito' && !esCuota && cuentasPosibles.length > 0 && (
-        <Campo etiqueta="Cuenta">
+        <Campo etiqueta="Cuenta (opcional)">
           <Chips
             etiquetaAccesible="Cuenta"
             opciones={cuentasPosibles.map((c) => ({
@@ -518,30 +567,15 @@ function FormularioGasto({
           />
         </Campo>
       )}
-      <CampoTexto
-        etiqueta="Fecha (AAAA-MM-DD)"
-        value={fecha}
-        onChangeText={alCambiar(setFecha)}
-        keyboardType="numbers-and-punctuation"
-        editable={!soloLectura}
-      />
-      <MensajeError>{error}</MensajeError>
-      {!soloLectura && (
-        <View style={{ gap: 12 }}>
-          <Boton
-            titulo={ocupado ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar gasto'}
-            desactivado={ocupado}
-            onPress={guardar}
-          />
-          {editando && (
-            <Boton
-              titulo="Borrar gasto"
-              variante="peligro"
-              desactivado={ocupado}
-              onPress={borrar}
-            />
-          )}
-        </View>
+      <CampoFecha value={fecha} onChange={alCambiar(setFecha)} desactivado={soloLectura} />
+      {editando && !soloLectura && (
+        <Boton
+          titulo="Borrar gasto"
+          icono="trash-outline"
+          variante="peligro"
+          desactivado={ocupado}
+          onPress={borrar}
+        />
       )}
     </Formulario>
   )

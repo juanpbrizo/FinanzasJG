@@ -8,6 +8,7 @@ import {
 } from '@finanzasjg/core/presupuesto/hooks'
 import { Chips } from '../componentes/Chips'
 import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
+import { useAviso } from '../componentes/Aviso'
 import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { confirmar } from '../lib/confirmar'
@@ -41,6 +42,7 @@ function FormularioFondo({ original }: { original?: Fondo }) {
   const crear = useCrearFondoPlantilla()
   const actualizar = useActualizarFondoPlantilla()
   const eliminar = useEliminarFondoPlantilla()
+  const avisar = useAviso()
   const [nombre, setNombre] = useState(original?.nombre ?? '')
   const [monto, setMonto] = useState(montoParaEditar(original?.monto_sugerido))
   const [tipo, setTipo] = useState<TipoFondo>(original?.tipo ?? 'gasto')
@@ -59,6 +61,7 @@ function FormularioFondo({ original }: { original?: Fondo }) {
       if (original) await actualizar.mutateAsync({ fondoId: original.id, payload: datos })
       else await crear.mutateAsync(datos)
       router.back()
+      avisar('Fondo guardado')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -81,7 +84,18 @@ function FormularioFondo({ original }: { original?: Fondo }) {
   }
 
   return (
-    <Formulario>
+    <Formulario
+      pie={
+        <>
+          <MensajeError>{error}</MensajeError>
+          <Boton
+            titulo={ocupado ? 'Guardando…' : original ? 'Guardar cambios' : 'Crear fondo'}
+            desactivado={ocupado}
+            onPress={guardar}
+          />
+        </>
+      }
+    >
       <CampoTexto
         etiqueta="Nombre"
         value={nombre}
@@ -102,14 +116,14 @@ function FormularioFondo({ original }: { original?: Fondo }) {
           onCambio={(v) => setTipo(v as TipoFondo)}
         />
       </Campo>
-      <MensajeError>{error}</MensajeError>
-      <Boton
-        titulo={ocupado ? 'Guardando…' : original ? 'Guardar cambios' : 'Crear fondo'}
-        desactivado={ocupado}
-        onPress={guardar}
-      />
       {original && (
-        <Boton titulo="Eliminar fondo" secundario desactivado={ocupado} onPress={borrar} />
+        <Boton
+          titulo="Eliminar fondo"
+          icono="trash-outline"
+          variante="peligro"
+          desactivado={ocupado}
+          onPress={borrar}
+        />
       )}
     </Formulario>
   )

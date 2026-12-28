@@ -8,6 +8,7 @@ import {
   useTarjetas,
 } from '@finanzasjg/core/tarjetas/hooks'
 import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../../componentes/Formulario'
+import { useAviso } from '../../componentes/Aviso'
 import { Boton, Cargando, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { confirmar } from '../../lib/confirmar'
@@ -43,6 +44,7 @@ function FormularioTarjeta({ original }: { original?: Tarjeta }) {
   const crear = useCrearTarjeta()
   const actualizar = useActualizarTarjeta()
   const eliminar = useEliminarTarjeta()
+  const avisar = useAviso()
   const [nombre, setNombre] = useState(original?.nombre ?? '')
   const [limite, setLimite] = useState(montoParaEditar(original?.limite_total))
   const [cierre, setCierre] = useState(original ? String(original.dia_cierre) : '')
@@ -78,6 +80,7 @@ function FormularioTarjeta({ original }: { original?: Tarjeta }) {
         await crear.mutateAsync(datos)
       }
       router.back()
+      avisar('Tarjeta guardada')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -100,7 +103,18 @@ function FormularioTarjeta({ original }: { original?: Tarjeta }) {
   }
 
   return (
-    <Formulario>
+    <Formulario
+      pie={
+        <>
+          <MensajeError>{error}</MensajeError>
+          <Boton
+            titulo={ocupado ? 'Guardando…' : original ? 'Guardar cambios' : 'Crear tarjeta'}
+            desactivado={ocupado}
+            onPress={guardar}
+          />
+        </>
+      }
+    >
       <CampoTexto
         etiqueta="Nombre"
         value={nombre}
@@ -128,14 +142,14 @@ function FormularioTarjeta({ original }: { original?: Tarjeta }) {
           />
         </View>
       </View>
-      <MensajeError>{error}</MensajeError>
-      <Boton
-        titulo={ocupado ? 'Guardando…' : original ? 'Guardar cambios' : 'Crear tarjeta'}
-        desactivado={ocupado}
-        onPress={guardar}
-      />
       {original && (
-        <Boton titulo="Eliminar tarjeta" secundario desactivado={ocupado} onPress={borrar} />
+        <Boton
+          titulo="Eliminar tarjeta"
+          icono="trash-outline"
+          variante="peligro"
+          desactivado={ocupado}
+          onPress={borrar}
+        />
       )}
     </Formulario>
   )

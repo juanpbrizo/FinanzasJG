@@ -205,7 +205,7 @@ export default function PantallaAjustes() {
           <Enlace
             icono="layers-outline"
             {...tono('azul')}
-            titulo="Plantilla de fondos y categorías"
+            titulo="Fondos y categorías"
             onPress={() => router.push('/plantilla')}
           />
           <Separador />

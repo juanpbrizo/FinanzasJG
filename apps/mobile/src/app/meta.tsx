@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import type { MetaAhorro } from '@finanzasjg/core/metas/api'
 import { useGuardarMeta, useMetas } from '@finanzasjg/core/metas/hooks'
-import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
+import { CampoMes } from '../componentes/CampoFecha'
+import { CampoMonto, Formulario, MensajeError, MontoPrincipal } from '../componentes/Formulario'
+import { useAviso } from '../componentes/Aviso'
 import { Boton, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { leerMonto, montoParaEditar } from '../lib/monto'
@@ -26,6 +28,7 @@ export default function PantallaMeta() {
 
 function FormularioMeta({ meta }: { meta: MetaAhorro }) {
   const guardar = useGuardarMeta()
+  const avisar = useAviso()
   const [objetivo, setObjetivo] = useState(montoParaEditar(meta.objetivo))
   const [mes, setMes] = useState(meta.fecha ? meta.fecha.slice(0, 7) : '')
   const [inicial, setInicial] = useState(montoParaEditar(meta.inicial))
@@ -33,9 +36,6 @@ function FormularioMeta({ meta }: { meta: MetaAhorro }) {
 
   const enviar = async (quitar = false) => {
     setError(null)
-    if (!quitar && mes && !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes.trim())) {
-      return setError('El mes va como AAAA-MM, por ejemplo 2027-06.')
-    }
     try {
       await guardar.mutateAsync({
         plantillaId: meta.plantillaId,
@@ -43,46 +43,50 @@ function FormularioMeta({ meta }: { meta: MetaAhorro }) {
           ? { objetivo: null, fecha: null, inicial: 0 }
           : {
               objetivo: leerMonto(objetivo),
-              fecha: mes.trim() ? `${mes.trim()}-01` : null,
+              fecha: mes ? `${mes}-01` : null,
               inicial: inicial.trim() ? leerMonto(inicial) : 0,
             },
       })
       router.back()
+      avisar(quitar ? 'Meta quitada' : 'Meta guardada')
     } catch (e) {
       setError((e as Error).message)
     }
   }
 
   return (
-    <Formulario>
-      <CampoMonto
-        etiqueta="Objetivo"
-        grande
+    <Formulario
+      pie={
+        <>
+          <MensajeError>{error}</MensajeError>
+          <Boton
+            titulo={guardar.isPending ? 'Guardando…' : 'Guardar meta'}
+            desactivado={guardar.isPending}
+            onPress={() => enviar()}
+          />
+        </>
+      }
+    >
+      <MontoPrincipal
+        etiqueta="¿Cuánto querés juntar?"
         value={objetivo}
         onChangeText={setObjetivo}
         placeholder="0,00"
       />
-      <CampoTexto
-        etiqueta="Para cuándo (AAAA-MM, opcional)"
-        value={mes}
-        onChangeText={setMes}
-        keyboardType="numbers-and-punctuation"
-        placeholder="2027-06"
-      />
+      <CampoMes etiqueta="¿Para cuándo?" value={mes} onChange={setMes} />
       <CampoMonto
         etiqueta="Lo que ya tenías ahorrado antes de usar la app"
         value={inicial}
         onChangeText={setInicial}
         placeholder="0,00"
       />
-      <MensajeError>{error}</MensajeError>
-      <Boton
-        titulo={guardar.isPending ? 'Guardando…' : 'Guardar meta'}
-        desactivado={guardar.isPending}
-        onPress={() => enviar()}
-      />
       {meta.objetivo != null && (
-        <Boton titulo="Quitar meta" secundario onPress={() => enviar(true)} />
+        <Boton
+          titulo="Quitar meta"
+          icono="trash-outline"
+          variante="peligro"
+          onPress={() => enviar(true)}
+        />
       )}
     </Formulario>
   )

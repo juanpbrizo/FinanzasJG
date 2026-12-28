@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Switch, View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import { hoyLocal } from '@finanzasjg/core/formatters'
 import { TIPOS_CUENTA, type TipoCuenta } from '@finanzasjg/core/cuentas/conciliar'
@@ -10,9 +9,11 @@ import {
   useEliminarCuenta,
   useSaldosCuentas,
 } from '@finanzasjg/core/cuentas/hooks'
+import { CampoFecha } from '../../componentes/CampoFecha'
 import { Chips } from '../../componentes/Chips'
 import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../../componentes/Formulario'
-import { Boton, Campo, Cargando, Texto } from '../../componentes/ui'
+import { useAviso } from '../../componentes/Aviso'
+import { Boton, Campo, Cargando, Interruptor, Texto } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { confirmar } from '../../lib/confirmar'
 import { leerMonto, montoParaEditar } from '../../lib/monto'
@@ -36,6 +37,7 @@ function FormularioCuenta({ original }: { original?: SaldoCuenta }) {
   const crear = useCrearCuenta()
   const actualizar = useActualizarCuenta()
   const eliminar = useEliminarCuenta()
+  const avisar = useAviso()
   const [nombre, setNombre] = useState(original?.nombre ?? '')
   const [tipo, setTipo] = useState<TipoCuenta>(original?.tipo ?? 'banco')
   const [moneda, setMoneda] = useState<'ARS' | 'USD'>(original?.moneda ?? 'ARS')
@@ -57,6 +59,7 @@ function FormularioCuenta({ original }: { original?: SaldoCuenta }) {
         await crear.mutateAsync({ ...comun, moneda })
       }
       router.back()
+      avisar('Cuenta guardada')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -79,7 +82,18 @@ function FormularioCuenta({ original }: { original?: SaldoCuenta }) {
   }
 
   return (
-    <Formulario>
+    <Formulario
+      pie={
+        <>
+          <MensajeError>{error}</MensajeError>
+          <Boton
+            titulo={ocupado ? 'Guardando…' : 'Guardar'}
+            desactivado={ocupado}
+            onPress={guardar}
+          />
+        </>
+      }
+    >
       <CampoTexto
         etiqueta="Nombre"
         value={nombre}
@@ -114,26 +128,27 @@ function FormularioCuenta({ original }: { original?: SaldoCuenta }) {
         keyboardType="numbers-and-punctuation"
         placeholder="0,00"
       />
-      <CampoTexto
-        etiqueta="A la fecha (AAAA-MM-DD)"
-        value={fecha}
-        onChangeText={setFecha}
-        keyboardType="numbers-and-punctuation"
-      />
+      <CampoFecha etiqueta="Ese saldo es del día" value={fecha} onChange={setFecha} />
       <Texto variante="chico" tenue>
         El saldo se calcula desde esa fecha sumando ingresos y restando los gastos con esta cuenta.
         Los gastos con tarjeta de crédito no la tocan hasta que pagás el resumen.
       </Texto>
       {original && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Texto style={{ flex: 1 }}>Activa</Texto>
-          <Switch accessibilityLabel="Activa" value={activa} onValueChange={setActiva} />
-        </View>
+        <Interruptor
+          titulo="Activa"
+          detalle="Si la apagás, deja de aparecer al cargar gastos."
+          valor={activa}
+          onCambio={setActiva}
+        />
       )}
-      <MensajeError>{error}</MensajeError>
-      <Boton titulo={ocupado ? 'Guardando…' : 'Guardar'} desactivado={ocupado} onPress={guardar} />
       {original && (
-        <Boton titulo="Eliminar cuenta" secundario desactivado={ocupado} onPress={borrar} />
+        <Boton
+          titulo="Eliminar cuenta"
+          icono="trash-outline"
+          variante="peligro"
+          desactivado={ocupado}
+          onPress={borrar}
+        />
       )}
     </Formulario>
   )

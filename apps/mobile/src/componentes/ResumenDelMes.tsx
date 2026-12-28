@@ -1,10 +1,9 @@
 import { View } from 'react-native'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { cuentasDelMes, type ResumenMes } from '@finanzasjg/core/presupuesto/cuentasDelMes'
+import { sinCentavos } from '../lib/plata'
 import { useColores } from '../lib/tema'
 import { BarraConsumo, Monto, TarjetaDestacada, Texto } from './ui'
-
-const sinCentavos = (n: number) => formatCurrency(n).replace(/,\d\d$/, '')
 
 function Renglon({
   etiqueta,

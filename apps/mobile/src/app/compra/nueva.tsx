@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useState } from 'react'
-import { Pressable, Switch, View } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { Pressable, View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import {
   formatCurrency,
@@ -28,13 +28,25 @@ import {
   useRegistrarCompraCuotas,
   useTarjetas,
 } from '@finanzasjg/core/tarjetas/hooks'
+import { CampoFecha } from '../../componentes/CampoFecha'
+import { Segmentado } from '../../componentes/Segmentado'
 import { Chips } from '../../componentes/Chips'
 import { SelectorCategoria } from '../../componentes/SelectorCategoria'
-import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../../componentes/Formulario'
-import { Boton, Campo, Cargando, Tarjeta, Texto } from '../../componentes/ui'
+import {
+  CampoMonto,
+  CampoTexto,
+  Formulario,
+  MensajeError,
+  MontoPrincipal,
+} from '../../componentes/Formulario'
+import { useAviso } from '../../componentes/Aviso'
+import { Boton, Campo, Cargando, Interruptor, Tarjeta, Texto, Vacio } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { leerMonto, montoParaEditar } from '../../lib/monto'
 import { useColores } from '../../lib/tema'
+import { volver } from '../../lib/volver'
+
+const CUOTAS_FRECUENTES = ['1', '3', '6', '9', '12', '18']
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
@@ -42,7 +54,7 @@ type Compra = NonNullable<ReturnType<typeof useCompraCuota>['data']>
 type TarjetaCredito = NonNullable<ReturnType<typeof useTarjetas>['data']>[number]
 
 /** Registrar una compra con tarjeta en N cuotas, o corregirla si llega `id`. */
-export default function PantallaNuevaCompra() {
+export default function PantallaNuevaCompra({ cabecera }: { cabecera?: ReactNode }) {
   const params = useLocalSearchParams<{ tarjeta?: string; id?: string }>()
   const { session } = useAuth()
   const { data: tarjetas, isLoading } = useTarjetas()
@@ -60,6 +72,7 @@ export default function PantallaNuevaCompra() {
     <>
       <Stack.Screen options={{ title: params.id ? 'Editar compra' : 'Compra en cuotas' }} />
       <FormularioCompra
+        cabecera={cabecera}
         original={params.id ? compra : undefined}
         tarjetas={tarjetas ?? []}
         tarjetaInicial={params.tarjeta}
@@ -85,10 +98,12 @@ function corrimientoGuardado(compra: Compra, tarjeta: TarjetaCredito | undefined
 }
 
 function FormularioCompra({
+  cabecera,
   original,
   tarjetas,
   tarjetaInicial,
 }: {
+  cabecera?: ReactNode
   original?: Compra
   tarjetas: TarjetaCredito[]
   tarjetaInicial?: string
@@ -97,6 +112,7 @@ function FormularioCompra({
   const { data: plantilla } = useFondosPlantilla()
   const registrar = useRegistrarCompraCuotas()
   const editar = useEditarCompraCuotas()
+  const avisar = useAviso()
   const guardando = registrar.isPending || editar.isPending
 
   const [tarjetaId, setTarjetaId] = useState(original?.tarjeta_id ?? tarjetaInicial ?? '')
@@ -169,12 +185,12 @@ function FormularioCompra({
     if (enDolares && !(leerMonto(cotizacion) > 0)) return setError('Cargá la cotización del dólar.')
     if (!Number.isInteger(cantidad) || cantidad < 1)
       return setError('La cantidad de cuotas debe ser 1 o más.')
-    if (!primerPeriodo) return setError('Revisá la fecha de compra (AAAA-MM-DD).')
+    if (!primerPeriodo) return setError('Revisá la fecha de compra.')
     if (!categoriaId) {
       return setError(
         plantilla?.length
           ? 'Elegí el fondo y la categoría donde se imputan las cuotas.'
-          : 'No hay fondos en tu plantilla: creá uno desde Ajustes › Plantilla.',
+          : 'No hay fondos en tu plantilla: creá uno en Ajustes › Fondos y categorías.',
       )
     }
     try {
@@ -194,7 +210,8 @@ function FormularioCompra({
       }
       if (original) await editar.mutateAsync({ compraId: original.id, payload })
       else await registrar.mutateAsync(payload)
-      router.back()
+      volver()
+      avisar(original ? 'Cambios guardados' : 'Compra registrada')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -203,8 +220,14 @@ function FormularioCompra({
   if (!activas.length) {
     return (
       <Formulario>
-        <Texto tenue>Primero creá una tarjeta.</Texto>
-        <Boton titulo="Nueva tarjeta" onPress={() => router.replace('/tarjeta/editar')} />
+        {cabecera}
+        <Vacio
+          icono="card-outline"
+          titulo="Primero cargá una tarjeta"
+          detalle="Las compras en cuotas se suman al resumen de una tarjeta de crédito."
+          accion="Nueva tarjeta"
+          onAccion={() => router.replace('/tarjeta/editar')}
+        />
       </Formulario>
     )
   }
@@ -216,54 +239,37 @@ function FormularioCompra({
       (primerPeriodo && toPeriodo(primerPeriodo) !== original.primer_periodo_impacto))
 
   return (
-    <Formulario>
-      <Campo etiqueta="Tarjeta">
-        <Chips
-          etiquetaAccesible="Tarjeta"
-          opciones={activas.map((t) => ({ valor: t.id, etiqueta: t.nombre }))}
-          valor={tarjetaId}
-          onCambio={(v) => {
-            setTarjetaId(v)
-            setCorrimiento(0)
-          }}
-        />
-      </Campo>
-      <CampoTexto
-        etiqueta="Descripción"
-        value={descripcion}
-        onChangeText={setDescripcion}
-        placeholder="Heladera, notebook…"
+    <Formulario
+      pie={
+        <>
+          <MensajeError>{error}</MensajeError>
+          <Boton
+            titulo={guardando ? 'Guardando…' : original ? 'Guardar cambios' : 'Registrar compra'}
+            desactivado={guardando}
+            onPress={guardar}
+          />
+        </>
+      }
+    >
+      {cabecera}
+      <MontoPrincipal
+        etiqueta={enDolares ? 'Total en dólares' : 'Monto total'}
+        value={montoTotal}
+        onChangeText={setMontoTotal}
+        placeholder="0"
+        accion={
+          <Segmentado
+            compacto
+            etiquetaAccesible="Moneda"
+            opciones={[
+              { valor: 'ARS', etiqueta: 'Pesos' },
+              { valor: 'USD', etiqueta: 'Dólares' },
+            ]}
+            valor={moneda}
+            onCambio={elegirMoneda}
+          />
+        }
       />
-      <Campo etiqueta="Moneda">
-        <Chips
-          etiquetaAccesible="Moneda"
-          opciones={[
-            { valor: 'ARS', etiqueta: 'Pesos' },
-            { valor: 'USD', etiqueta: 'Dólares' },
-          ]}
-          valor={moneda}
-          onCambio={(v) => elegirMoneda(v as Moneda)}
-        />
-      </Campo>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 2 }}>
-          <CampoMonto
-            etiqueta={enDolares ? 'Total en dólares' : 'Monto total'}
-            value={montoTotal}
-            onChangeText={setMontoTotal}
-            placeholder="0,00"
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <CampoTexto
-            etiqueta="Cuotas"
-            value={cuotas}
-            onChangeText={setCuotas}
-            keyboardType="number-pad"
-            placeholder="12"
-          />
-        </View>
-      </View>
       {enDolares && (
         <>
           <Campo etiqueta="Dólar">
@@ -292,14 +298,45 @@ function FormularioCompra({
           </Texto>
         </>
       )}
+      <Campo etiqueta="Tarjeta">
+        <Chips
+          etiquetaAccesible="Tarjeta"
+          opciones={activas.map((t) => ({ valor: t.id, etiqueta: t.nombre }))}
+          valor={tarjetaId}
+          onCambio={(v) => {
+            setTarjetaId(v)
+            setCorrimiento(0)
+          }}
+        />
+      </Campo>
       <CampoTexto
-        etiqueta="Fecha de compra (AAAA-MM-DD)"
+        etiqueta="Descripción"
+        value={descripcion}
+        onChangeText={setDescripcion}
+        placeholder="Heladera, notebook…"
+      />
+      <Campo etiqueta="¿En cuántas cuotas?">
+        <Chips
+          etiquetaAccesible="Cuotas frecuentes"
+          opciones={CUOTAS_FRECUENTES.map((n) => ({ valor: n, etiqueta: n }))}
+          valor={cuotas}
+          onCambio={setCuotas}
+        />
+        <CampoTexto
+          etiqueta="Otra cantidad"
+          value={cuotas}
+          onChangeText={setCuotas}
+          keyboardType="number-pad"
+          placeholder="12"
+        />
+      </Campo>
+      <CampoFecha
+        etiqueta="Fecha de compra"
         value={fechaCompra}
-        onChangeText={(v) => {
+        onChange={(v) => {
           setFechaCompra(v)
           setCorrimiento(0)
         }}
-        keyboardType="numbers-and-punctuation"
       />
       {primerPeriodo && (
         <Campo etiqueta="Primer vencimiento">
@@ -325,15 +362,12 @@ function FormularioCompra({
         </Campo>
       )}
       <SelectorCategoria categoriaId={categoriaId} onCambio={setCategoriaId} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Texto>Monto variable</Texto>
-          <Texto variante="chico" tenue>
-            Para compras con cuotas que cambian: después ajustás cada una.
-          </Texto>
-        </View>
-        <Switch accessibilityLabel="Monto variable" value={variable} onValueChange={setVariable} />
-      </View>
+      <Interruptor
+        titulo="Monto variable"
+        detalle="Para compras con cuotas que cambian: después ajustás cada una."
+        valor={variable}
+        onCambio={setVariable}
+      />
       {periodos.length > 0 && (
         <Tarjeta>
           <Texto variante="chico" tenue>
@@ -345,18 +379,12 @@ function FormularioCompra({
           </Texto>
         </Tarjeta>
       )}
-      <MensajeError>{error}</MensajeError>
       {cambiaPlan ? (
         <Texto variante="chico" tenue>
           Al guardar se rehacen las cuotas con estos datos. Se pierden los montos que hayas ajustado
           a mano y el saldo recalculado.
         </Texto>
       ) : null}
-      <Boton
-        titulo={guardando ? 'Guardando…' : original ? 'Guardar cambios' : 'Registrar compra'}
-        desactivado={guardando}
-        onPress={guardar}
-      />
     </Formulario>
   )
 }

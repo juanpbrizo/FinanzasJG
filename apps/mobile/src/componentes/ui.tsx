@@ -8,6 +8,7 @@ import {
   View,
   type StyleProp,
   type TextStyle,
+  Switch,
   type ViewStyle,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -89,7 +90,12 @@ export function Monto({
     >
       {entero}
       {decimales ? (
-        <Text style={{ fontSize: Math.round(tamano * 0.6), color: colorDecimales ?? c.textoTenue }}>
+        <Text
+          style={{
+            fontSize: Math.round(tamano * (tamano < 20 ? 0.8 : 0.6)),
+            color: colorDecimales ?? c.textoTenue,
+          }}
+        >
           {decimales}
         </Text>
       ) : null}
@@ -370,11 +376,129 @@ export function Separador() {
 export function Campo({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
     <View style={{ gap: 6 }}>
-      <Texto variante="etiqueta" tenue>
+      <Texto variante="chico" tenue style={{ fontWeight: '700' }}>
         {etiqueta}
       </Texto>
       {children}
     </View>
+  )
+}
+
+/** Interruptor con su título y una explicación opcional. */
+export function Interruptor({
+  titulo,
+  detalle,
+  valor,
+  onCambio,
+  desactivado,
+}: {
+  titulo: string
+  detalle?: string
+  valor: boolean
+  onCambio: (valor: boolean) => void
+  desactivado?: boolean
+}) {
+  const c = useColores()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Texto style={{ fontWeight: '700' }}>{titulo}</Texto>
+        {!!detalle && (
+          <Texto variante="chico" tenue>
+            {detalle}
+          </Texto>
+        )}
+      </View>
+      <Switch
+        accessibilityLabel={titulo}
+        value={valor}
+        onValueChange={onCambio}
+        disabled={desactivado}
+        trackColor={{ true: c.primario, false: c.borde }}
+        thumbColor="#FFFFFF"
+      />
+    </View>
+  )
+}
+
+/** Fila con ícono que lleva a otra pantalla o abre una sección. */
+export function FilaAccion({
+  icono,
+  titulo,
+  detalle,
+  onPress,
+  abierta,
+}: {
+  icono: NombreIcono
+  titulo: string
+  detalle?: string
+  onPress: () => void
+  /** Si se pasa, la fila despliega contenido y muestra la flecha hacia abajo o arriba. */
+  abierta?: boolean
+}) {
+  const c = useColores()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={abierta === undefined ? undefined : { expanded: abierta }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 56,
+        paddingVertical: 8,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Ionicons name={icono} size={22} color={c.primario} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <Texto variante="subtitulo" style={{ fontSize: 15 }}>
+          {titulo}
+        </Texto>
+        {!!detalle && (
+          <Texto variante="chico" tenue>
+            {detalle}
+          </Texto>
+        )}
+      </View>
+      <Ionicons
+        name={abierta === undefined ? 'chevron-forward' : abierta ? 'chevron-up' : 'chevron-down'}
+        size={18}
+        color={c.textoTenue}
+      />
+    </Pressable>
+  )
+}
+
+/** Pantalla o lista sin datos: qué va acá y el botón para empezar. */
+export function Vacio({
+  icono,
+  titulo,
+  detalle,
+  accion,
+  onAccion,
+}: {
+  icono: NombreIcono
+  titulo: string
+  detalle?: string
+  accion?: string
+  onAccion?: () => void
+}) {
+  const c = useColores()
+  return (
+    <Tarjeta style={{ alignItems: 'center', paddingVertical: 28, paddingHorizontal: 24 }}>
+      <IconoTile tamano={56} identidad={{ icono, color: c.primario, fondo: c.primarioSuave }} />
+      <Texto variante="subtitulo" style={{ textAlign: 'center' }}>
+        {titulo}
+      </Texto>
+      {!!detalle && (
+        <Texto tenue style={{ textAlign: 'center' }}>
+          {detalle}
+        </Texto>
+      )}
+      {!!accion && onAccion && <Boton titulo={accion} compacto onPress={onAccion} />}
+    </Tarjeta>
   )
 }
 

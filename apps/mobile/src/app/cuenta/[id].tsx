@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { ScrollView, View, useColorScheme } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
-import { formatDate, hoyLocal } from '@finanzasjg/core/formatters'
+import { hoyLocal } from '@finanzasjg/core/formatters'
 import { ajusteParaConciliar } from '@finanzasjg/core/cuentas/conciliar'
 import {
   useActividadCuenta,
@@ -9,9 +9,22 @@ import {
   useSaldosCuentas,
 } from '@finanzasjg/core/cuentas/hooks'
 import { CampoMonto, MensajeError } from '../../componentes/Formulario'
-import { Boton, Cargando, Tarjeta, Texto } from '../../componentes/ui'
+import {
+  Boton,
+  Cargando,
+  FilaAccion,
+  FilaLista,
+  Monto,
+  Seccion,
+  Separador,
+  Tarjeta,
+  TarjetaDestacada,
+  Texto,
+} from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { enMoneda, nombreTipoCuenta } from '../../lib/cuentas'
+import { fechaCercana } from '../../lib/fechas'
+import { identidadIngreso } from '../../lib/identidad'
 import { leerMonto } from '../../lib/monto'
 import { useColores } from '../../lib/tema'
 
@@ -25,6 +38,8 @@ export default function PantallaCuenta() {
   const { data: actividad, isLoading: cargandoActividad } = useActividadCuenta(cuenta)
   const registrar = useRegistrarMovimientoCuenta()
   const [real, setReal] = useState('')
+  const [ajustando, setAjustando] = useState(false)
+  const oscuro = useColorScheme() === 'dark'
   const [aviso, setAviso] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -42,6 +57,7 @@ export default function PantallaCuenta() {
     try {
       await registrar.mutateAsync(ajuste)
       setReal('')
+      setAjustando(false)
       setAviso(
         `Listo: ajuste de ${ajuste.hacia_cuenta_id ? '+' : '−'}${enMoneda(cuenta.moneda, ajuste.monto)}.`,
       )
@@ -53,75 +69,100 @@ export default function PantallaCuenta() {
   return (
     <ScrollView
       style={{ backgroundColor: c.fondo }}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}
       keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ title: cuenta.nombre }} />
-      <Tarjeta>
-        <Texto variante="chico" tenue>
-          {nombreTipoCuenta(cuenta.tipo)} · saldo
-        </Texto>
-        <Texto variante="titulo" style={cuenta.saldo < 0 ? { color: c.peligro } : undefined}>
-          {enMoneda(cuenta.moneda, cuenta.saldo)}
-        </Texto>
-      </Tarjeta>
-      <Tarjeta>
-        <Texto variante="subtitulo">Conciliar</Texto>
-        <Texto variante="chico" tenue>
-          Escribí lo que ves en el banco o la billetera y se ajusta la diferencia.
-        </Texto>
-        <CampoMonto
-          etiqueta="Saldo real"
-          value={real}
-          onChangeText={setReal}
-          keyboardType="numbers-and-punctuation"
-        />
-        <MensajeError>{error}</MensajeError>
-        {aviso && <Texto tenue>{aviso}</Texto>}
-        <Boton
-          titulo={registrar.isPending ? 'Guardando…' : 'Conciliar'}
-          desactivado={registrar.isPending}
-          onPress={conciliar}
-        />
-      </Tarjeta>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <TarjetaDestacada>
+        <View style={{ gap: 4 }}>
+          <Texto variante="chico" style={{ color: c.acentoDestacado, fontWeight: '700' }}>
+            {nombreTipoCuenta(cuenta.tipo)} · saldo
+          </Texto>
+          <Monto
+            texto={enMoneda(cuenta.moneda, cuenta.saldo)}
+            tamano={34}
+            color={c.sobreDestacado}
+            colorDecimales={c.sobreDestacadoSuave}
+          />
+        </View>
+      </TarjetaDestacada>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
           <Boton
-            titulo="Mover plata"
-            secundario
+            titulo="Transferir"
+            icono="swap-horizontal"
+            compacto
             onPress={() => router.push({ pathname: '/mover-plata', params: { desde: cuenta.id } })}
           />
         </View>
         <View style={{ flex: 1 }}>
           <Boton
             titulo="Editar"
+            icono="create-outline"
             secundario
+            compacto
             onPress={() => router.push({ pathname: '/cuenta/editar', params: { id: cuenta.id } })}
           />
         </View>
       </View>
-      <Tarjeta>
-        <Texto variante="subtitulo">Movimientos</Texto>
+      <Tarjeta style={{ paddingVertical: 4 }}>
+        <FilaAccion
+          icono="checkmark-done-outline"
+          titulo="¿No coincide con el banco?"
+          detalle="Ajustá el saldo al que ves ahí"
+          abierta={ajustando}
+          onPress={() => {
+            setError(null)
+            setAviso(null)
+            setAjustando((a) => !a)
+          }}
+        />
+        {ajustando && (
+          <View style={{ gap: 12, paddingBottom: 12 }}>
+            <CampoMonto
+              etiqueta="Saldo real"
+              value={real}
+              onChangeText={setReal}
+              keyboardType="numbers-and-punctuation"
+              autoFocus
+            />
+            <MensajeError>{error}</MensajeError>
+            <Boton
+              titulo={registrar.isPending ? 'Guardando…' : 'Ajustar saldo'}
+              desactivado={registrar.isPending}
+              onPress={conciliar}
+            />
+          </View>
+        )}
+        {aviso && (
+          <Texto variante="chico" tenue style={{ paddingBottom: 12 }}>
+            {aviso}
+          </Texto>
+        )}
+      </Tarjeta>
+      <Seccion titulo="Movimientos" />
+      <Tarjeta style={{ paddingVertical: 4, gap: 0 }}>
         {cargandoActividad ? (
-          <Texto tenue>Cargando…</Texto>
+          <Cargando />
         ) : !actividad?.length ? (
-          <Texto tenue>Todavía no hay movimientos.</Texto>
+          <Texto tenue style={{ paddingVertical: 16, textAlign: 'center' }}>
+            Todavía no hay movimientos.
+          </Texto>
         ) : (
-          actividad.map((a) => (
-            <View
-              key={`${a.origen}-${a.id}`}
-              style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}
-            >
-              <View style={{ flex: 1 }}>
-                <Texto numberOfLines={1}>{a.descripcion}</Texto>
-                <Texto variante="chico" tenue>
-                  {formatDate(a.fecha)}
-                </Texto>
-              </View>
-              <Texto style={a.importe > 0 ? { color: c.okTexto } : undefined}>
-                {a.importe > 0 ? '+' : '−'}
-                {enMoneda(cuenta.moneda, Math.abs(a.importe))}
-              </Texto>
+          actividad.map((a, i) => (
+            <View key={`${a.origen}-${a.id}`}>
+              {i > 0 && <Separador />}
+              <FilaLista
+                identidad={
+                  a.importe > 0
+                    ? identidadIngreso(oscuro)
+                    : { icono: 'arrow-up-outline', color: c.textoSuave, fondo: c.suave }
+                }
+                titulo={a.descripcion}
+                detalle={fechaCercana(a.fecha)}
+                monto={`${a.importe > 0 ? '+' : '−'} ${enMoneda(cuenta.moneda, Math.abs(a.importe))}`}
+                colorMonto={a.importe > 0 ? c.okTexto : undefined}
+              />
             </View>
           ))
         )}

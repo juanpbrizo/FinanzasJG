@@ -14,9 +14,11 @@ import {
   origenesDePlata,
 } from '@finanzasjg/core/presupuesto/moverPlata'
 import { Chips } from '../componentes/Chips'
-import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
+import { CampoTexto, Formulario, MensajeError, MontoPrincipal } from '../componentes/Formulario'
+import { useAviso } from '../componentes/Aviso'
 import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
+import { useIdentidadFondo } from '../lib/identidad'
 import { leerMonto, montoParaEditar } from '../lib/monto'
 
 /** Pasar plata a un fondo: desde lo sin asignar del mes o desde otro fondo. */
@@ -28,6 +30,8 @@ export default function PantallaTransferencia() {
   const { data: resumen, isLoading: cargandoResumen } = useResumenPeriodo(periodoData?.id)
   const { data: fondos, isLoading } = useFondosMensuales(periodoData?.id)
   const transferir = useTransferirFondos()
+  const avisar = useAviso()
+  const identidad = useIdentidadFondo()
 
   // null = todavia no lo toco: se usa la sugerencia.
   const [origenElegido, setOrigen] = useState<string | null>(null)
@@ -61,19 +65,36 @@ export default function PantallaTransferencia() {
         motivo: motivo.trim() || undefined,
       })
       router.back()
+      avisar(`Listo: pasaste ${formatCurrency(valor)} a ${fondoDestino?.nombre ?? 'el fondo'}`)
     } catch (e) {
       setError((e as Error).message)
     }
   }
 
   return (
-    <Formulario>
-      <Campo etiqueta="Desde">
+    <Formulario
+      pie={
+        <>
+          <MensajeError>{error}</MensajeError>
+          <Boton
+            titulo={transferir.isPending ? 'Moviendo…' : 'Pasar plata'}
+            desactivado={transferir.isPending}
+            onPress={guardar}
+          />
+        </>
+      }
+    >
+      <MontoPrincipal etiqueta="Monto" value={monto} onChangeText={setMonto} placeholder="0" />
+      <Campo etiqueta="Sacar de">
         <Chips
           etiquetaAccesible="Desde"
           opciones={origenes
             .filter((o) => o.id !== destino)
-            .map((o) => ({ valor: o.id, etiqueta: o.nombre }))}
+            .map((o) => ({
+              valor: o.id,
+              etiqueta: o.nombre,
+              identidad: o.id === SIN_ASIGNAR ? undefined : identidad(o.nombre),
+            }))}
           valor={origen}
           onCambio={setOrigen}
         />
@@ -83,12 +104,16 @@ export default function PantallaTransferencia() {
           Disponible en {datosOrigen.nombre}: {formatCurrency(datosOrigen.disponible)}
         </Texto>
       )}
-      <Campo etiqueta="Hacia">
+      <Campo etiqueta="Pasar a">
         <Chips
           etiquetaAccesible="Hacia"
           opciones={(fondos ?? [])
             .filter((f) => f.id !== origen)
-            .map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
+            .map((f) => ({
+              valor: f.id,
+              etiqueta: f.nombre,
+              identidad: identidad(f.nombre),
+            }))}
           valor={destino}
           onCambio={setDestino}
         />
@@ -98,24 +123,11 @@ export default function PantallaTransferencia() {
           {fondoDestino?.nombre} está pasado por {formatCurrency(faltante)}
         </Texto>
       )}
-      <CampoMonto
-        etiqueta="Monto"
-        grande
-        value={monto}
-        onChangeText={setMonto}
-        placeholder="0,00"
-      />
       <CampoTexto
         etiqueta="Motivo (opcional)"
         value={motivo}
         onChangeText={setMotivo}
         placeholder="Me pasé con el súper"
-      />
-      <MensajeError>{error}</MensajeError>
-      <Boton
-        titulo={transferir.isPending ? 'Moviendo…' : 'Pasar plata'}
-        desactivado={transferir.isPending}
-        onPress={guardar}
       />
     </Formulario>
   )

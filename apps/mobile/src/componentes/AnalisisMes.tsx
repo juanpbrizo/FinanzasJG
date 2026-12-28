@@ -1,77 +1,98 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { View } from 'react-native'
 import { useComparacionMeses } from '@finanzasjg/core/analisis/hooks'
 import { ritmoDeFondosDeGasto } from '@finanzasjg/core/analisis/ritmo'
-import { formatCurrency } from '@finanzasjg/core/formatters'
+import { periodoActual } from '@finanzasjg/core/formatters'
+import { useIdentidadFondo } from '../lib/identidad'
+import { sinCentavos } from '../lib/plata'
 import { useColores } from '../lib/tema'
-import { Tarjeta, Texto } from './ui'
+import { FilaLista, IconoTile, Separador, Tarjeta, Texto } from './ui'
 
 type Fondos = Parameters<typeof ritmoDeFondosDeGasto>[0]
 
-/** A1 y A2: ritmo de gasto del mes y comparacion por fondo con meses anteriores. */
-export function AnalisisMes({ periodo, fondos }: { periodo: string; fondos: Fondos }) {
+/** A1: cuánto se puede gastar por día y cómo termina el mes a este ritmo. */
+export function RitmoDelMes({ periodo, fondos }: { periodo: string; fondos: Fondos }) {
   const c = useColores()
-  const { data: comparacion } = useComparacionMeses(periodo)
   const ritmo = ritmoDeFondosDeGasto(fondos, periodo)
-  const enCurso = ritmo && ritmo.dia < ritmo.dias
-  const hayHistoria = comparacion?.some((f) => f.anteriorTotal > 0 || f.promedio > 0)
-  if (!enCurso && !hayHistoria) return null
+  if (!ritmo || ritmo.dia >= ritmo.dias) return null
 
-  const colores = {
-    bien: { fondo: c.okFondo, texto: c.okTexto },
-    justo: { fondo: c.avisoFondo, texto: c.avisoTexto },
-    pasado: { fondo: c.errorFondo, texto: c.errorTexto },
-  }
+  const estado = {
+    bien: { titulo: 'Vas bien', color: c.okTexto, fondo: c.okFondo },
+    justo: { titulo: 'Vas justo', color: c.avisoTexto, fondo: c.avisoFondo },
+    pasado: { titulo: 'Vas a pasarte', color: c.errorTexto, fondo: c.errorFondo },
+  }[ritmo.estado]
 
   return (
-    <View style={{ gap: 12 }}>
-      {enCurso && ritmo && (
-        <View
-          style={{
-            backgroundColor: colores[ritmo.estado].fondo,
-            borderRadius: 12,
-            padding: 12,
-            gap: 4,
-          }}
-        >
-          <Texto style={{ color: colores[ritmo.estado].texto }}>
-            Día {ritmo.dia} de {ritmo.dias}: a este ritmo terminás gastando{' '}
-            {formatCurrency(ritmo.proyectado)} ({Math.round(ritmo.porcentajeProyectado)} % de lo
-            presupuestado para gastos).
-          </Texto>
-          <Texto variante="chico" style={{ color: colores[ritmo.estado].texto }}>
-            Para no pasarte: {formatCurrency(ritmo.porDiaDisponible)} por día.
-          </Texto>
-        </View>
-      )}
-      {hayHistoria && (
-        <Tarjeta>
-          <Texto variante="subtitulo">Contra meses anteriores</Texto>
-          <Texto variante="chico" tenue>
-            {enCurso
-              ? 'Comparado con el mes pasado a esta altura.'
-              : 'Comparado con el mes pasado.'}
-          </Texto>
-          {(comparacion ?? []).map((f) => (
-            <View key={f.fondo} style={{ flexDirection: 'row', gap: 8, paddingVertical: 4 }}>
-              <View style={{ flex: 1 }}>
-                <Texto>{f.fondo}</Texto>
-                <Texto variante="chico" tenue>
-                  Promedio 3 meses {formatCurrency(f.promedio)}
-                </Texto>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Texto>{formatCurrency(f.actual)}</Texto>
+    <Tarjeta style={{ flexDirection: 'row', gap: 12 }}>
+      <IconoTile
+        identidad={{ icono: 'speedometer-outline', color: estado.color, fondo: estado.fondo }}
+      />
+      <View style={{ flex: 1, gap: 3 }}>
+        <Texto variante="subtitulo">
+          <Texto variante="subtitulo" style={{ color: estado.color }}>
+            {estado.titulo}:
+          </Texto>{' '}
+          {ritmo.porDiaDisponible > 0
+            ? `podés gastar ${sinCentavos(ritmo.porDiaDisponible)} por día`
+            : 'ya no queda para gastar'}
+        </Texto>
+        <Texto variante="chico" tenue>
+          Día {ritmo.dia} de {ritmo.dias}. A este ritmo terminás el mes con{' '}
+          {sinCentavos(ritmo.proyectado)} gastados ({Math.round(ritmo.porcentajeProyectado)} % de lo
+          previsto).
+        </Texto>
+      </View>
+    </Tarjeta>
+  )
+}
+
+/** A2: gasto de cada fondo comparado con los meses anteriores. */
+export function ComparacionMeses({ periodo }: { periodo: string }) {
+  const c = useColores()
+  const identidad = useIdentidadFondo()
+  const { data: comparacion } = useComparacionMeses(periodo)
+  if (!comparacion?.some((f) => f.anteriorTotal > 0 || f.promedio > 0)) return null
+
+  return (
+    <Tarjeta style={{ gap: 0 }}>
+      <Texto variante="subtitulo">Contra meses anteriores</Texto>
+      <Texto variante="chico" tenue style={{ paddingBottom: 6 }}>
+        {periodo === periodoActual()
+          ? 'Comparado con el mes pasado a esta altura.'
+          : 'Comparado con el mes pasado.'}
+      </Texto>
+      {comparacion.map((f, i) => (
+        <View key={f.fondo}>
+          {i > 0 && <Separador />}
+          <FilaLista
+            identidad={identidad(f.fondo)}
+            titulo={f.fondo}
+            detalle={`Promedio ${sinCentavos(f.promedio)}`}
+            derecha={
+              <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                <Texto style={{ fontWeight: '800' }}>{sinCentavos(f.actual)}</Texto>
                 {f.variacion !== null && (
-                  <Texto variante="chico" style={{ color: f.variacion > 0 ? c.peligro : c.ok }}>
-                    {f.variacion > 0 ? '+' : ''}
-                    {Math.round(f.variacion)} % vs {formatCurrency(f.anteriorAMismaAltura)}
-                  </Texto>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    {Math.round(f.variacion) !== 0 && (
+                      <Ionicons
+                        name={f.variacion > 0 ? 'arrow-up' : 'arrow-down'}
+                        size={12}
+                        color={f.variacion > 0 ? c.peligro : c.okTexto}
+                      />
+                    )}
+                    <Texto
+                      variante="chico"
+                      style={{ color: f.variacion > 0 ? c.peligro : c.okTexto, fontWeight: '700' }}
+                    >
+                      {Math.abs(Math.round(f.variacion))} %
+                    </Texto>
+                  </View>
                 )}
               </View>
-            </View>
-          ))}
-        </Tarjeta>
-      )}
-    </View>
+            }
+          />
+        </View>
+      ))}
+    </Tarjeta>
   )
 }

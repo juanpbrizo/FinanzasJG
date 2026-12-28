@@ -5,13 +5,12 @@ import { router } from 'expo-router'
 import {
   desplazarPeriodo,
   formatCurrency,
-  formatDate,
   formatMonthLabel,
   hoyLocal,
   parseLocalDate,
   periodoActual,
 } from '@finanzasjg/core/formatters'
-import { estadoFondo, fondosEnAlerta } from '@finanzasjg/core/presupuesto/estadoFondo'
+import { fondosEnAlerta } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
   useFondosMensuales,
   useMutateInicializarPeriodo,
@@ -20,26 +19,29 @@ import {
 } from '@finanzasjg/core/presupuesto/hooks'
 import { useResumenesAPagar } from '@finanzasjg/core/tarjetas/hooks'
 import { resumenPendiente } from '@finanzasjg/core/tarjetas/resumenMes'
-import { AnalisisMes } from '../../componentes/AnalisisMes'
+import { ComparacionMeses, RitmoDelMes } from '../../componentes/AnalisisMes'
+import { ListaFondos } from '../../componentes/ListaFondos'
 import { MetasAhorro } from '../../componentes/MetasAhorro'
 import { CierreMes } from '../../componentes/CierreMes'
 import { IngresosDelMes } from '../../componentes/IngresosDelMes'
 import { Pendientes } from '../../componentes/Pendientes'
 import { ResumenDelMes } from '../../componentes/ResumenDelMes'
 import {
-  BarraConsumo,
   Boton,
   Cargando,
+  FilaAccion,
   IconoTile,
   Pantalla,
   Seccion,
+  Separador,
   Tarjeta,
   Texto,
-  colorNivel,
 } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
-import { useIdentidadFondo } from '../../lib/identidad'
-import { fuente, sombraSuave, useColores } from '../../lib/tema'
+import { fechaCorta } from '../../lib/fechas'
+import type { NombreIcono } from '../../lib/identidad'
+import { sinCentavos } from '../../lib/plata'
+import { useColores } from '../../lib/tema'
 
 const mayusculaInicial = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const MS_DIA = 86_400_000
@@ -52,45 +54,40 @@ function diasAlCierre(periodo: string): number | null {
   return Math.round((fin.getTime() - hoy.getTime()) / MS_DIA) + 1
 }
 
-/** Acceso rápido en forma de cuadradito con ícono. */
-function Atajo({
+/** Flecha redonda para pasar de mes. */
+function FlechaMes({
   icono,
-  titulo,
+  etiqueta,
   onPress,
 }: {
-  icono: keyof typeof Ionicons.glyphMap
-  titulo: string
+  icono: NombreIcono
+  etiqueta: string
   onPress: () => void
 }) {
   const c = useColores()
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={etiqueta}
+      hitSlop={4}
       onPress={onPress}
-      style={({ pressed }) => [
-        {
-          flex: 1,
-          backgroundColor: c.tarjeta,
-          borderRadius: 18,
-          paddingVertical: 14,
-          alignItems: 'center',
-          gap: 6,
-          opacity: pressed ? 0.7 : 1,
-        },
-        sombraSuave(c),
-      ]}
+      style={({ pressed }) => ({
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: c.tarjeta,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.6 : 1,
+      })}
     >
-      <Ionicons name={icono} size={22} color={c.primario} />
-      <Texto variante="etiqueta" style={{ textAlign: 'center' }}>
-        {titulo}
-      </Texto>
+      <Ionicons name={icono} size={20} color={c.texto} />
     </Pressable>
   )
 }
 
 export default function PantallaMes() {
   const c = useColores()
-  const identidad = useIdentidadFondo()
   const { session } = useAuth()
   const [periodo, setPeriodo] = useState(periodoActual())
   const { data: periodoData, isLoading, error, refetch, isRefetching } = usePeriodo(periodo)
@@ -122,31 +119,29 @@ export default function PantallaMes() {
           paddingBottom: 12,
         }}
       >
-        <View style={{ flexShrink: 1 }}>
-          <Texto variante="chico" tenue style={{ fontWeight: '600' }}>
-            Tu mes
-          </Texto>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -10 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Mes anterior"
-              onPress={() => cambiarMes(-1)}
-              style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Ionicons name="chevron-back" size={22} color={c.texto} />
-            </Pressable>
-            <Texto variante="seccion" numberOfLines={1} style={{ fontSize: 21, flexShrink: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+          <FlechaMes icono="chevron-back" etiqueta="Mes anterior" onPress={() => cambiarMes(-1)} />
+          <View style={{ alignItems: 'center', flexShrink: 1, minWidth: 128 }}>
+            <Texto variante="seccion" numberOfLines={1} style={{ fontSize: 19 }}>
               {mayusculaInicial(formatMonthLabel(periodo)).replace(' de ', ' ')}
             </Texto>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Mes siguiente"
-              onPress={() => cambiarMes(1)}
-              style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Ionicons name="chevron-forward" size={22} color={c.texto} />
-            </Pressable>
+            {periodo !== periodoActual() && (
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={10}
+                onPress={() => setPeriodo(periodoActual())}
+              >
+                <Texto variante="chico" style={{ color: c.okTexto, fontWeight: '700' }}>
+                  Volver a este mes
+                </Texto>
+              </Pressable>
+            )}
           </View>
+          <FlechaMes
+            icono="chevron-forward"
+            etiqueta="Mes siguiente"
+            onPress={() => cambiarMes(1)}
+          />
         </View>
         <Pressable
           accessibilityRole="button"
@@ -227,7 +222,7 @@ export default function PantallaMes() {
               <View style={{ flex: 1 }}>
                 <Texto variante="subtitulo" style={{ fontSize: 15 }} numberOfLines={1}>
                   {proximoVencimiento.tarjeta.nombre} vence el{' '}
-                  {formatDate(proximoVencimiento.vencimiento)}
+                  {fechaCorta(proximoVencimiento.vencimiento)}
                 </Texto>
                 <Texto variante="chico" style={{ color: c.avisoTexto, fontWeight: '700' }}>
                   {formatCurrency(proximoVencimiento.total)} a pagar
@@ -239,26 +234,53 @@ export default function PantallaMes() {
 
           {alertas.length > 0 && (
             <View
-              accessibilityRole="alert"
-              style={{ backgroundColor: c.avisoFondo, borderRadius: 18, padding: 14, gap: 6 }}
+              style={{ backgroundColor: c.avisoFondo, borderRadius: 18, paddingHorizontal: 14 }}
             >
-              {alertas.map((a) => (
-                <View
-                  key={a.fondo.id}
-                  style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}
-                >
-                  <Ionicons
-                    name={a.nivel === 'excedido' ? 'alert-circle' : 'warning-outline'}
-                    size={18}
-                    color={a.nivel === 'excedido' ? c.peligro : c.avisoTexto}
-                  />
-                  <Texto style={{ color: c.avisoTexto, flex: 1, fontWeight: '600' }}>
-                    {a.nivel === 'excedido'
-                      ? `${a.fondo.nombre}: te pasaste por ${formatCurrency(-a.disponible)}`
-                      : `${a.fondo.nombre}: usaste el ${Math.round(a.porcentaje)} %`}
-                  </Texto>
-                </View>
-              ))}
+              {alertas.map((a) => {
+                const pasado = a.nivel === 'excedido'
+                const cubrir = pasado && !cerrado
+                return (
+                  <Pressable
+                    key={a.fondo.id}
+                    accessibilityRole="button"
+                    accessibilityHint={cubrir ? 'Pasar plata a este fondo' : 'Ver el fondo'}
+                    onPress={() =>
+                      cubrir
+                        ? router.push({
+                            pathname: '/transferencia',
+                            params: { periodo, destino: a.fondo.id },
+                          })
+                        : router.push({
+                            pathname: '/fondo/[id]',
+                            params: { id: a.fondo.id, periodo },
+                          })
+                    }
+                    style={({ pressed }) => ({
+                      flexDirection: 'row',
+                      gap: 10,
+                      alignItems: 'center',
+                      minHeight: 48,
+                      opacity: pressed ? 0.6 : 1,
+                    })}
+                  >
+                    <Ionicons
+                      name={pasado ? 'alert-circle' : 'warning-outline'}
+                      size={20}
+                      color={pasado ? c.peligro : c.avisoTexto}
+                    />
+                    <Texto style={{ color: c.avisoTexto, flex: 1, fontWeight: '600' }}>
+                      {pasado
+                        ? `${a.fondo.nombre}: te pasaste por ${sinCentavos(-a.disponible)}`
+                        : `${a.fondo.nombre}: usaste el ${Math.round(a.porcentaje)} %`}
+                    </Texto>
+                    {cubrir ? (
+                      <Texto style={{ color: c.avisoTexto, fontWeight: '800' }}>Cubrir</Texto>
+                    ) : (
+                      <Ionicons name="chevron-forward" size={18} color={c.avisoTexto} />
+                    )}
+                  </Pressable>
+                )
+              })}
             </View>
           )}
 
@@ -270,94 +292,47 @@ export default function PantallaMes() {
 
           <Seccion
             titulo="Fondos"
-            enlace={!cerrado && (fondos?.length ?? 0) > 0 ? 'Mover plata' : undefined}
+            enlace={!cerrado && (fondos?.length ?? 0) > 0 ? 'Pasar plata' : undefined}
             onEnlace={() => router.push({ pathname: '/transferencia', params: { periodo } })}
           />
           {cargandoFondos ? (
             <Cargando />
           ) : (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {(fondos ?? []).map((fondo) => {
-                const e = estadoFondo(fondo)
-                const id = identidad(fondo.nombre)
-                const nivel = colorNivel(c, e.nivel)
-                return (
-                  <Pressable
-                    key={fondo.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${fondo.nombre}, quedan ${formatCurrency(e.disponible)}`}
-                    accessibilityHint="Ver los gastos del fondo"
-                    onPress={() =>
-                      router.push({ pathname: '/fondo/[id]', params: { id: fondo.id, periodo } })
-                    }
-                    style={({ pressed }) => [
-                      {
-                        flexBasis: '46%',
-                        flexGrow: 1,
-                        backgroundColor: c.tarjeta,
-                        borderRadius: 20,
-                        padding: 14,
-                        gap: 10,
-                        opacity: pressed ? 0.7 : 1,
-                      },
-                      sombraSuave(c),
-                    ]}
-                  >
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <IconoTile identidad={id} tamano={36} />
-                      <Texto style={[{ fontSize: 13, color: nivel.texto }, fuente('700')]}>
-                        {Number.isFinite(e.porcentaje) ? `${Math.round(e.porcentaje)} %` : '—'}
-                      </Texto>
-                    </View>
-                    <View style={{ gap: 1 }}>
-                      <Texto variante="subtitulo" numberOfLines={1} style={{ fontSize: 15 }}>
-                        {fondo.nombre}
-                      </Texto>
-                      <Texto
-                        variante="chico"
-                        numberOfLines={1}
-                        style={{ color: e.disponible < 0 ? c.peligro : c.textoTenue }}
-                      >
-                        {e.disponible < 0 ? 'Te pasaste ' : 'Quedan '}
-                        {formatCurrency(Math.abs(e.disponible)).replace(/,\d\d$/, '')}
-                      </Texto>
-                    </View>
-                    <BarraConsumo porcentaje={e.porcentaje} nivel={e.nivel} alto={6} />
-                  </Pressable>
-                )
-              })}
-            </View>
+            <ListaFondos fondos={fondos ?? []} periodo={periodo} cerrado={cerrado} />
           )}
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {!cerrado && (
-              <Atajo
-                icono="cloud-upload-outline"
-                titulo="Importar"
-                onPress={() => router.push({ pathname: '/importar', params: { periodo } })}
-              />
-            )}
-            <Atajo
-              icono="bar-chart-outline"
-              titulo="Evolución anual"
-              onPress={() => router.push('/anual')}
-            />
-            <Atajo
+          <RitmoDelMes periodo={periodo} fondos={fondos} />
+          <IngresosDelMes periodo={periodo} periodoId={periodoData.id} cerrado={cerrado} />
+          <MetasAhorro />
+          <ComparacionMeses periodo={periodo} />
+
+          <Seccion titulo="Más del mes" />
+          <Tarjeta style={{ paddingVertical: 4, gap: 0 }}>
+            <FilaAccion
               icono="repeat-outline"
               titulo="Suscripciones"
+              detalle="Lo que se cobra solo todos los meses"
               onPress={() => router.push('/suscripciones')}
             />
-          </View>
-
-          <IngresosDelMes periodo={periodo} periodoId={periodoData.id} cerrado={cerrado} />
-          <AnalisisMes periodo={periodo} fondos={fondos} />
-          <MetasAhorro />
+            <Separador />
+            <FilaAccion
+              icono="bar-chart-outline"
+              titulo="Evolución anual"
+              detalle="Ingresos, gastos y ahorro mes a mes"
+              onPress={() => router.push('/anual')}
+            />
+            {!cerrado && (
+              <>
+                <Separador />
+                <FilaAccion
+                  icono="cloud-upload-outline"
+                  titulo="Importar movimientos"
+                  detalle="Desde el archivo del banco o la tarjeta"
+                  onPress={() => router.push({ pathname: '/importar', params: { periodo } })}
+                />
+              </>
+            )}
+          </Tarjeta>
           <CierreMes periodo={periodo} cerrado={cerrado} />
         </ScrollView>
       )}

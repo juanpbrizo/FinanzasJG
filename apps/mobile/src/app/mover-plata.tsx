@@ -3,8 +3,17 @@ import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
 import { hoyLocal } from '@finanzasjg/core/formatters'
 import { armarTransferencia, type MovimientoCuentaNuevo } from '@finanzasjg/core/cuentas/conciliar'
 import { useRegistrarMovimientoCuenta, useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
+import { CampoFecha } from '../componentes/CampoFecha'
+import { Segmentado } from '../componentes/Segmentado'
 import { Chips } from '../componentes/Chips'
-import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
+import {
+  CampoMonto,
+  CampoTexto,
+  Formulario,
+  MensajeError,
+  MontoPrincipal,
+} from '../componentes/Formulario'
+import { useAviso } from '../componentes/Aviso'
 import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { leerMonto } from '../lib/monto'
@@ -23,6 +32,7 @@ export default function PantallaMoverPlata() {
   const { session } = useAuth()
   const { data: cuentas, isLoading } = useSaldosCuentas()
   const registrar = useRegistrarMovimientoCuenta()
+  const avisar = useAviso()
   const activas = (cuentas ?? []).filter((c) => c.activa)
   const [tipo, setTipo] = useState<Tipo>('transferencia')
   const [desdeId, setDesdeId] = useState(params.desde ?? '')
@@ -74,6 +84,7 @@ export default function PantallaMoverPlata() {
       }
       await registrar.mutateAsync(mov)
       router.back()
+      avisar('Movimiento registrado')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -82,20 +93,37 @@ export default function PantallaMoverPlata() {
   if (activas.length === 0) {
     return (
       <Formulario>
-        <Stack.Screen options={{ title: 'Mover plata' }} />
+        <Stack.Screen options={{ title: 'Transferir' }} />
         <Texto tenue>Primero cargá una cuenta.</Texto>
       </Formulario>
     )
   }
 
   return (
-    <Formulario>
-      <Stack.Screen options={{ title: 'Mover plata' }} />
-      <Chips
+    <Formulario
+      pie={
+        <>
+          <MensajeError>{error}</MensajeError>
+          <Boton
+            titulo={registrar.isPending ? 'Guardando…' : 'Registrar'}
+            desactivado={registrar.isPending}
+            onPress={guardar}
+          />
+        </>
+      }
+    >
+      <Stack.Screen options={{ title: 'Transferir' }} />
+      <Segmentado
         etiquetaAccesible="Qué querés registrar"
         opciones={TIPOS}
         valor={tipo}
-        onCambio={(v) => setTipo(v as Tipo)}
+        onCambio={setTipo}
+      />
+      <MontoPrincipal
+        etiqueta={cambiaMoneda ? `Sale (${desde?.moneda === 'USD' ? 'USD' : '$'})` : 'Monto'}
+        value={monto}
+        onChangeText={setMonto}
+        placeholder="0"
       />
       {tipo !== 'ingreso' && (
         <Campo etiqueta="Desde">
@@ -117,13 +145,6 @@ export default function PantallaMoverPlata() {
           />
         </Campo>
       )}
-      <CampoMonto
-        etiqueta={cambiaMoneda ? `Sale (${desde?.moneda === 'USD' ? 'USD' : '$'})` : 'Monto'}
-        grande
-        value={monto}
-        onChangeText={setMonto}
-        placeholder="0,00"
-      />
       {cambiaMoneda && (
         <CampoMonto
           etiqueta={`Entra (${hacia?.moneda === 'USD' ? 'USD' : '$'})`}
@@ -138,18 +159,7 @@ export default function PantallaMoverPlata() {
         onChangeText={setDescripcion}
         placeholder={tipo === 'egreso' ? 'Pago resumen Visa' : ''}
       />
-      <CampoTexto
-        etiqueta="Fecha (AAAA-MM-DD)"
-        value={fecha}
-        onChangeText={setFecha}
-        keyboardType="numbers-and-punctuation"
-      />
-      <MensajeError>{error}</MensajeError>
-      <Boton
-        titulo={registrar.isPending ? 'Guardando…' : 'Registrar'}
-        desactivado={registrar.isPending}
-        onPress={guardar}
-      />
+      <CampoFecha value={fecha} onChange={setFecha} />
     </Formulario>
   )
 }
