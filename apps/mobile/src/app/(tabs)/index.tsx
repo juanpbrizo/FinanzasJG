@@ -13,6 +13,7 @@ import {
 import { fondosEnAlerta } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
   useFondosMensuales,
+  useFondosPlantilla,
   useMutateInicializarPeriodo,
   usePeriodo,
   useResumenPeriodo,
@@ -36,6 +37,7 @@ import {
   Separador,
   Tarjeta,
   Texto,
+  Vacio,
 } from '../../componentes/ui'
 import { useAuth } from '../../lib/auth'
 import { fechaCorta } from '../../lib/fechas'
@@ -94,7 +96,12 @@ export default function PantallaMes() {
   const { data: resumen } = useResumenPeriodo(periodoData?.id)
   const { data: fondos, isLoading: cargandoFondos } = useFondosMensuales(periodoData?.id)
   const { data: aPagar } = useResumenesAPagar()
+  const { data: plantilla, isLoading: cargandoPlantilla } = useFondosPlantilla()
   const inicializar = useMutateInicializarPeriodo()
+
+  // Cuenta nueva: sin plantilla no hay con qué armar el mes.
+  const primerUso =
+    plantilla?.length === 0 && !fondos?.length && !cargandoFondos && periodo === periodoActual()
 
   const alertas = fondosEnAlerta(fondos)
   const cerrado = periodoData?.estado === 'cerrado'
@@ -163,13 +170,21 @@ export default function PantallaMes() {
         </Pressable>
       </View>
 
-      {isLoading ? (
+      {isLoading || cargandoPlantilla ? (
         <Cargando />
       ) : error ? (
         <Tarjeta>
           <Texto>No se pudo cargar el mes: {(error as Error).message}</Texto>
           <Boton titulo="Reintentar" secundario onPress={() => refetch()} />
         </Tarjeta>
+      ) : primerUso ? (
+        <Vacio
+          icono="sparkles-outline"
+          titulo="Armá tu primer mes"
+          detalle="Decinos cuánto te entra y te proponemos cómo repartirlo. Son dos pasos."
+          accion="Empezar"
+          onAccion={() => router.push('/bienvenida')}
+        />
       ) : !periodoData ? (
         <Tarjeta>
           <IconoTile

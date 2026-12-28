@@ -22,7 +22,7 @@ La aplicación está optimizada para dispositivos móviles con:
 ## Funcionalidades principales
 
 - **Vista de Analítica como pantalla principal** con gráficos de gastos, tendencias y proyecciones
-- Acceso restringido por invitacion (email + contrasena, sin registro publico)
+- Cuentas con email y contrasena: alta, recuperacion, exportacion y borrado desde la app nativa
 - Gestion de periodos mensuales (`/mes/:periodo`)
 - Ingresos del periodo (crear, editar, eliminar)
 - **Plantilla de Fondos y Categorías** con rediseño modal + tarjetas en grilla tipo "sobres presupuestarios"
@@ -67,11 +67,11 @@ VITE_SUPABASE_ANON_KEY=tu_anon_key
 npm run dev
 ```
 
-## Acceso (aplicacion privada)
+## Acceso
 
-El login usa email + contrasena (`signInWithPassword`). No hay registro publico ni
-envio de correos: las cuentas se crean manualmente desde Supabase
-(Authentication > Users > Add user, con contrasena y "Auto Confirm User" activado).
+El login usa email + contrasena. La app nativa permite crear la cuenta con un codigo de confirmacion
+por mail; la web solo inicia sesion y recupera la contrasena. La configuracion de Supabase para
+abrirla a otras personas esta en [docs/abrir-a-usuarios.md](docs/abrir-a-usuarios.md).
 
 Cualquier combinacion invalida muestra "Credenciales incorrectas o usuario no autorizado."
 sin revelar si el email existe.

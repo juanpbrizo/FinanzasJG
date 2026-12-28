@@ -67,7 +67,8 @@
           "organization": "juan-yc",
           "project": "finanzasjg-mobile"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "finanzasjg",
     "experiments": {

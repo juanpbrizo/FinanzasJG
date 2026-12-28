@@ -248,6 +248,13 @@ export default function PantallaAjustes() {
             titulo="Cotización del dólar"
             onPress={() => router.push('/dolar')}
           />
+          <Separador />
+          <Enlace
+            icono="download-outline"
+            {...tono('violeta')}
+            titulo="Exportar o borrar mis datos"
+            onPress={() => router.push('/mis-datos')}
+          />
         </Tarjeta>
 
         {preferencias && (
