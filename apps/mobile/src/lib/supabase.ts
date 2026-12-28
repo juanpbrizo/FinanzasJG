@@ -10,8 +10,8 @@ import { almacen } from './almacen'
 const limpiar = (valor: string | undefined) =>
   valor?.trim().replace(/^["']|["']$/g, '') || undefined
 
-const url = limpiar(process.env.EXPO_PUBLIC_SUPABASE_URL)
-const anonKey = limpiar(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
+export const url = limpiar(process.env.EXPO_PUBLIC_SUPABASE_URL)
+export const anonKey = limpiar(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
 
 export const faltanVariables = [
   ['EXPO_PUBLIC_SUPABASE_URL', url],

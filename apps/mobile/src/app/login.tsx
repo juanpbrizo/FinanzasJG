@@ -1,11 +1,14 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native'
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Redirect } from 'expo-router'
+import logoGoogle from '../../assets/google.png'
 import { CampoTexto, MensajeError } from '../componentes/Formulario'
 import { Boton, Texto } from '../componentes/ui'
 import { EmailSinConfirmar, useAuth } from '../lib/auth'
 import { emailValido, problemaClave } from '../lib/erroresAuth'
+import { googleActivado } from '../lib/google'
 import { faltanVariables } from '../lib/supabase'
 import { useColores } from '../lib/tema'
 
@@ -45,6 +48,34 @@ function Enlace({ titulo, onPress }: { titulo: string; onPress: () => void }) {
   )
 }
 
+/** Logo y texto como los pide Google para sus botones. */
+function BotonGoogle({ onPress, desactivado }: { onPress: () => void; desactivado: boolean }) {
+  const c = useColores()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: desactivado }}
+      onPress={onPress}
+      disabled={desactivado}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        gap: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: 52,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderColor: c.borde,
+        backgroundColor: '#FFFFFF',
+        opacity: desactivado ? 0.5 : pressed ? 0.85 : 1,
+      })}
+    >
+      <Image source={logoGoogle} style={{ width: 20, height: 20 }} />
+      <Texto style={{ color: '#1F1F1F', fontWeight: '700' }}>Continuar con Google</Texto>
+    </Pressable>
+  )
+}
+
 export default function Login() {
   const auth = useAuth()
   const c = useColores()
@@ -55,6 +86,13 @@ export default function Login() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+
+  // El botón aparece solo cuando Google está activado en Supabase.
+  const { data: conGoogle } = useQuery({
+    queryKey: ['google-activado'],
+    queryFn: googleActivado,
+    enabled: faltanVariables.length === 0,
+  })
 
   if (auth.session) return <Redirect href="/" />
 
@@ -243,6 +281,12 @@ export default function Login() {
               onPress={enviar}
               desactivado={enviando}
             />
+            {conGoogle && (paso === 'ingresar' || paso === 'crear') && (
+              <BotonGoogle
+                onPress={() => intentar(auth.ingresarConGoogle)}
+                desactivado={enviando}
+              />
+            )}
             <View>
               {paso === 'ingresar' ? (
                 <>

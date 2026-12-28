@@ -13,20 +13,26 @@ import { almacen, CLAVE_ULTIMO_GASTO } from './almacen'
 import { eliminarMiCuenta } from '@finanzasjg/core/cuenta/api'
 import { CLAVE_PENDIENTES } from './cola'
 import { mensajeError } from './erroresAuth'
+import { pedirSesionGoogle } from './google'
 import { persister, queryClient } from './queryClient'
 
 interface EstadoAuth {
   session: Session | null
   cargando: boolean
   ingresar: (email: string, password: string) => Promise<void>
+  /** Crea la cuenta si no existe. Si la persona cancela no pasa nada. */
+  ingresarConGoogle: () => Promise<void>
   /** true si falta confirmar el email con el código que se mandó. */
   crearCuenta: (email: string, password: string) => Promise<boolean>
   confirmarEmail: (email: string, codigo: string) => Promise<void>
   reenviarCodigo: (email: string) => Promise<void>
   pedirCodigoClave: (email: string) => Promise<void>
   cambiarClave: (email: string, codigo: string, password: string) => Promise<void>
-  /** Pide la contraseña de nuevo, borra la cuenta y todo lo guardado en el teléfono. */
-  borrarCuenta: (password: string) => Promise<void>
+  /**
+   * Revisa la contraseña (null si la cuenta no tiene, porque entra con Google), borra la cuenta y
+   * todo lo guardado en el teléfono.
+   */
+  borrarCuenta: (password: string | null) => Promise<void>
   salir: () => Promise<void>
 }
 
@@ -79,6 +85,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw new Error(mensajeError(error))
         setCambiandoClave(false)
       },
+      async ingresarConGoogle() {
+        const tokens = await pedirSesionGoogle()
+        if (!tokens) return
+        const { error } = await cliente().auth.setSession(tokens)
+        if (error) throw new Error(mensajeError(error))
+        setCambiandoClave(false)
+      },
       async crearCuenta(email, password) {
         const { data, error } = await cliente().auth.signUp({ email, password })
         if (error) throw new Error(mensajeError(error))
@@ -120,9 +133,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { auth } = cliente()
         const email = session?.user.email
         if (!email) throw new Error('Iniciá sesión de nuevo para borrar la cuenta.')
-        const { error } = await auth.signInWithPassword({ email, password })
-        if (error?.code === 'invalid_credentials') throw new Error('La contraseña no es correcta.')
-        if (error) throw new Error(mensajeError(error))
+        if (password !== null) {
+          const { error } = await auth.signInWithPassword({ email, password })
+          if (error?.code === 'invalid_credentials')
+            throw new Error('La contraseña no es correcta.')
+          if (error) throw new Error(mensajeError(error))
+        }
         await eliminarMiCuenta().catch((causa: Error) => {
           const aviso = mensajeError(causa, 'No se pudo borrar la cuenta. Probá de nuevo.')
           throw new Error(aviso, { cause: causa })
