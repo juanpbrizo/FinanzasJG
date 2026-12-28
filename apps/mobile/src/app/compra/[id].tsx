@@ -106,7 +106,7 @@ export default function PantallaCompra() {
   return (
     <ScrollView
       style={{ backgroundColor: c.fondo }}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}
       keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ title: compra.descripcion }} />

@@ -1,30 +1,91 @@
-import type { ComponentProps, ReactNode } from 'react'
+import { useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react'
 import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   TextInput,
+  View,
   type TextInputProps,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { formatearMontoEscrito } from '../lib/monto'
 import { fuente, useColores } from '../lib/tema'
-import { Campo, Texto, estilosCampo } from './ui'
+import { Campo, Tarjeta, Texto, estilosCampo } from './ui'
 
-/** Contenedor de las pantallas modales con formulario. */
-export function Formulario({ children }: { children: ReactNode }) {
+/**
+ * Contenedor de las pantallas modales con formulario. `pie` (errores y botón de
+ * guardar) queda fijo abajo, siempre a la vista.
+ */
+export function Formulario({ children, pie }: { children: ReactNode; pie?: ReactNode }) {
   const c = useColores()
+  const insets = useSafeAreaInsets()
+  const raiz = useRef<ComponentRef<typeof View>>(null)
+  // Lo que ocupa el encabezado por encima: en iPhone hay que descontarlo para
+  // que el teclado no tape el pie.
+  const [arriba, setArriba] = useState(0)
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <View
+      ref={raiz}
+      onLayout={() => raiz.current?.measureInWindow((_x, y) => setArriba(y || 0))}
       style={{ flex: 1, backgroundColor: c.fondo }}
     >
-      <ScrollView
-        contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: 40 }}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={arriba}
+        style={{ flex: 1 }}
       >
-        {children}
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <ScrollView
+          contentContainerStyle={{ padding: 20, paddingTop: 12, gap: 22, paddingBottom: 32 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+        {!!pie && (
+          <View
+            style={{
+              gap: 10,
+              paddingHorizontal: 20,
+              paddingTop: 12,
+              paddingBottom: Math.max(insets.bottom, 16),
+              backgroundColor: c.fondo,
+              borderTopWidth: 1,
+              borderTopColor: c.borde,
+            }}
+          >
+            {pie}
+          </View>
+        )}
+      </KeyboardAvoidingView>
+    </View>
+  )
+}
+
+/** Monto principal de un formulario: número grande dentro de una tarjeta. */
+export function MontoPrincipal({
+  accion,
+  etiqueta,
+  ...props
+}: ComponentProps<typeof CampoMonto> & {
+  /** Va arriba a la derecha: por ejemplo, elegir pesos o dólares. */
+  accion?: ReactNode
+}) {
+  return (
+    <Tarjeta style={{ gap: 4 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minHeight: 40,
+        }}
+      >
+        <Texto variante="chico" tenue style={{ fontWeight: '700' }}>
+          {etiqueta}
+        </Texto>
+        {accion}
+      </View>
+      <CampoMonto {...props} etiqueta={etiqueta} grande />
+    </Tarjeta>
   )
 }
 
@@ -35,28 +96,43 @@ export function CampoTexto({
   ...props
 }: TextInputProps & { etiqueta: string; grande?: boolean }) {
   const c = useColores()
-  return (
-    <Campo etiqueta={etiqueta}>
-      <TextInput
-        accessibilityLabel={etiqueta}
-        placeholderTextColor={c.textoTenue}
-        {...props}
-        style={[
-          estilosCampo(c),
-          grande
-            ? {
-                fontSize: 40,
-                ...fuente('800'),
-                textAlign: 'center',
-                borderWidth: 0,
-                backgroundColor: 'transparent',
-                minHeight: 64,
-              }
-            : null,
-        ]}
-      />
-    </Campo>
+  const [enfocado, setEnfocado] = useState(false)
+  const campo = (
+    <TextInput
+      accessibilityLabel={etiqueta}
+      placeholderTextColor={c.textoTenue}
+      selectionColor={c.primario}
+      {...props}
+      onFocus={(e) => {
+        setEnfocado(true)
+        props.onFocus?.(e)
+      }}
+      onBlur={(e) => {
+        setEnfocado(false)
+        props.onBlur?.(e)
+      }}
+      style={[
+        estilosCampo(c),
+        // El navegador dibuja su propio recuadro de foco: se usa el de la app.
+        Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
+        enfocado ? { borderColor: c.primario } : null,
+        grande
+          ? {
+              fontSize: 40,
+              ...fuente('800'),
+              textAlign: 'center',
+              borderWidth: 0,
+              backgroundColor: 'transparent',
+              minHeight: 64,
+              paddingHorizontal: 0,
+              paddingVertical: 4,
+            }
+          : null,
+      ]}
+    />
   )
+  // El campo grande vive en MontoPrincipal, que ya muestra la etiqueta.
+  return grande ? campo : <Campo etiqueta={etiqueta}>{campo}</Campo>
 }
 
 /** Campo para montos: agrega los puntos de miles mientras se escribe. */

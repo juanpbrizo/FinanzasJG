@@ -1,6 +1,5 @@
-import { useState } from 'react'
-import { Switch, View } from 'react-native'
-import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
+import { useState, type ReactNode } from 'react'
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
 import { hoyLocal, periodoActual } from '@finanzasjg/core/formatters'
 import {
   useActualizarIngreso,
@@ -9,16 +8,19 @@ import {
   useIngresos,
   usePeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
-import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
-import { Boton, Campo, Cargando, Texto } from '../componentes/ui'
+import { useAviso } from '../componentes/Aviso'
+import { CampoFecha } from '../componentes/CampoFecha'
+import { CampoTexto, Formulario, MensajeError, MontoPrincipal } from '../componentes/Formulario'
+import { Boton, Campo, Cargando, Interruptor, Texto } from '../componentes/ui'
 import { Chips } from '../componentes/Chips'
 import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
 import { useAuth } from '../lib/auth'
 import { confirmar } from '../lib/confirmar'
 import { leerMonto, montoParaEditar } from '../lib/monto'
+import { volver } from '../lib/volver'
 
 /** Cargar un ingreso del mes, o editarlo/borrarlo si llega `id`. */
-export default function PantallaIngreso() {
+export default function PantallaIngreso({ cabecera }: { cabecera?: ReactNode }) {
   const params = useLocalSearchParams<{ periodo?: string; id?: string }>()
   const periodo = params.periodo ?? periodoActual()
   const editando = !!params.id
@@ -46,6 +48,7 @@ export default function PantallaIngreso() {
     <>
       {titulo}
       <FormularioIngreso
+        cabecera={cabecera}
         idIngreso={params.id}
         periodoId={periodoData?.id}
         cerrado={periodoData?.estado === 'cerrado'}
@@ -62,17 +65,20 @@ export default function PantallaIngreso() {
 }
 
 function FormularioIngreso({
+  cabecera,
   idIngreso,
   periodoId,
   cerrado,
   inicial,
 }: {
+  cabecera?: ReactNode
   idIngreso?: string
   periodoId?: string
   cerrado: boolean
   inicial: { descripcion: string; monto: string; fecha: string; esFijo: boolean; cuentaId: string }
 }) {
   const editando = !!idIngreso
+  const avisar = useAviso()
   const crear = useCrearIngreso()
   const actualizar = useActualizarIngreso()
   const eliminar = useEliminarIngreso()
@@ -106,7 +112,8 @@ function FormularioIngreso({
     try {
       if (idIngreso) await actualizar.mutateAsync({ ingresoId: idIngreso, payload: datos })
       else await crear.mutateAsync({ ...datos, periodo_id: periodoId })
-      router.back()
+      volver()
+      avisar(idIngreso ? 'Cambios guardados' : 'Ingreso guardado')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -117,40 +124,47 @@ function FormularioIngreso({
     if (!(await confirmar('Borrar ingreso', `¿Borrar "${descripcion}"?`, 'Borrar'))) return
     try {
       await eliminar.mutateAsync(idIngreso)
-      router.back()
+      volver()
+      avisar('Ingreso borrado')
     } catch (e) {
       setError((e as Error).message)
     }
   }
 
   return (
-    <Formulario>
+    <Formulario
+      pie={
+        cerrado ? undefined : (
+          <>
+            <MensajeError>{error}</MensajeError>
+            <Boton
+              titulo={ocupado ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar ingreso'}
+              desactivado={ocupado}
+              onPress={guardar}
+            />
+          </>
+        )
+      }
+    >
+      {cabecera}
       {cerrado && <Texto tenue>El mes está cerrado: no se pueden cambiar los ingresos.</Texto>}
-      <CampoMonto
+      <MontoPrincipal
         etiqueta="Monto"
-        grande
         value={monto}
         onChangeText={setMonto}
-        placeholder="0,00"
+        placeholder="0"
         autoFocus={!editando}
         editable={!cerrado}
       />
       <CampoTexto
-        etiqueta="Descripción"
+        etiqueta="¿De qué es?"
         value={descripcion}
         onChangeText={setDescripcion}
         placeholder="Sueldo, aguinaldo…"
         editable={!cerrado}
       />
-      <CampoTexto
-        etiqueta="Fecha (AAAA-MM-DD)"
-        value={fecha}
-        onChangeText={setFecha}
-        keyboardType="numbers-and-punctuation"
-        editable={!cerrado}
-      />
       {cuentasPesos.length > 0 && (
-        <Campo etiqueta="Cuenta donde entra">
+        <Campo etiqueta="Cuenta donde entra (opcional)">
           <Chips
             etiquetaAccesible="Cuenta"
             opciones={cuentasPesos.map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
@@ -159,37 +173,22 @@ function FormularioIngreso({
           />
         </Campo>
       )}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Texto>Ingreso fijo</Texto>
-          <Texto variante="chico" tenue>
-            Se copia solo en los meses siguientes.
-          </Texto>
-        </View>
-        <Switch
-          accessibilityLabel="Ingreso fijo"
-          value={esFijo}
-          onValueChange={setEsFijo}
-          disabled={cerrado}
+      <CampoFecha value={fecha} onChange={setFecha} desactivado={cerrado} />
+      <Interruptor
+        titulo="Ingreso fijo"
+        detalle="Se copia solo en los meses siguientes."
+        valor={esFijo}
+        onCambio={setEsFijo}
+        desactivado={cerrado}
+      />
+      {editando && !cerrado && (
+        <Boton
+          titulo="Borrar ingreso"
+          icono="trash-outline"
+          variante="peligro"
+          desactivado={ocupado}
+          onPress={borrar}
         />
-      </View>
-      <MensajeError>{error}</MensajeError>
-      {!cerrado && (
-        <View style={{ gap: 12 }}>
-          <Boton
-            titulo={ocupado ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar ingreso'}
-            desactivado={ocupado}
-            onPress={guardar}
-          />
-          {editando && (
-            <Boton
-              titulo="Borrar ingreso"
-              variante="peligro"
-              desactivado={ocupado}
-              onPress={borrar}
-            />
-          )}
-        </View>
       )}
     </Formulario>
   )

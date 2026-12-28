@@ -17,6 +17,7 @@ import {
   Tarjeta,
   TarjetaDestacada,
   Texto,
+  Vacio,
 } from '../../componentes/ui'
 import { identidadFondo } from '../../lib/identidad'
 import { enMoneda, nombreTipoCuenta } from '../../lib/cuentas'
@@ -48,15 +49,13 @@ export default function PantallaCuentas() {
           }
         >
           {!cuentas?.length ? (
-            <Tarjeta>
-              <Texto>
-                Cargá dónde tenés la plata (banco, Mercado Pago, efectivo) con su saldo de hoy.
-              </Texto>
-              <Texto tenue>
-                Después, al cargar un gasto o un ingreso, elegí la cuenta y el saldo se actualiza
-                solo.
-              </Texto>
-            </Tarjeta>
+            <Vacio
+              icono="wallet-outline"
+              titulo="¿Dónde tenés la plata?"
+              detalle="Cargá tu banco, Mercado Pago o el efectivo con su saldo de hoy. Después, cada gasto o ingreso que cargues lo actualiza solo."
+              accion="Agregar una cuenta"
+              onAccion={() => router.push('/cuenta/editar')}
+            />
           ) : (
             <>
               <TarjetaDestacada>
@@ -81,7 +80,7 @@ export default function PantallaCuentas() {
                 </View>
               </TarjetaDestacada>
               <Boton
-                titulo="Mover plata entre cuentas"
+                titulo="Transferir entre cuentas"
                 variante="suave"
                 icono="swap-horizontal"
                 onPress={() => router.push('/mover-plata')}

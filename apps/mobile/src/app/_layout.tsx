@@ -9,18 +9,41 @@ import {
   useFonts,
 } from '@expo-google-fonts/manrope'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { Stack } from 'expo-router'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { AvisoProvider } from '../componentes/Aviso'
 import { Bloqueo } from '../componentes/Bloqueo'
 import { AuthProvider } from '../lib/auth'
 import { PendientesProvider } from '../lib/pendientes'
 import { MAXIMA_EDAD_CACHE, persister, queryClient } from '../lib/queryClient'
 import '../lib/supabase'
 import { FUENTES, useColores } from '../lib/tema'
+import { volver } from '../lib/volver'
 
-const modal = { presentation: 'modal', headerShown: true } as const
+/** En iPhone un modal no trae botón para salir: esta cruz va en todos. */
+function BotonCerrar() {
+  const c = useColores()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Cerrar"
+      hitSlop={8}
+      onPress={volver}
+      style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Ionicons name="close" size={24} color={c.texto} />
+    </Pressable>
+  )
+}
+
+const modal = {
+  presentation: 'modal',
+  headerShown: true,
+  headerLeft: () => <BotonCerrar />,
+} as const
 
 function RootLayout() {
   const c = useColores()
@@ -44,61 +67,70 @@ function RootLayout() {
           <PendientesProvider>
             <StatusBar style="auto" />
             <Bloqueo>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  headerStyle: { backgroundColor: c.fondo },
-                  headerShadowVisible: false,
-                  headerTintColor: c.texto,
-                  headerTitleStyle: { fontFamily: FUENTES.extra, fontSize: 17 },
-                  headerBackButtonDisplayMode: 'minimal',
-                  contentStyle: { backgroundColor: c.fondo },
-                }}
-              >
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="login" />
-                <Stack.Screen name="gasto" options={{ ...modal, title: 'Cargar gasto' }} />
-                <Stack.Screen name="ingreso" options={{ ...modal, title: 'Cargar ingreso' }} />
-                <Stack.Screen
-                  name="transferencia"
-                  options={{ ...modal, title: 'Pasar plata a un fondo' }}
-                />
-                <Stack.Screen name="fondo/[id]" options={{ headerShown: true, title: 'Fondo' }} />
-                <Stack.Screen
-                  name="tarjeta/[id]"
-                  options={{ headerShown: true, title: 'Tarjeta' }}
-                />
-                <Stack.Screen name="tarjeta/editar" options={{ ...modal, title: 'Tarjeta' }} />
-                <Stack.Screen
-                  name="compra/nueva"
-                  options={{ ...modal, title: 'Compra en cuotas' }}
-                />
-                <Stack.Screen name="compra/[id]" options={{ headerShown: true, title: 'Compra' }} />
-                <Stack.Screen
-                  name="suscripciones"
-                  options={{ headerShown: true, title: 'Suscripciones' }}
-                />
-                <Stack.Screen name="suscripcion" options={{ ...modal, title: 'Suscripción' }} />
-                <Stack.Screen
-                  name="plantilla"
-                  options={{ headerShown: true, title: 'Plantilla' }}
-                />
-                <Stack.Screen name="plantilla-fondo" options={{ ...modal, title: 'Fondo' }} />
-                <Stack.Screen name="dolar" options={{ headerShown: true, title: 'Dólar' }} />
-                <Stack.Screen name="cuenta/[id]" options={{ headerShown: true, title: 'Cuenta' }} />
-                <Stack.Screen name="cuenta/editar" options={{ ...modal, title: 'Cuenta' }} />
-                <Stack.Screen name="reglas" options={{ headerShown: true, title: 'Reglas' }} />
-                <Stack.Screen name="meta" options={{ ...modal, title: 'Meta' }} />
-                <Stack.Screen name="mover-plata" options={{ ...modal, title: 'Mover plata' }} />
-                <Stack.Screen
-                  name="anual"
-                  options={{ headerShown: true, title: 'Evolución anual' }}
-                />
-                <Stack.Screen
-                  name="importar"
-                  options={{ headerShown: true, title: 'Importar movimientos' }}
-                />
-              </Stack>
+              <AvisoProvider>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    headerStyle: { backgroundColor: c.fondo },
+                    headerShadowVisible: false,
+                    headerTintColor: c.texto,
+                    headerTitleStyle: { fontFamily: FUENTES.extra, fontSize: 17 },
+                    headerBackButtonDisplayMode: 'minimal',
+                    contentStyle: { backgroundColor: c.fondo },
+                  }}
+                >
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="login" />
+                  <Stack.Screen name="cargar" options={{ ...modal, title: 'Cargar gasto' }} />
+                  <Stack.Screen name="gasto" options={{ ...modal, title: 'Cargar gasto' }} />
+                  <Stack.Screen name="ingreso" options={{ ...modal, title: 'Cargar ingreso' }} />
+                  <Stack.Screen
+                    name="transferencia"
+                    options={{ ...modal, title: 'Pasar plata a un fondo' }}
+                  />
+                  <Stack.Screen name="fondo/[id]" options={{ headerShown: true, title: 'Fondo' }} />
+                  <Stack.Screen
+                    name="tarjeta/[id]"
+                    options={{ headerShown: true, title: 'Tarjeta' }}
+                  />
+                  <Stack.Screen name="tarjeta/editar" options={{ ...modal, title: 'Tarjeta' }} />
+                  <Stack.Screen
+                    name="compra/nueva"
+                    options={{ ...modal, title: 'Compra en cuotas' }}
+                  />
+                  <Stack.Screen
+                    name="compra/[id]"
+                    options={{ headerShown: true, title: 'Compra' }}
+                  />
+                  <Stack.Screen
+                    name="suscripciones"
+                    options={{ headerShown: true, title: 'Suscripciones' }}
+                  />
+                  <Stack.Screen name="suscripcion" options={{ ...modal, title: 'Suscripción' }} />
+                  <Stack.Screen
+                    name="plantilla"
+                    options={{ headerShown: true, title: 'Fondos y categorías' }}
+                  />
+                  <Stack.Screen name="plantilla-fondo" options={{ ...modal, title: 'Fondo' }} />
+                  <Stack.Screen name="dolar" options={{ headerShown: true, title: 'Dólar' }} />
+                  <Stack.Screen
+                    name="cuenta/[id]"
+                    options={{ headerShown: true, title: 'Cuenta' }}
+                  />
+                  <Stack.Screen name="cuenta/editar" options={{ ...modal, title: 'Cuenta' }} />
+                  <Stack.Screen name="reglas" options={{ headerShown: true, title: 'Reglas' }} />
+                  <Stack.Screen name="meta" options={{ ...modal, title: 'Meta' }} />
+                  <Stack.Screen name="mover-plata" options={{ ...modal, title: 'Transferir' }} />
+                  <Stack.Screen
+                    name="anual"
+                    options={{ headerShown: true, title: 'Evolución anual' }}
+                  />
+                  <Stack.Screen
+                    name="importar"
+                    options={{ headerShown: true, title: 'Importar movimientos' }}
+                  />
+                </Stack>
+              </AvisoProvider>
             </Bloqueo>
           </PendientesProvider>
         </AuthProvider>

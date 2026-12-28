@@ -21,15 +21,15 @@ function icono(nombre: NombreIcono, activo: NombreIcono) {
   )
 }
 
-/** Botón + central: abre la carga de gasto desde cualquier pestaña. */
+/** Botón + central: abre la carga (gasto, ingreso o cuotas) desde cualquier pestaña. */
 function BotonCargar() {
   const c = useColores()
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Cargar gasto"
-        onPress={() => router.push('/gasto')}
+        accessibilityLabel="Cargar"
+        onPress={() => router.push('/cargar')}
         style={({ pressed }) => ({
           marginTop: -22,
           width: 60,

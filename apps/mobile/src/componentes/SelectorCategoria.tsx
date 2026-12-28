@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
 import { Chips } from './Chips'
+import { useIdentidadFondo } from '../lib/identidad'
 import { Campo, Texto } from './ui'
 
 /** Fondo y categoria de la plantilla (donde se imputa un cargo que se repite). */
@@ -12,6 +13,7 @@ export function SelectorCategoria({
   onCambio: (categoriaId: string) => void
 }) {
   const { data: plantilla } = useFondosPlantilla()
+  const identidad = useIdentidadFondo()
   const inicial =
     plantilla?.find((f) => (f.categorias_plantilla ?? []).some((c) => c.id === categoriaId))?.id ??
     ''
@@ -20,14 +22,18 @@ export function SelectorCategoria({
   const fondo = plantilla?.find((f) => f.id === fondoId)
 
   if (!plantilla?.length) {
-    return <Texto tenue>No hay fondos en la plantilla: creá uno desde Ajustes › Plantilla.</Texto>
+    return <Texto tenue>Todavía no hay fondos: creá uno en Ajustes › Fondos y categorías.</Texto>
   }
   return (
     <>
       <Campo etiqueta="Fondo">
         <Chips
           etiquetaAccesible="Fondo"
-          opciones={plantilla.map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
+          opciones={plantilla.map((f) => ({
+            valor: f.id,
+            etiqueta: f.nombre,
+            identidad: identidad(f.nombre),
+          }))}
           valor={fondoId}
           onCambio={(v) => {
             setElegido(v)

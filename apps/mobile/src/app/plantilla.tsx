@@ -10,7 +10,8 @@ import {
   useSincronizarFondos,
 } from '@finanzasjg/core/presupuesto/hooks'
 import { MensajeError } from '../componentes/Formulario'
-import { Boton, Cargando, Tarjeta, Texto, estilosCampo } from '../componentes/ui'
+import { Boton, Cargando, Tarjeta, IconoTile, Texto, estilosCampo } from '../componentes/ui'
+import { useIdentidadFondo } from '../lib/identidad'
 import { useAuth } from '../lib/auth'
 import { confirmar } from '../lib/confirmar'
 import { TIPOS_FONDO } from '../lib/tiposFondo'
@@ -19,6 +20,7 @@ import { useColores } from '../lib/tema'
 /** Plantilla: los fondos y categorias con los que se arma cada mes. */
 export default function PantallaPlantilla() {
   const c = useColores()
+  const identidad = useIdentidadFondo()
   const { session } = useAuth()
   const { data: fondos, isLoading } = useFondosPlantilla()
   const crearCategoria = useCrearCategoriaPlantilla()
@@ -72,14 +74,14 @@ export default function PantallaPlantilla() {
   return (
     <ScrollView
       style={{ backgroundColor: c.fondo }}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}
       keyboardShouldPersistTaps="handled"
     >
       <Texto variante="chico" tenue>
-        Cada mes nuevo se arma con estos fondos y categorías. Cambiarlos no toca los meses ya
-        armados.
+        Cada mes nuevo se arma con estos fondos y categorías. Para usar un fondo nuevo desde ahora,
+        tocá «Sumar fondos nuevos al mes actual», abajo de todo.
       </Texto>
-      <Boton titulo="Nuevo fondo" onPress={() => router.push('/plantilla-fondo')} />
+      <Boton titulo="Nuevo fondo" icono="add" onPress={() => router.push('/plantilla-fondo')} />
       <MensajeError>{error}</MensajeError>
       {(fondos ?? []).map((f) => (
         <Tarjeta key={f.id}>
@@ -87,10 +89,13 @@ export default function PantallaPlantilla() {
             accessibilityRole="button"
             accessibilityHint="Editar el fondo"
             onPress={() => router.push({ pathname: '/plantilla-fondo', params: { id: f.id } })}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, gap: 2 })}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, gap: 8 })}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Texto variante="subtitulo">{f.nombre}</Texto>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <IconoTile identidad={identidad(f.nombre)} tamano={36} />
+              <Texto variante="subtitulo" style={{ flex: 1 }}>
+                {f.nombre}
+              </Texto>
               <Ionicons name="create-outline" size={20} color={c.textoSuave} />
             </View>
             <Texto variante="chico" tenue>

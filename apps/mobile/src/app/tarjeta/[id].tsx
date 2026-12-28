@@ -49,14 +49,19 @@ export default function PantallaTarjeta() {
       onPress={() =>
         router.push({ pathname: '/compra/[id]', params: { id: compra.compra_cuota_id } })
       }
-      style={({ pressed }) => ({ paddingVertical: 8, gap: 2, opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({ paddingVertical: 10, gap: 6, opacity: pressed ? 0.6 : 1 })}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-        <Texto style={{ flex: 1 }} numberOfLines={1}>
+        <Texto style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
           {compra.descripcion}
         </Texto>
         <Texto>{formatCurrency(compra.monto_pactado_original)}</Texto>
       </View>
+      <BarraConsumo
+        porcentaje={(compra.cuotas_pagadas / Math.max(1, compra.cuotas_totales)) * 100}
+        nivel="ok"
+        alto={6}
+      />
       <Texto variante="chico" tenue>
         {compra.cuotas_pagadas}/{compra.cuotas_totales} pagadas · falta{' '}
         {formatCurrency(compra.saldo_pendiente)}
@@ -67,7 +72,7 @@ export default function PantallaTarjeta() {
   return (
     <ScrollView
       style={{ backgroundColor: c.fondo }}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}
     >
       <Stack.Screen options={{ title: tarjeta.nombre }} />
       <Tarjeta>
@@ -91,6 +96,7 @@ export default function PantallaTarjeta() {
 
       <Boton
         titulo="Nueva compra en cuotas"
+        icono="add"
         onPress={() => router.push({ pathname: '/compra/nueva', params: { tarjeta: tarjeta.id } })}
       />
 

@@ -1,9 +1,11 @@
-import { Pressable, View } from 'react-native'
+import { Pressable, View, useColorScheme } from 'react-native'
 import { router } from 'expo-router'
-import { formatCurrency, formatDate } from '@finanzasjg/core/formatters'
+import { formatCurrency } from '@finanzasjg/core/formatters'
 import { useIngresos } from '@finanzasjg/core/presupuesto/hooks'
+import { fechaCercana } from '../lib/fechas'
+import { identidadIngreso } from '../lib/identidad'
 import { useColores } from '../lib/tema'
-import { Tarjeta, Texto } from './ui'
+import { FilaLista, Separador, Tarjeta, Texto } from './ui'
 
 /** Ingresos del mes, con acceso a cargar, editar y borrar. */
 export function IngresosDelMes({
@@ -18,17 +20,19 @@ export function IngresosDelMes({
   const c = useColores()
   const { data: ingresos } = useIngresos(periodoId)
 
+  const identidad = identidadIngreso(useColorScheme() === 'dark')
+
   return (
-    <Tarjeta>
+    <Tarjeta style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Texto variante="subtitulo">Ingresos</Texto>
         {!cerrado && (
           <Pressable
             accessibilityRole="button"
-            hitSlop={8}
+            hitSlop={12}
             onPress={() => router.push({ pathname: '/ingreso', params: { periodo } })}
           >
-            <Texto style={{ color: c.texto, fontWeight: '600' }}>+ Agregar</Texto>
+            <Texto style={{ color: c.okTexto, fontWeight: '700', fontSize: 14 }}>+ Agregar</Texto>
           </Pressable>
         )}
       </View>
@@ -37,23 +41,18 @@ export function IngresosDelMes({
           Todavía no cargaste ingresos este mes.
         </Texto>
       )}
-      {(ingresos ?? []).map((i) => (
-        <Pressable
-          key={i.id}
-          accessibilityRole="button"
-          accessibilityHint="Editar o borrar el ingreso"
-          onPress={() => router.push({ pathname: '/ingreso', params: { periodo, id: i.id } })}
-          style={({ pressed }) => ({ flexDirection: 'row', gap: 12, opacity: pressed ? 0.6 : 1 })}
-        >
-          <View style={{ flex: 1 }}>
-            <Texto numberOfLines={1}>{i.descripcion}</Texto>
-            <Texto variante="chico" tenue>
-              {formatDate(i.fecha)}
-              {i.es_fijo ? ' · fijo' : ''}
-            </Texto>
-          </View>
-          <Texto>{formatCurrency(i.monto)}</Texto>
-        </Pressable>
+      {(ingresos ?? []).map((ing, i) => (
+        <View key={ing.id}>
+          {i > 0 && <Separador />}
+          <FilaLista
+            identidad={identidad}
+            titulo={ing.descripcion}
+            detalle={`${fechaCercana(ing.fecha)}${ing.es_fijo ? ' · fijo' : ''}`}
+            monto={formatCurrency(ing.monto)}
+            accessibilityHint="Editar o borrar el ingreso"
+            onPress={() => router.push({ pathname: '/ingreso', params: { periodo, id: ing.id } })}
+          />
+        </View>
       ))}
     </Tarjeta>
   )

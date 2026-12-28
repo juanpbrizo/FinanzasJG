@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import {
   AccessibilityInfo,
@@ -10,25 +9,29 @@ import {
   View,
 } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
-import { formatCurrency, formatDate } from '@finanzasjg/core/formatters'
+import { formatCurrency } from '@finanzasjg/core/formatters'
 import { resumenPendiente } from '@finanzasjg/core/tarjetas/resumenMes'
 import {
   useResumenesAPagar,
   useResumenTarjetas,
   useTarjetas,
 } from '@finanzasjg/core/tarjetas/hooks'
+import { ResumenAPagar } from '../../componentes/ResumenAPagar'
 import {
   BarraConsumo,
   Boton,
   BotonPildora,
   Cargando,
   Encabezado,
+  FilaAccion,
   Monto,
   Pantalla,
   Separador,
   Tarjeta,
   Texto,
+  Vacio,
 } from '../../componentes/ui'
+import { fechaCorta } from '../../lib/fechas'
 import { colorTarjeta } from '../../lib/identidad'
 import { useColores } from '../../lib/tema'
 
@@ -125,7 +128,7 @@ function CaraTarjeta({
           {t.activa ? '' : ' · inactiva'}
         </Texto>
         <Texto variante="chico" style={{ color: '#FDE68A', fontWeight: '800' }}>
-          {vencimiento ? `Vence ${formatDate(vencimiento)}` : `Vence el ${t.dia_vencimiento}`}
+          {vencimiento ? `Vence ${fechaCorta(vencimiento)}` : `Vence el ${t.dia_vencimiento}`}
         </Texto>
       </View>
     </View>
@@ -290,9 +293,13 @@ export default function PantallaTarjetas() {
           }
         >
           {!lista.length && (
-            <Tarjeta>
-              <Texto tenue>Todavía no cargaste tarjetas.</Texto>
-            </Tarjeta>
+            <Vacio
+              icono="card-outline"
+              titulo="Todavía no cargaste tarjetas"
+              detalle="Agregá la tuya para ver cuánto vas a pagar en cada resumen y seguir las cuotas."
+              accion="Agregar una tarjeta"
+              onAccion={() => router.push('/tarjeta/editar')}
+            />
           )}
 
           {lista.length > 0 && (
@@ -333,6 +340,13 @@ export default function PantallaTarjetas() {
                 ],
               }}
             >
+              {seleccionada.proximo && (
+                <ResumenAPagar
+                  key={seleccionada.t.id}
+                  resumen={seleccionada.proximo}
+                  titulo="A pagar"
+                />
+              )}
               <Tarjeta>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <Texto tenue style={{ fontWeight: '700' }}>
@@ -350,15 +364,15 @@ export default function PantallaTarjetas() {
               </Tarjeta>
 
               <Tarjeta style={{ paddingVertical: 4, gap: 0 }}>
-                <AccionFila
+                <FilaAccion
                   icono="list-outline"
-                  titulo="Compras y cuotas"
+                  titulo="Compras, cuotas y resúmenes"
                   onPress={() =>
                     router.push({ pathname: '/tarjeta/[id]', params: { id: seleccionada.t.id } })
                   }
                 />
                 <Separador />
-                <AccionFila
+                <FilaAccion
                   icono="add-circle-outline"
                   titulo="Nueva compra en cuotas"
                   onPress={() =>
@@ -369,7 +383,7 @@ export default function PantallaTarjetas() {
                   }
                 />
                 <Separador />
-                <AccionFila
+                <FilaAccion
                   icono="create-outline"
                   titulo="Editar tarjeta"
                   onPress={() =>
@@ -418,36 +432,5 @@ export default function PantallaTarjetas() {
         </ScrollView>
       )}
     </Pantalla>
-  )
-}
-
-function AccionFila({
-  icono,
-  titulo,
-  onPress,
-}: {
-  icono: keyof typeof Ionicons.glyphMap
-  titulo: string
-  onPress: () => void
-}) {
-  const c = useColores()
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        minHeight: 52,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <Ionicons name={icono} size={22} color={c.primario} />
-      <Texto variante="subtitulo" style={{ flex: 1, fontSize: 15 }}>
-        {titulo}
-      </Texto>
-      <Ionicons name="chevron-forward" size={18} color={c.textoTenue} />
-    </Pressable>
   )
 }
