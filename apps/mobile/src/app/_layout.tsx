@@ -81,6 +81,18 @@ function RootLayout() {
                 >
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="login" />
+                  <Stack.Screen
+                    name="bienvenida"
+                    options={{ headerShown: true, title: 'Armá tu mes' }}
+                  />
+                  <Stack.Screen
+                    name="mis-datos"
+                    options={{ headerShown: true, title: 'Mis datos' }}
+                  />
+                  <Stack.Screen
+                    name="borrar-cuenta"
+                    options={{ headerShown: true, title: 'Borrar mi cuenta' }}
+                  />
                   <Stack.Screen name="cargar" options={{ ...modal, title: 'Cargar gasto' }} />
                   <Stack.Screen name="gasto" options={{ ...modal, title: 'Cargar gasto' }} />
                   <Stack.Screen name="ingreso" options={{ ...modal, title: 'Cargar ingreso' }} />

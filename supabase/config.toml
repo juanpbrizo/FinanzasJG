@@ -45,11 +45,21 @@ enable_anonymous_sign_ins = false
 [auth.email]
 enable_signup = true
 double_confirm_changes = true
-# En local no se exige confirmacion para agilizar el flujo de magic link.
-enable_confirmations = false
+# La app nativa confirma el email con un codigo (ver docs/abrir-a-usuarios.md).
+enable_confirmations = true
 secure_password_change = true
 otp_length = 6
 otp_expiry = 3600
+
+# Los mails llevan un codigo ({{ .Token }}) para escribir en la app. Estos
+# archivos hay que copiarlos en el panel de Supabase: este config es local.
+[auth.email.template.confirmation]
+subject = "Tu código para confirmar la cuenta"
+content_path = "./supabase/templates/confirmacion.html"
+
+[auth.email.template.recovery]
+subject = "Tu código para cambiar la contraseña"
+content_path = "./supabase/templates/recuperacion.html"
 
 [analytics]
 enabled = false

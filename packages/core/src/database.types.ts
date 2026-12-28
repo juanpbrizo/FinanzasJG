@@ -1079,6 +1079,10 @@ export type Database = {
         Returns: string
       }
       cerrar_periodo: { Args: { p_periodo: string }; Returns: undefined }
+      configurar_inicio: {
+        Args: { p_fecha: string; p_fondos: Json; p_ingreso: number; p_periodo: string }
+        Returns: string
+      }
       editar_compra_cuotas: {
         Args: {
           p_cantidad_cuotas: number
@@ -1097,6 +1101,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      eliminar_mi_cuenta: { Args: never; Returns: undefined }
       es_categoria_mensual_propia: { Args: { p_id: string }; Returns: boolean }
       es_categoria_plantilla_propia: { Args: { p_id: string }; Returns: boolean }
       es_compra_cuota_propia: { Args: { p_id: string }; Returns: boolean }

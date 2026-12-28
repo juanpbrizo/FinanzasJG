@@ -71,8 +71,7 @@ export default function AuthProvider({ children }) {
 
   const signInWithPassword = useCallback(async (email, password) => {
     const supabase = getSupabase()
-    // Aplicacion privada: las cuentas se crean desde el panel de Supabase.
-    // No hay registro publico; el unico correo es el de recuperar contraseña.
+    // La web no crea cuentas: el alta esta en la app nativa.
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw new Error(mensajeDeErrorAuth(error))
     // Si habia un link de recuperacion vencido, entrar con la contraseña lo descarta.
