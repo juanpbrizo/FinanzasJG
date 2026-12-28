@@ -9,7 +9,7 @@ import {
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import { almacen, CLAVE_ULTIMO_GASTO } from './almacen'
 import { eliminarMiCuenta } from '@finanzasjg/core/cuenta/api'
 import { CLAVE_PENDIENTES } from './cola'
 import { mensajeError } from './erroresAuth'
@@ -40,11 +40,12 @@ function cliente() {
   return supabase
 }
 
-/** Nada del usuario queda en el telefono: datos guardados y gastos pendientes. */
+/** Nada del usuario queda en el telefono: datos guardados y gastos cargados. */
 async function limpiarTelefono() {
   queryClient.clear()
   await persister.removeClient()
-  await AsyncStorage.removeItem(CLAVE_PENDIENTES)
+  await almacen.removeItem(CLAVE_PENDIENTES)
+  await almacen.removeItem(CLAVE_ULTIMO_GASTO)
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -58,10 +59,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supabase) return undefined
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setCargando(false)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data }) => setSession(data.session))
+      // Si no se puede leer la sesion guardada, se pide ingresar de nuevo.
+      .catch(() => undefined)
+      .finally(() => setCargando(false))
     const { data } = supabase.auth.onAuthStateChange((_evento, nueva) => setSession(nueva))
     return () => data.subscription.unsubscribe()
   }, [])

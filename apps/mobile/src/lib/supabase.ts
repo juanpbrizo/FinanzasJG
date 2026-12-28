@@ -1,9 +1,9 @@
 import 'react-native-url-polyfill/auto'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { AppState, Platform } from 'react-native'
 import { createClient } from '@supabase/supabase-js'
 import { configurarSupabase, type ClienteFinanzas } from '@finanzasjg/core/supabase'
 import type { Database } from '@finanzasjg/core/database.types'
+import { almacen } from './almacen'
 
 // Se limpian espacios, saltos de linea de Windows (\r) y comillas que a veces
 // quedan al copiar el .env: con cualquiera de ellos Supabase rechaza el pedido.
@@ -21,15 +21,14 @@ export const faltanVariables = [
   .map(([nombre]) => nombre as string)
 
 /**
- * Cliente de Supabase para el telefono. La sesion se guarda en AsyncStorage
- * (SecureStore tiene un limite de 2 KB por valor y la sesion lo supera).
+ * Cliente de Supabase para el telefono. La sesion se guarda cifrada (ver almacen.ts).
  * Solo la anon key: la service_role nunca va en la app.
  */
 export const supabase: ClienteFinanzas | null =
   faltanVariables.length === 0
     ? createClient<Database>(url as string, anonKey as string, {
         auth: {
-          storage: Platform.OS === 'web' ? undefined : AsyncStorage,
+          storage: Platform.OS === 'web' ? undefined : almacen,
           autoRefreshToken: true,
           persistSession: true,
           detectSessionInUrl: false,

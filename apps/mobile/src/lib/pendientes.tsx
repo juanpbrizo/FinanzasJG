@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import NetInfo from '@react-native-community/netinfo'
 import {
   createContext,
@@ -12,6 +11,7 @@ import {
 } from 'react'
 import { AppState } from 'react-native'
 import { crearGasto, type DatosGasto } from '@finanzasjg/core/presupuesto/api'
+import { almacen } from './almacen'
 import { CLAVE_PENDIENTES, nuevoPendiente, procesarCola, type GastoPendiente } from './cola'
 import { useAuth } from './auth'
 import { queryClient } from './queryClient'
@@ -28,9 +28,10 @@ interface EstadoPendientes {
 
 const Contexto = createContext<EstadoPendientes | null>(null)
 
+/** Rechaza si no se puede leer: tomarlo como vacio haria pisar gastos sin subir. */
 async function leer(): Promise<GastoPendiente[]> {
+  const valor = await almacen.getItem(CLAVE)
   try {
-    const valor = await AsyncStorage.getItem(CLAVE)
     return valor ? (JSON.parse(valor) as GastoPendiente[]) : []
   } catch {
     return []
@@ -38,7 +39,7 @@ async function leer(): Promise<GastoPendiente[]> {
 }
 
 async function guardar(cola: GastoPendiente[]) {
-  await AsyncStorage.setItem(CLAVE, JSON.stringify(cola))
+  await almacen.setItem(CLAVE, JSON.stringify(cola))
 }
 
 /**
@@ -57,7 +58,9 @@ export function PendientesProvider({ children }: { children: ReactNode }) {
     if (enCurso.current || !hayUsuario) return
     enCurso.current = true
     try {
-      const cola = await leer()
+      // Si no se pudo leer, se reintenta al volver la red o al volver a la app.
+      const cola = await leer().catch(() => null)
+      if (!cola) return
       if (!cola.some((p) => !p.error)) {
         setPendientes(cola)
         return
