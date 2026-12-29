@@ -55,6 +55,20 @@ describe('ritmoDeFondosDeGasto', () => {
     const r = ritmoDeFondosDeGasto(fondos, '2026-12-01', new Date(2026, 11, 10))!
     expect(r.proyectado).toBeCloseTo(96100)
   })
+  it('un servicio fijo suma pero no se proyecta', () => {
+    const fondos = [
+      {
+        monto_presupuestado: 500000,
+        categorias_mensuales: [
+          { movimientos: [{ monto: 400000, servicio_id: 's-1' }, { monto: 31000 }] },
+        ],
+      },
+    ]
+    const r = ritmoDeFondosDeGasto(fondos, '2026-12-01', new Date(2026, 11, 10))!
+    expect(r.proyectado).toBeCloseTo(496100)
+    expect(r.porDiaDisponible).toBeCloseTo(69000 / 22)
+    expect(r.estado).toBe('bien')
+  })
   it('sin presupuesto de gasto no hay ritmo', () => {
     expect(ritmoDeFondosDeGasto([], '2026-12-01')).toBeNull()
   })

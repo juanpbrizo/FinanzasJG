@@ -62,9 +62,9 @@ function FormularioDolar({ cotizaciones }: { cotizaciones: Cotizaciones }) {
   return (
     <Formulario>
       <Texto tenue>
-        Se usa para pasar a pesos los gastos y las suscripciones en dólares. Se actualiza sola desde
-        dolarapi.com (precio de venta). Las suscripciones usan el dólar tarjeta, o el oficial si no
-        hay.
+        Se usa para pasar a pesos los gastos, servicios y suscripciones en dólares. Se actualiza
+        sola desde dolarapi.com (precio de venta). Las suscripciones usan el dólar tarjeta, o el
+        oficial si no hay; los servicios, el oficial.
       </Texto>
       {TIPOS_COTIZACION.map((tipo) => (
         <View key={tipo} style={{ gap: 2 }}>

@@ -26,7 +26,7 @@ function links() {
     { to: '/cuentas', label: 'Cuentas', corto: 'Cuentas', Icono: Wallet },
     { to: '/ahorro', label: 'Ahorro', corto: 'Ahorro', Icono: PiggyBank },
     { to: '/tarjetas', label: 'Tarjetas', corto: 'Tarjetas', Icono: CreditCard },
-    { to: '/suscripciones', label: 'Suscripciones', corto: 'Suscrip.', Icono: Repeat },
+    { to: '/servicios', label: 'Servicios', corto: 'Servicios', Icono: Repeat },
     { to: '/configuracion', label: 'Configuración', corto: 'Ajustes', Icono: Settings },
   ]
 }

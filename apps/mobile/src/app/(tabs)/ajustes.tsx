@@ -219,8 +219,8 @@ export default function PantallaAjustes() {
           <Enlace
             icono="repeat-outline"
             {...tono('naranja')}
-            titulo="Suscripciones"
-            onPress={() => router.push('/suscripciones')}
+            titulo="Servicios y suscripciones"
+            onPress={() => router.push('/servicios')}
           />
         </Tarjeta>
 

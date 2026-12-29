@@ -258,6 +258,7 @@ export type Database = {
           ahorro_arrastrado: number
           convertido: boolean
           created_at: string
+          de_servicios: boolean
           id: string
           monto_presupuestado: number
           nombre: string
@@ -271,6 +272,7 @@ export type Database = {
           ahorro_arrastrado?: number
           convertido?: boolean
           created_at?: string
+          de_servicios?: boolean
           id?: string
           monto_presupuestado?: number
           nombre: string
@@ -283,6 +285,7 @@ export type Database = {
           ahorro_arrastrado?: number
           convertido?: boolean
           created_at?: string
+          de_servicios?: boolean
           id?: string
           monto_presupuestado?: number
           nombre?: string
@@ -499,7 +502,9 @@ export type Database = {
           monto_original: number | null
           monto_teorico: number | null
           numero_cuota: number | null
+          periodo_servicio: string | null
           periodo_suscripcion: string | null
+          servicio_id: string | null
           suscripcion_id: string | null
           tarjeta_id: string | null
           tipo_cotizacion: string | null
@@ -523,7 +528,9 @@ export type Database = {
           monto_original?: number | null
           monto_teorico?: number | null
           numero_cuota?: number | null
+          periodo_servicio?: string | null
           periodo_suscripcion?: string | null
+          servicio_id?: string | null
           suscripcion_id?: string | null
           tarjeta_id?: string | null
           tipo_cotizacion?: string | null
@@ -546,7 +553,9 @@ export type Database = {
           monto_original?: number | null
           monto_teorico?: number | null
           numero_cuota?: number | null
+          periodo_servicio?: string | null
           periodo_suscripcion?: string | null
+          servicio_id?: string | null
           suscripcion_id?: string | null
           tarjeta_id?: string | null
           tipo_cotizacion?: string | null
@@ -554,6 +563,13 @@ export type Database = {
           usuario_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: 'movimientos_servicio_id_fkey'
+            columns: ['servicio_id']
+            isOneToOne: false
+            referencedRelation: 'servicios_fijos'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'movimientos_categoria_mensual_id_fkey'
             columns: ['categoria_mensual_id']
@@ -866,6 +882,94 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'v_resumen_tarjetas'
             referencedColumns: ['tarjeta_id']
+          },
+        ]
+      }
+      servicios_fijos: {
+        Row: {
+          activo: boolean
+          archivado_at: string | null
+          categoria_plantilla_id: string | null
+          created_at: string
+          cuenta_id: string | null
+          dia_cobro: number
+          id: string
+          medio_pago: Database['public']['Enums']['medio_pago']
+          nombre: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          archivado_at?: string | null
+          categoria_plantilla_id?: string | null
+          created_at?: string
+          cuenta_id?: string | null
+          dia_cobro?: number
+          id?: string
+          medio_pago?: Database['public']['Enums']['medio_pago']
+          nombre: string
+          usuario_id?: string
+        }
+        Update: {
+          activo?: boolean
+          archivado_at?: string | null
+          categoria_plantilla_id?: string | null
+          created_at?: string
+          cuenta_id?: string | null
+          dia_cobro?: number
+          id?: string
+          medio_pago?: Database['public']['Enums']['medio_pago']
+          nombre?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'servicios_fijos_categoria_plantilla_id_fkey'
+            columns: ['categoria_plantilla_id']
+            isOneToOne: false
+            referencedRelation: 'categorias_plantilla'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'servicios_fijos_cuenta_id_fkey'
+            columns: ['cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'cuentas'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      servicios_montos: {
+        Row: {
+          created_at: string
+          desde: string
+          moneda: string
+          monto: number
+          servicio_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          desde: string
+          moneda?: string
+          monto: number
+          servicio_id: string
+        }
+        Update: {
+          created_at?: string
+          desde?: string
+          moneda?: string
+          monto?: number
+          servicio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'servicios_montos_servicio_id_fkey'
+            columns: ['servicio_id']
+            isOneToOne: false
+            referencedRelation: 'servicios_fijos'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -1243,6 +1347,28 @@ export type Database = {
         Args: { p_dia_cierre: number; p_fecha_compra: string; p_mes_impacto_offset?: number }
         Returns: string
       }
+      cambiar_monto_servicio: {
+        Args: { p_desde: string; p_moneda: string; p_monto: number; p_servicio_id: string }
+        Returns: undefined
+      }
+      cancelar_cambio_servicio: {
+        Args: { p_desde: string; p_servicio_id: string }
+        Returns: undefined
+      }
+      crear_servicio: {
+        Args: {
+          p_categoria_plantilla_id?: string
+          p_cuenta_id?: string
+          p_desde: string
+          p_dia_cobro: number
+          p_medio_pago: Database['public']['Enums']['medio_pago']
+          p_moneda: string
+          p_monto: number
+          p_nombre: string
+        }
+        Returns: string
+      }
+      eliminar_servicio: { Args: { p_servicio_id: string }; Returns: undefined }
       cerrar_periodo: { Args: { p_periodo: string }; Returns: undefined }
       configurar_inicio: {
         Args: { p_fecha: string; p_fondos: Json; p_ingreso: number; p_periodo: string }

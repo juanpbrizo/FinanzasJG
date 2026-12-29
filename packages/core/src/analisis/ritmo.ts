@@ -30,6 +30,8 @@ export function calcularRitmo(
   presupuesto: number,
   periodo: string,
   hoy: Date = new Date(),
+  /** Gasto fijo ya hecho: suma al total pero no se proyecta. */
+  fijo = 0,
 ): Ritmo | null {
   const inicio = parseLocalDate(periodo)
   const dias = diasDelMes(periodo)
@@ -38,11 +40,11 @@ export function calcularRitmo(
   if (mesPeriodo > mesHoy) return null
   const dia = mesPeriodo < mesHoy ? dias : hoy.getDate()
 
-  const proyectado = (gastado / dia) * dias
+  const proyectado = (gastado / dia) * dias + fijo
   const porcentajeProyectado =
     presupuesto > 0 ? (proyectado / presupuesto) * 100 : proyectado > 0 ? Infinity : 0
   const diasRestantes = dias - dia + 1
-  const porDiaDisponible = Math.max(presupuesto - gastado, 0) / diasRestantes
+  const porDiaDisponible = Math.max(presupuesto - gastado - fijo, 0) / diasRestantes
   const estado =
     porcentajeProyectado <= 100 ? 'bien' : porcentajeProyectado <= 110 ? 'justo' : 'pasado'
   return { dia, dias, proyectado, porcentajeProyectado, porDiaDisponible, estado }
@@ -51,12 +53,18 @@ export function calcularRitmo(
 interface FondoParaRitmo {
   tipo?: string | null
   monto_presupuestado?: number | string | null
-  categorias_mensuales?: { movimientos?: { monto: number | string | null }[] | null }[] | null
+  categorias_mensuales?:
+    | {
+        movimientos?: { monto: number | string | null; servicio_id?: string | null }[] | null
+      }[]
+    | null
 }
 
 /**
  * Ritmo del mes considerando solo los fondos de gasto: el ahorro y la inversion
- * no son "gasto" que convenga frenar.
+ * no son "gasto" que convenga frenar. Los servicios fijos se descuentan enteros
+ * al armar el mes, asi que suman al total pero no se proyectan: un alquiler
+ * cobrado el dia 1 no quiere decir que se vaya a gastar 30 veces.
  */
 export function ritmoDeFondosDeGasto(
   fondos: FondoParaRitmo[] | null | undefined,
@@ -65,15 +73,16 @@ export function ritmoDeFondosDeGasto(
 ): Ritmo | null {
   const deGasto = (fondos ?? []).filter((f) => (f.tipo ?? 'gasto') === 'gasto')
   const presupuesto = deGasto.reduce((s, f) => s + (Number(f.monto_presupuestado) || 0), 0)
-  const gastado = deGasto.reduce(
-    (s, f) =>
-      s +
-      (f.categorias_mensuales ?? []).reduce(
-        (sc, c) => sc + (c.movimientos ?? []).reduce((sm, m) => sm + (Number(m.monto) || 0), 0),
-        0,
-      ),
-    0,
-  )
+  let gastado = 0
+  let servicios = 0
+  for (const m of deGasto
+    .flatMap((f) => f.categorias_mensuales ?? [])
+    .flatMap((c) => c.movimientos ?? [])) {
+    if (m.servicio_id) servicios += Number(m.monto) || 0
+    else gastado += Number(m.monto) || 0
+  }
   if (presupuesto <= 0) return null
-  return calcularRitmo(gastado, presupuesto, periodo, hoy)
+  // Solo hay servicios y estan todos cubiertos: no hay ritmo que mostrar.
+  if (servicios > 0 && gastado === 0 && presupuesto <= servicios) return null
+  return calcularRitmo(gastado, presupuesto, periodo, hoy, servicios)
 }
