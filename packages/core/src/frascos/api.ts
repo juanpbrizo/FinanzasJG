@@ -249,14 +249,19 @@ const UN_DIA = 1000 * 60 * 60 * 24
  */
 export async function prepararAportesEnDolares() {
   try {
-    const { data } = await getSupabase()
-      .from('frascos')
-      .select('id')
-      .eq('moneda', 'USD')
-      .is('archivado_at', null)
-      .not('aporte_automatico', 'is', null)
-      .limit(1)
-    if (!data?.length) return
+    const supabase = getSupabase()
+    const respuestas = await Promise.all(
+      (['frascos', 'inversiones'] as const).map((tabla) =>
+        supabase
+          .from(tabla)
+          .select('id')
+          .eq('moneda', 'USD')
+          .is('archivado_at', null)
+          .not('aporte_automatico', 'is', null)
+          .limit(1),
+      ),
+    )
+    if (!respuestas.some(({ data }) => data?.length)) return
     const { mep } = await obtenerCotizaciones()
     if (mep && Date.now() - Date.parse(mep.actualizado) < UN_DIA) return
     await actualizarCotizacionesDesdeInternet()

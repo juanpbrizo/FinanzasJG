@@ -126,7 +126,7 @@ export default function FondoConfigCard({
             >
               <option value="gasto">Gasto</option>
               {fondo.tipo === 'ahorro' && <option value="ahorro">Ahorro</option>}
-              <option value="inversion">Inversión</option>
+              {fondo.tipo === 'inversion' && <option value="inversion">Inversión</option>}
               <option value="deuda">Deuda</option>
             </select>
           </div>

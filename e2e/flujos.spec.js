@@ -380,7 +380,7 @@ test('guardar en un frasco con el botón +, sin pasarse del tope', async ({ page
     p_monto: 30000,
     p_fondo_id: 'f-casa',
   })
-  await expect(page.getByText(/− \$\s?30\.000,00 guardados en frascos/)).toBeVisible()
+  await expect(page.getByText(/− \$\s?30\.000,00 que guardaste o invertiste/)).toBeVisible()
 })
 
 test('un frasco que se pasa del tope ofrece guardar lo que falta', async ({ page }) => {
@@ -465,4 +465,116 @@ test('un aporte pendiente se puede guardar desde el mes', async ({ page }) => {
   await expect(page.getByLabel('Monto')).toHaveValue('50000')
   await page.getByRole('button', { name: 'Guardar en el frasco' }).click()
   await expect(page.getByText(/Guardaste \$\s?50\.000,00 en Mudanza/)).toBeVisible()
+})
+
+test('ajustar el capital muestra la TNA real y descuenta la inflación', async ({ page }) => {
+  await page.goto('#/inversiones')
+  await page.getByRole('link', { name: /Bonos/ }).click()
+  await expect(page.getByText(/TNA estimada \(8 %\), en 10 años/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Ajustar capital' }).click()
+  await page.getByLabel('Cuánto tenés (USD)').fill('2200')
+  await page.getByRole('button', { name: 'Guardar ajuste' }).click()
+
+  await expect(page.getByText('En el año rindió 10 %. TNA real: 9,76 %.')).toBeVisible()
+  await expect(page.getByText(/TNA real \(9,76 %\), en 10 años/)).toBeVisible()
+  expect(escrituras('/rest/v1/rpc/ajustar_inversion')[0].cuerpo).toMatchObject({
+    p_inversion_id: 'inv-dolares',
+    p_capital: 2200,
+  })
+
+  await page.getByRole('radio', { name: '50 años' }).click()
+  await expect(page.getByText(/TNA real \(9,76 %\), en 50 años/)).toBeVisible()
+  await page.getByLabel('Descontar la inflación').check()
+  await expect(page.getByLabel('Inflación por año (%)')).toHaveValue('3')
+  await expect(page.getByText(/Descontando la inflación, la diferencia es/)).toBeVisible()
+})
+
+test('invertir en dólares con el botón +', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByRole('radio', { name: 'Invertir' }).click()
+  await page.getByLabel('Dólar', { exact: true }).selectOption('oficial')
+
+  await page.getByLabel('Monto en dólares').fill('1000')
+  await page.getByRole('button', { name: 'Invertir', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('No alcanza')
+  expect(escrituras('/rest/v1/rpc/mover_plata_inversion')).toHaveLength(0)
+
+  await page.getByLabel('Monto en dólares').fill('100')
+  await expect(page.getByText(/Se descuentan \$\s?145\.000,00/)).toBeVisible()
+  await page.getByRole('button', { name: 'Invertir', exact: true }).click()
+  await expect(page.getByText('Invertiste USD 100,00 en Bonos')).toBeVisible()
+  expect(escrituras('/rest/v1/rpc/mover_plata_inversion')[0].cuerpo).toMatchObject({
+    p_monto: 100,
+    p_cotizacion: 1450,
+    p_tipo_cotizacion: 'oficial',
+  })
+  await expect(page.getByText(/− \$\s?145\.000,00 que guardaste o invertiste/)).toBeVisible()
+})
+
+test('simular, comparar dos opciones y crear la inversión', async ({ page }) => {
+  await page.goto('#/inversiones')
+  await page.getByRole('button', { name: 'Simular' }).click()
+  await page.getByLabel('Capital inicial ($)').fill('100000')
+  await page.getByLabel('Aporte por mes ($)').fill('10000')
+  await page.getByLabel('TNA (%)').fill('30')
+  await page.getByRole('radio', { name: '5 años', exact: true }).click()
+  await expect(page.getByText('En 5 años tendrías')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Comparar con otra' }).click()
+  await page.locator('#b-tna').fill('20')
+  await expect(page.getByText('Opción B, en 5 años tendrías')).toBeVisible()
+  expect(escrituras('/rest/v1/')).toHaveLength(0)
+
+  await page.getByRole('button', { name: 'Crear esta inversión' }).first().click()
+  await page.getByLabel('Nombre').fill('Plazo fijo')
+  await expect(page.getByLabel('TNA estimada (%)')).toHaveValue('30')
+  await page.getByRole('button', { name: 'Crear inversión' }).click()
+
+  // El capital simulado sale del mes: se elige de donde.
+  await expect(page.getByLabel('Monto', { exact: true })).toHaveValue('100000')
+  await page.getByRole('button', { name: 'Invertir', exact: true }).click()
+  await expect(page.getByText(/Invertiste \$\s?100\.000,00 en Plazo fijo/)).toBeVisible()
+  expect(escrituras('/rest/v1/inversiones')[0].cuerpo).toMatchObject({
+    nombre: 'Plazo fijo',
+    moneda: 'ARS',
+    tna_estimada: 30,
+    capitalizacion_meses: 6,
+    capital_inicial: 0,
+    aporte_automatico: 10000,
+  })
+})
+
+test('un aporte automático a una inversión que quedó pendiente', async ({ page }) => {
+  backend.datos.aportesPendientesInversion = [
+    { inversion_id: 'inv-dolares', periodo_id: 'p-1', monto: 50, motivo: 'sin_cotizacion' },
+  ]
+  await page.goto(`#/mes/${PERIODO}`)
+  await expect(page.getByText('Faltaba la cotización del dólar.')).toBeVisible()
+  await page.getByRole('button', { name: 'Invertir ahora' }).click()
+  await expect(page.getByLabel('Monto en dólares')).toHaveValue('50')
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await page.getByRole('button', { name: 'Este mes no' }).click()
+  await expect(page.getByText('Faltaba la cotización del dólar.')).toBeHidden()
+})
+
+test('pasar los fondos de inversión a la sección nueva', async ({ page }) => {
+  backend.datos.inversionesPorConvertir = [
+    { plantilla_id: 'fp-acc', nombre: 'Acciones', saldo: 60000, aporte: 20000, cargos: [] },
+  ]
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('link', { name: /pasá tus fondos de inversión/ }).click()
+  await page.getByRole('button', { name: 'Ver cómo queda' }).click()
+  await expect(page.getByRole('alert')).toContainText('Poné la TNA')
+  await page.getByLabel('TNA estimada (%)').fill('35')
+  await page.getByRole('button', { name: 'Ver cómo queda' }).click()
+  await expect(page.getByText(/Así queda/)).toBeVisible()
+  await page.getByRole('button', { name: 'Convertir a inversiones' }).click()
+  await expect(page.getByText('Listo, tus fondos ya son inversiones')).toBeVisible()
+  const pedidos = escrituras('/rest/v1/rpc/convertir_fondos_inversion')
+  expect(pedidos.map((p) => p.cuerpo.p_simular)).toEqual([true, false])
+  expect(pedidos[1].cuerpo.p_fondos).toEqual([
+    { plantilla_id: 'fp-acc', saldo: 60000, tna: 35, capitalizacion: 6, aporte: 20000 },
+  ])
 })

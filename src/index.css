@@ -13,3 +13,22 @@
     @apply bg-slate-100 font-sans text-slate-900 antialiased;
   }
 }
+
+/* Curvas del gráfico de inversiones. */
+:root {
+  --curva-1: #6366f1;
+  --curva-2: #0f9f6e;
+  --curva-3: #d97706;
+  --curva-base: #64748b;
+  --curva-grilla: #e2e8f0;
+  --curva-texto: #475569;
+}
+
+html.dark {
+  --curva-1: #818cf8;
+  --curva-2: #10b981;
+  --curva-3: #d97706;
+  --curva-base: #94a3b8;
+  --curva-grilla: #334155;
+  --curva-texto: #cbd5e1;
+}

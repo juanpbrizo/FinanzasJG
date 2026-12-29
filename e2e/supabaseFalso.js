@@ -26,6 +26,13 @@ const USUARIO = {
   role: 'authenticated',
 }
 
+/** El mismo dia del año pasado. */
+function haceUnAnio() {
+  const d = new Date()
+  const n = (x) => String(x).padStart(2, '0')
+  return `${d.getFullYear() - 1}-${n(d.getMonth() + 1)}-${n(d.getDate())}`
+}
+
 function datosIniciales() {
   return {
     periodo: { id: 'p-1', periodo: PERIODO, estado: 'activo', usuario_id: 'u-1' },
@@ -146,6 +153,26 @@ function datosIniciales() {
       },
     ],
     aportesPendientes: [],
+    inversiones: [
+      {
+        id: 'inv-dolares',
+        nombre: 'Bonos',
+        moneda: 'USD',
+        tna_estimada: 8,
+        capitalizacion_meses: 6,
+        capital_inicial: 2000,
+        fecha_inicio: haceUnAnio(),
+        aporte_automatico: null,
+        archivado_at: null,
+        capital: 2000,
+        movimientos: 0,
+        fecha_ajuste: null,
+      },
+    ],
+    movimientosInversion: [],
+    ajustesInversion: [],
+    aportesPendientesInversion: [],
+    inversionesPorConvertir: [],
     porConvertir: [],
     metas: [
       {
@@ -271,6 +298,15 @@ export async function instalarSupabaseFalso(context) {
       status: 200,
       headers: cabeceras(),
       body: JSON.stringify([{ fecha: `${PERIODO.slice(0, 8)}28`, valor: 10 }]),
+    }),
+  )
+
+  // Inflación de Estados Unidos: 3 % por año.
+  await context.route('https://raw.githubusercontent.com/datasets/cpi-us/**', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { ...cabeceras(), 'content-type': 'text/plain' },
+      body: `Date,Index,Inflation\n2025-01-01,100,\n2026-01-01,103,\n`,
     }),
   )
 
@@ -436,6 +472,81 @@ export async function instalarSupabaseFalso(context) {
         req.postDataJSON(),
       )
       estado = 204
+    } else if (ruta === '/rest/v1/plata_apartada' && url.searchParams.has('inversion_id'))
+      cuerpo = datos.movimientosInversion
+    else if (ruta === '/rest/v1/ajustes_inversion') cuerpo = datos.ajustesInversion
+    else if (ruta === '/rest/v1/v_inversiones') cuerpo = datos.inversiones
+    else if (ruta === '/rest/v1/inversiones' && metodo === 'POST') {
+      const [nueva] = [req.postDataJSON()].flat()
+      const fila = {
+        id: `inv-${pedidos.length}`,
+        archivado_at: null,
+        movimientos: 0,
+        capital: nueva.capital_inicial,
+        fecha_ajuste: null,
+        ...nueva,
+      }
+      datos.inversiones.push(fila)
+      cuerpo = [{ id: fila.id }]
+      estado = 201
+    } else if (ruta === '/rest/v1/aportes_pendientes_inversion' && metodo === 'DELETE') {
+      datos.aportesPendientesInversion = []
+      estado = 204
+    } else if (ruta === '/rest/v1/aportes_pendientes_inversion') {
+      cuerpo = datos.aportesPendientesInversion
+    } else if (ruta === '/rest/v1/rpc/mover_plata_inversion') {
+      const p = req.postDataJSON()
+      const inversion = datos.inversiones.find((i) => i.id === p.p_inversion_id)
+      const pesos = p.p_monto * (p.p_cotizacion ?? 1)
+      inversion.capital += p.p_monto
+      inversion.movimientos += 1
+      datos.movimientosInversion.unshift({
+        id: `mi-${pedidos.length}`,
+        inversion_id: inversion.id,
+        fecha: p.p_fecha,
+        created_at: new Date().toISOString(),
+        monto: pesos,
+        monto_original: p.p_cotizacion ? p.p_monto : null,
+        origen: 'manual',
+        nota: p.p_nota ?? null,
+        fondos_mensuales: null,
+        periodos_mes: { estado: 'activo' },
+      })
+      datos.resumen.total_apartado += pesos
+      datos.resumen.dinero_sin_asignar -= pesos
+      cuerpo = 'mi-1'
+    } else if (ruta === '/rest/v1/rpc/ajustar_inversion') {
+      const p = req.postDataJSON()
+      const inversion = datos.inversiones.find((i) => i.id === p.p_inversion_id)
+      inversion.capital = p.p_capital
+      inversion.fecha_ajuste = p.p_fecha
+      datos.ajustesInversion.unshift({
+        id: `aj-${pedidos.length}`,
+        inversion_id: inversion.id,
+        capital: p.p_capital,
+        fecha: p.p_fecha,
+        nota: p.p_nota ?? null,
+        created_at: new Date().toISOString(),
+      })
+      cuerpo = 'aj-1'
+    } else if (ruta === '/rest/v1/rpc/fondos_inversion_por_convertir') {
+      cuerpo = datos.inversionesPorConvertir
+    } else if (ruta === '/rest/v1/rpc/convertir_fondos_inversion') {
+      const { p_fondos, p_simular } = req.postDataJSON()
+      cuerpo = {
+        periodo: PERIODO,
+        disponible_antes: 350000,
+        disponible_despues: 300000,
+        sin_asignar_antes: 200000,
+        sin_asignar_despues: 200000,
+        fondos: p_fondos.map((f) => ({
+          plantilla_id: f.plantilla_id,
+          nombre: 'Acciones',
+          saldo: f.saldo,
+          descontado: 50000,
+        })),
+      }
+      if (!p_simular) datos.inversionesPorConvertir = []
     } else if (ruta === '/rest/v1/plata_apartada') cuerpo = datos.movimientosFrasco
     else if (ruta === '/rest/v1/aportes_pendientes' && metodo === 'DELETE') {
       datos.aportesPendientes = []

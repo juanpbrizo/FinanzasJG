@@ -74,7 +74,10 @@ export interface Pase {
 }
 
 /** Mensaje de error de un pase, o null si se puede hacer. */
-export function errorDelPase(frasco: Frasco | undefined, pase: Pase): string | null {
+export function errorDelPase(
+  frasco: Pick<Frasco, 'nombre' | 'moneda' | 'saldo'> | undefined,
+  pase: Pase,
+): string | null {
   if (!frasco) return 'Elegí un frasco.'
   if (!Number.isFinite(pase.monto) || pase.monto <= 0) return 'El monto debe ser mayor a 0.'
   const pesos = pesosDelPase(frasco.moneda, pase.monto, pase.cotizacion)

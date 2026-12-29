@@ -57,7 +57,7 @@ export default function PantallaFondo() {
     )
 
   const e = estadoFondo(fondo)
-  // Un fondo que ya es un frasco queda solo para ver los gastos que tuvo.
+  // Un fondo ya convertido queda solo para ver los gastos que tuvo.
   const cerrado = periodoData?.estado === 'cerrado' || fondo.convertido
   const valorCampo = presupuesto ?? montoParaEditar(fondo.monto_presupuestado)
   const cambioPresupuesto =
@@ -138,7 +138,13 @@ export default function PantallaFondo() {
         )}
       </View>
 
-      {fondo.convertido && <Texto tenue>Ahora es un frasco: lo ves en Mi plata › Ahorro.</Texto>}
+      {fondo.convertido && (
+        <Texto tenue>
+          {fondo.tipo === 'inversion'
+            ? 'Ahora lo ves en Mi plata › Inversiones.'
+            : 'Ahora es un frasco: lo ves en Mi plata › Ahorro.'}
+        </Texto>
+      )}
 
       <Tarjeta style={{ paddingVertical: 4 }}>
         {cerrado ? (

@@ -20,29 +20,31 @@ import {
   Vacio,
 } from '../../componentes/ui'
 import { MisFrascos } from '../../componentes/MisFrascos'
+import { MisInversiones } from '../../componentes/MisInversiones'
 import { Segmentado } from '../../componentes/Segmentado'
 import { identidadFondo } from '../../lib/identidad'
 import { enMoneda, nombreTipoCuenta } from '../../lib/cuentas'
 import { useColores } from '../../lib/tema'
 
-type Vista = 'cuentas' | 'ahorro'
+type Vista = 'cuentas' | 'ahorro' | 'inversiones'
 
-/** Mi plata: dónde está (cuentas) y para qué se guarda (frascos). No se suman. */
+const NUEVO = {
+  cuentas: { titulo: 'Cuenta', ruta: '/cuenta/editar' },
+  ahorro: { titulo: 'Frasco', ruta: '/frasco/editar' },
+  inversiones: { titulo: 'Inversión', ruta: '/inversion/editar' },
+} as const
+
+/** Mi plata: dónde está (cuentas), para qué se guarda (frascos) y lo invertido. No se suman. */
 export default function PantallaMiPlata() {
   const params = useLocalSearchParams<{ seccion?: Vista }>()
   const seccion = params.seccion ?? 'cuentas'
-  const enCuentas = seccion === 'cuentas'
+  const nuevo = NUEVO[seccion]
 
   return (
     <Pantalla>
       <Encabezado
         titulo="Mi plata"
-        accion={
-          <BotonPildora
-            titulo={enCuentas ? 'Cuenta' : 'Frasco'}
-            onPress={() => router.push(enCuentas ? '/cuenta/editar' : '/frasco/editar')}
-          />
-        }
+        accion={<BotonPildora titulo={nuevo.titulo} onPress={() => router.push(nuevo.ruta)} />}
       />
       <View style={{ paddingBottom: 14 }}>
         <Segmentado
@@ -50,12 +52,15 @@ export default function PantallaMiPlata() {
           opciones={[
             { valor: 'cuentas', etiqueta: 'Cuentas' },
             { valor: 'ahorro', etiqueta: 'Ahorro' },
+            { valor: 'inversiones', etiqueta: 'Inversiones' },
           ]}
           valor={seccion}
           onCambio={(v) => router.setParams({ seccion: v })}
         />
       </View>
-      {enCuentas ? <MisCuentas /> : <MisFrascos />}
+      {seccion === 'cuentas' && <MisCuentas />}
+      {seccion === 'ahorro' && <MisFrascos />}
+      {seccion === 'inversiones' && <MisInversiones />}
     </Pantalla>
   )
 }
