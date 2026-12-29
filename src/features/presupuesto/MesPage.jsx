@@ -16,6 +16,7 @@ import AportesPendientes from '../ahorro/components/AportesPendientes'
 import MoverPlataFrasco from '../ahorro/components/MoverPlataFrasco'
 import CreateGastoModal from './components/CreateGastoModal'
 import DetalleGastosFondoModal from './components/DetalleGastosFondoModal'
+import { useEditarIngresoFijo } from '@finanzasjg/core/ingresos/hooks'
 import CreateIngresoModal from './components/CreateIngresoModal'
 import IngresosDelMesPanel from './components/IngresosDelMesPanel'
 import DineroSinAsignarWidget from './components/DineroSinAsignarWidget'
@@ -75,6 +76,7 @@ export default function MesPage() {
   const crearIngreso = useCrearIngreso()
   const actualizarIngreso = useActualizarIngreso()
   const eliminarIngreso = useEliminarIngreso()
+  const editarIngresoFijo = useEditarIngresoFijo()
 
   if (!esPeriodoValido(periodo)) {
     return <Navigate to={`/mes/${periodoActual()}`} replace />
@@ -237,15 +239,23 @@ export default function MesPage() {
     }
   }
 
-  const handleActualizarIngreso = async (ingresoData) => {
+  const handleActualizarIngreso = async (ingresoData, siguientes) => {
     try {
-      await actualizarIngreso.mutateAsync({
-        ingresoId: editingIngreso.id,
-        payload: ingresoData,
-      })
+      let otros = 0
+      if (siguientes) {
+        otros = await editarIngresoFijo.mutateAsync({ id: editingIngreso.id, fila: ingresoData })
+      } else {
+        await actualizarIngreso.mutateAsync({ ingresoId: editingIngreso.id, payload: ingresoData })
+      }
       setShowIngresoModal(false)
       setEditingIngreso(null)
-      setToast({ variant: 'success', message: 'Ingreso actualizado correctamente' })
+      setToast({
+        variant: 'success',
+        message:
+          otros > 0
+            ? `Ingreso actualizado, también en ${otros === 1 ? 'el mes siguiente' : `${otros} meses siguientes`}`
+            : 'Ingreso actualizado correctamente',
+      })
       return true
     } catch (error) {
       console.error('Error al actualizar ingreso:', error)
@@ -508,12 +518,18 @@ export default function MesPage() {
               setEditingIngreso(null)
             }}
             onSubmit={editingIngreso ? handleActualizarIngreso : handleCrearIngreso}
-            isLoading={crearIngreso.isPending || actualizarIngreso.isPending}
+            periodo={periodo}
+            isLoading={
+              crearIngreso.isPending || actualizarIngreso.isPending || editarIngresoFijo.isPending
+            }
             initialData={
               editingIngreso
                 ? {
                     descripcion: editingIngreso.descripcion,
-                    monto: String(editingIngreso.monto ?? ''),
+                    monto: String(editingIngreso.monto_original ?? editingIngreso.monto ?? ''),
+                    moneda: editingIngreso.moneda ?? 'ARS',
+                    cotizacion: String(editingIngreso.cotizacion ?? ''),
+                    tipo_cotizacion: editingIngreso.tipo_cotizacion ?? 'mep',
                     es_fijo: editingIngreso.es_fijo,
                     fecha: editingIngreso.fecha,
                     cuenta_id: editingIngreso.cuenta_id ?? '',

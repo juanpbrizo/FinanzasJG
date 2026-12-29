@@ -1,4 +1,4 @@
-import { Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { esPeriodoValido, formatCurrency, formatDate, periodoActual } from '@finanzasjg/core/formatters'
 import Spinner from '../../components/ui/Spinner'
 import PeriodSelector from '../presupuesto/components/PeriodSelector'
@@ -59,6 +59,16 @@ export default function DashboardAnalyticsPage() {
         {/* Barras: Presupuestado vs Real */}
         <PresupuestadoVsRealBar fondos={fondos} isLoading={fondosLoading} />
       </div>
+
+      <Link
+        to="/ingresos"
+        className="block rounded-lg border border-gray-200 bg-white p-4 shadow-sm hover:bg-gray-50"
+      >
+        <span className="font-semibold text-gray-900">Ingresos y salario</span>
+        <span className="block text-sm text-gray-600">
+          Cómo viene tu salario contra la inflación, contra tus gastos y en dólares
+        </span>
+      </Link>
 
       <MetasAhorro />
 

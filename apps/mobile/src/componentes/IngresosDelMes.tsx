@@ -1,6 +1,7 @@
 import { Pressable, View, useColorScheme } from 'react-native'
 import { router } from 'expo-router'
 import { formatCurrency } from '@finanzasjg/core/formatters'
+import { detalleMoneda } from '@finanzasjg/core/moneda/cotizaciones'
 import { useIngresos } from '@finanzasjg/core/presupuesto/hooks'
 import { fechaCercana } from '../lib/fechas'
 import { identidadIngreso } from '../lib/identidad'
@@ -47,7 +48,9 @@ export function IngresosDelMes({
           <FilaLista
             identidad={identidad}
             titulo={ing.descripcion}
-            detalle={`${fechaCercana(ing.fecha)}${ing.es_fijo ? ' · fijo' : ''}`}
+            detalle={[fechaCercana(ing.fecha), ing.es_fijo ? 'fijo' : 'extra', detalleMoneda(ing)]
+              .filter(Boolean)
+              .join(' · ')}
             monto={formatCurrency(ing.monto)}
             accessibilityHint="Editar o borrar el ingreso"
             onPress={() => router.push({ pathname: '/ingreso', params: { periodo, id: ing.id } })}

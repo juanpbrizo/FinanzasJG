@@ -17,6 +17,10 @@ const MES_ANTERIOR = (() => {
   const [a, m] = PERIODO.split('-').map(Number)
   return m === 1 ? `${a - 1}-12-01` : `${a}-${String(m - 1).padStart(2, '0')}-01`
 })()
+const MES_MENOS = (n) => {
+  const [a, m] = PERIODO.split('-').map(Number)
+  return new Date(Date.UTC(a, m - 1 - n, 1)).toISOString().slice(0, 10)
+}
 const DIA = (n) => `${PERIODO.slice(0, 8)}${String(n).padStart(2, '0')}`
 
 const USUARIO = {
@@ -91,6 +95,13 @@ function datosIniciales() {
         es_fijo: true,
       },
     ],
+    // Seis meses de sueldo (sube 5 % por mes) y gastos (suben 10 %), sin el actual.
+    historia: [6, 5, 4, 3, 2, 1].map((atras, i) => ({
+      periodo: MES_MENOS(atras),
+      sueldo: Math.round(200000 * 1.05 ** i),
+      gastado: Math.round(100000 * 1.1 ** i),
+    })),
+    salariosAnteriores: [],
     reglas: [
       {
         id: 'r-1',
@@ -273,6 +284,20 @@ export async function instalarSupabaseFalso(context) {
       body: JSON.stringify([{ fecha: `${PERIODO.slice(0, 8)}28`, valor: 10 }]),
     }),
   )
+  // Dólar por día: 1.000 en todos los meses de la historia.
+  await context.route('https://api.argentinadatos.com/v1/cotizaciones/**', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: cabeceras(),
+      body: JSON.stringify(
+        datos.historia.map((h) => ({
+          casa: 'bolsa',
+          venta: 1000,
+          fecha: `${h.periodo.slice(0, 8)}10`,
+        })),
+      ),
+    }),
+  )
 
   await context.route(`${URL_SUPABASE}/**`, async (route) => {
     const req = route.request()
@@ -295,8 +320,39 @@ export async function instalarSupabaseFalso(context) {
     if (ruta === '/auth/v1/user') cuerpo = USUARIO
     else if (ruta === '/rest/v1/periodos_mes') cuerpo = [datos.periodo]
     else if (ruta === '/rest/v1/fondos_mensuales') cuerpo = datos.fondos
-    else if (ruta === '/rest/v1/v_resumen_periodo') cuerpo = [datos.resumen]
-    else if (ruta === '/rest/v1/tarjetas_credito') cuerpo = datos.tarjetas
+    else if (ruta === '/rest/v1/v_resumen_periodo' && !url.searchParams.has('periodo_id')) {
+      cuerpo = [
+        ...datos.historia.map((h) => ({ periodo: h.periodo, total_gastado: h.gastado })),
+        { periodo: PERIODO, total_gastado: datos.resumen.total_gastado },
+      ]
+    } else if (ruta === '/rest/v1/v_resumen_periodo') cuerpo = [datos.resumen]
+    else if (ruta === '/rest/v1/salarios_anteriores') {
+      if (metodo === 'POST') {
+        datos.salariosAnteriores.push(req.postDataJSON())
+        cuerpo = null
+        estado = 201
+      } else cuerpo = datos.salariosAnteriores
+    } else if (
+      ruta === '/rest/v1/ingresos' &&
+      url.searchParams.get('select')?.includes('periodos_mes')
+    ) {
+      cuerpo = [
+        ...datos.historia.map((h) => ({
+          id: `h-${h.periodo}`,
+          monto: h.sueldo,
+          moneda: 'ARS',
+          monto_original: null,
+          es_fijo: true,
+          periodos_mes: { periodo: h.periodo },
+        })),
+        ...datos.ingresos.map((i) => ({
+          moneda: 'ARS',
+          monto_original: null,
+          ...i,
+          periodos_mes: { periodo: PERIODO },
+        })),
+      ]
+    } else if (ruta === '/rest/v1/tarjetas_credito') cuerpo = datos.tarjetas
     else if (ruta === '/rest/v1/compras_cuotas' && metodo === 'DELETE') {
       const id = url.searchParams.get('id')?.replace('eq.', '')
       datos.compras = datos.compras.filter((c) => c.id !== id)
