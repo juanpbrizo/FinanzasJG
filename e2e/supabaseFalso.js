@@ -126,6 +126,32 @@ function datosIniciales() {
         deuda_tc_comprometida: 20000,
       },
     ],
+    servicios: [
+      {
+        id: 'sv-alquiler',
+        nombre: 'Alquiler',
+        dia_cobro: 10,
+        medio_pago: 'transferencia',
+        cuenta_id: 'cta-banco',
+        categoria_plantilla_id: null,
+        activo: true,
+        servicios_montos: [{ desde: MES_ANTERIOR, monto: 400000, moneda: 'ARS' }],
+      },
+    ],
+    suscripciones: [
+      {
+        id: 'su-netflix',
+        nombre: 'Netflix',
+        monto: 12000,
+        moneda: 'ARS',
+        tarjeta_id: '11111111-1111-4111-8111-111111111111',
+        categoria_plantilla_id: '22222222-2222-4222-8222-222222222222',
+        frecuencia: 'MENSUAL',
+        mes_cobro_anual: null,
+        dia_vencimiento: 5,
+        activa: true,
+      },
+    ],
     frascos: [
       {
         id: 'fr-mudanza',
@@ -457,6 +483,49 @@ export async function instalarSupabaseFalso(context) {
       datos.resumen.total_presupuestado += p_monto
       datos.resumen.dinero_sin_asignar -= p_monto
       cuerpo = 't-2'
+    } else if (ruta === '/rest/v1/servicios_fijos' && metodo === 'PATCH') {
+      const id = url.searchParams.get('id')?.replace('eq.', '')
+      Object.assign(
+        datos.servicios.find((s) => s.id === id),
+        req.postDataJSON(),
+      )
+      estado = 204
+    } else if (ruta === '/rest/v1/servicios_fijos') cuerpo = datos.servicios
+    else if (ruta === '/rest/v1/rpc/crear_servicio') {
+      const p = req.postDataJSON()
+      datos.servicios.push({
+        id: `sv-${pedidos.length}`,
+        nombre: p.p_nombre,
+        dia_cobro: p.p_dia_cobro,
+        medio_pago: p.p_medio_pago,
+        cuenta_id: p.p_cuenta_id ?? null,
+        categoria_plantilla_id: p.p_categoria_plantilla_id ?? null,
+        activo: true,
+        servicios_montos: [{ desde: p.p_desde, monto: p.p_monto, moneda: p.p_moneda }],
+      })
+      cuerpo = 'sv-nuevo'
+    } else if (ruta === '/rest/v1/rpc/cambiar_monto_servicio') {
+      const p = req.postDataJSON()
+      const s = datos.servicios.find((x) => x.id === p.p_servicio_id)
+      s.servicios_montos = s.servicios_montos
+        .filter((m) => m.desde !== p.p_desde)
+        .concat({ desde: p.p_desde, monto: p.p_monto, moneda: p.p_moneda })
+      cuerpo = null
+    } else if (ruta === '/rest/v1/rpc/cancelar_cambio_servicio') {
+      const p = req.postDataJSON()
+      const s = datos.servicios.find((x) => x.id === p.p_servicio_id)
+      s.servicios_montos = s.servicios_montos.filter((m) => m.desde !== p.p_desde)
+      cuerpo = null
+    } else if (ruta === '/rest/v1/rpc/eliminar_servicio') {
+      const { p_servicio_id } = req.postDataJSON()
+      datos.servicios = datos.servicios.filter((s) => s.id !== p_servicio_id)
+      cuerpo = null
+    } else if (ruta === '/rest/v1/suscripciones' && metodo === 'GET') cuerpo = datos.suscripciones
+    else if (ruta === '/rest/v1/suscripciones' && metodo === 'POST') {
+      const [nueva] = [req.postDataJSON()].flat()
+      cuerpo = [{ id: `su-${pedidos.length}`, activa: true, ...nueva }]
+      datos.suscripciones.push(cuerpo[0])
+      estado = 201
     } else if (ruta === '/rest/v1/v_frascos') cuerpo = datos.frascos
     else if (ruta === '/rest/v1/frascos' && metodo === 'POST') {
       const [nuevo] = [req.postDataJSON()].flat()

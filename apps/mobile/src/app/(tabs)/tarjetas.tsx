@@ -419,11 +419,11 @@ export default function PantallaTarjetas() {
                 )}
                 <View style={{ flex: 1 }}>
                   <Boton
-                    titulo="Suscripciones"
+                    titulo="Servicios"
                     variante="suave"
                     icono="repeat"
                     compacto
-                    onPress={() => router.push('/suscripciones')}
+                    onPress={() => router.push('/servicios')}
                   />
                 </View>
               </View>

@@ -89,6 +89,8 @@ const TABLAS: [Tabla, string][] = [
   ['compras_cuotas', 'id'],
   ['resumenes_pagados', 'id'],
   ['suscripciones', 'id'],
+  ['servicios_fijos', 'id'],
+  ['servicios_montos', 'servicio_id,desde'],
   ['cuentas', 'id'],
   ['movimientos_cuenta', 'id'],
   ['reglas_categoria', 'id'],

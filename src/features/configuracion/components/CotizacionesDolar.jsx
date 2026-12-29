@@ -85,9 +85,9 @@ export default function CotizacionesDolar({ onGuardado }) {
       <div>
         <h2 className="text-xl font-bold text-slate-900">Cotización del dólar</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Se usa para pasar a pesos los gastos y las suscripciones en dólares. Se actualiza sola
-          desde dolarapi.com (precio de venta); las suscripciones usan el dólar tarjeta, o el
-          oficial si no hay.
+          Se usa para pasar a pesos los gastos, servicios y suscripciones en dólares. Se actualiza
+          sola desde dolarapi.com (precio de venta); las suscripciones usan el dólar tarjeta, o el
+          oficial si no hay, y los servicios el oficial.
         </p>
       </div>
       {isLoading && <p className="text-sm text-slate-500">Cargando...</p>}

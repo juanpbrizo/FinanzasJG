@@ -90,6 +90,8 @@ export function useMutateInicializarPeriodo() {
       // Al armar el mes se hacen los aportes automaticos.
       queryClient.invalidateQueries({ queryKey: ['frascos'] })
       queryClient.invalidateQueries({ queryKey: ['inversiones'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
+      queryClient.invalidateQueries({ queryKey: ['movimientos_periodo'] })
       queryClient.invalidateQueries({ queryKey: ['fondos_mensuales'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_compra'] })
       queryClient.invalidateQueries({ queryKey: ['estado_compras'] })

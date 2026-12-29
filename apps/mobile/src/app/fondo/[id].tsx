@@ -61,7 +61,8 @@ export default function PantallaFondo() {
 
   const e = estadoFondo(fondo)
   // Un fondo ya convertido queda solo para ver los gastos que tuvo.
-  const cerrado = periodoData?.estado === 'cerrado' || fondo.convertido
+  // La línea de servicios sigue sola a lo que se cobra.
+  const cerrado = periodoData?.estado === 'cerrado' || fondo.convertido || fondo.de_servicios
   const deuda = deudaDelFondo(fondo, deudas)
   // Un fondo de deuda pasado necesita plata; si no, lo que toca es pagarla.
   const pagaDeuda = !!deuda && e.disponible >= 0
@@ -166,6 +167,16 @@ export default function PantallaFondo() {
         )}
       </View>
 
+      {fondo.de_servicios && (
+        <Tarjeta style={{ paddingVertical: 4 }}>
+          <FilaAccion
+            icono="repeat-outline"
+            titulo="Ver mis servicios"
+            detalle="Se descuentan solos al armar el mes"
+            onPress={() => router.push('/servicios')}
+          />
+        </Tarjeta>
+      )}
       {fondo.convertido && (
         <Texto tenue>
           {fondo.tipo === 'inversion'

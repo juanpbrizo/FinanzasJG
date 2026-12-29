@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { cruceDeUmbral, estadoFondo, fondosEnAlerta, gastoDelFondo } from './estadoFondo'
+import {
+  cruceDeUmbral,
+  estadoFondo,
+  fondosEnAlerta,
+  fondosVigentes,
+  gastoDelFondo,
+} from './estadoFondo'
 
 const fondo = (presupuesto: number, ...montos: (number | string)[]) => ({
   nombre: `F${presupuesto}`,
@@ -61,5 +67,17 @@ describe('cruceDeUmbral', () => {
     expect(cruceDeUmbral(fondo(100), 50)).toBeNull()
     expect(cruceDeUmbral(fondo(850), 50)).toBeNull()
     expect(cruceDeUmbral(fondo(1100), 50)).toBeNull()
+  })
+})
+
+describe('línea automática de servicios', () => {
+  const servicios = { ...fondo(1000, 1000), id: 'f-serv', de_servicios: true }
+
+  it('está siempre al 100 % y no avisa ni recibe gastos', () => {
+    expect(estadoFondo(servicios).nivel).toBe('ok')
+    expect(fondosEnAlerta([servicios])).toEqual([])
+    expect(cruceDeUmbral(servicios, 500)).toBeNull()
+    expect(fondosVigentes([servicios])).toEqual([])
+    expect(fondosVigentes([servicios], 'f-serv')).toHaveLength(1)
   })
 })

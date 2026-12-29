@@ -347,9 +347,9 @@ export default function PantallaMes() {
           <Tarjeta style={{ paddingVertical: 4, gap: 0 }}>
             <FilaAccion
               icono="repeat-outline"
-              titulo="Suscripciones"
-              detalle="Lo que se cobra solo todos los meses"
-              onPress={() => router.push('/suscripciones')}
+              titulo="Servicios y suscripciones"
+              detalle="Alquiler, luz, Netflix: se descuentan solos"
+              onPress={() => router.push('/servicios')}
             />
             <Separador />
             <FilaAccion

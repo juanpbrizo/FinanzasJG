@@ -3,6 +3,7 @@ import type { CambiosFila, FechaISO, MedioPago, NuevaFila, Periodo } from '../ti
 import { aPesos, type Moneda, type TipoCotizacionGasto } from '../moneda/cotizaciones'
 import { prepararAportesEnDolares } from '../frascos/api'
 import { gastoDelFondo } from './estadoFondo'
+import { prepararServiciosEnDolares } from '../servicios/api'
 import { SIN_ASIGNAR } from './moverPlata'
 
 /** Datos del formulario de gasto. */
@@ -87,6 +88,7 @@ export function validarGasto(payload: DatosGasto): number {
  */
 export async function inicializarPeriodo(periodo: Periodo, arrastrarSaldos = true) {
   await prepararAportesEnDolares()
+  await prepararServiciosEnDolares(periodo)
   const supabase = getSupabase()
   const { data, error } = await supabase.rpc('inicializar_periodo', {
     p_periodo: periodo,
@@ -123,6 +125,7 @@ export async function obtenerFondosMensuales(periodoId: string) {
           tipo_cotizacion,
           cuenta_id,
           compra_cuota_id,
+          servicio_id,
           numero_cuota,
           total_cuotas
         )

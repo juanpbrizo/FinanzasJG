@@ -717,3 +717,112 @@ test('pasar los fondos de inversión a la sección nueva', async ({ page }) => {
     { plantilla_id: 'fp-acc', saldo: 60000, tna: 35, capitalizacion: 6, aporte: 20000 },
   ])
 })
+
+test('servicios y suscripciones en una sola lista', async ({ page }) => {
+  // La direccion anterior sigue funcionando.
+  await page.goto('#/suscripciones')
+  await expect(page.getByRole('heading', { name: 'Servicios', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/#\/servicios$/)
+  await expect(page.getByRole('heading', { name: 'Alquiler' })).toBeVisible()
+  await expect(page.getByText('Transferencia desde Banco · día 10')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Netflix' })).toBeVisible()
+  await expect(page.getByText('Tarjeta Visa · día 5')).toBeVisible()
+  await expect(page.getByText('Total por mes').locator('..')).toContainText(/412\.000,00/)
+})
+
+test('crear un servicio que se descuenta de un fondo', async ({ page }) => {
+  await page.goto('#/servicios')
+  await page.getByRole('button', { name: 'Nuevo servicio' }).click()
+  await page.getByLabel('Cómo se paga').selectOption('debito')
+  await page.getByLabel('Nombre', { exact: true }).fill('Luz')
+  await page.getByRole('button', { name: 'Crear servicio' }).click()
+  await expect(page.getByRole('alert')).toContainText('El monto debe ser mayor a 0')
+
+  await page.getByLabel('Monto por mes').fill('35000')
+  await page.getByLabel('Día en que se paga').fill('12')
+  await page.getByLabel('De qué fondo se descuenta').selectOption({ label: 'Electro' })
+  await page.getByRole('button', { name: 'Crear servicio' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Luz' })).toBeVisible()
+  expect(escrituras('/rest/v1/rpc/crear_servicio')[0].cuerpo).toEqual({
+    p_nombre: 'Luz',
+    p_monto: 35000,
+    p_moneda: 'ARS',
+    p_desde: PERIODO,
+    p_dia_cobro: 12,
+    p_medio_pago: 'debito',
+    p_categoria_plantilla_id: '22222222-2222-4222-8222-222222222222',
+  })
+})
+
+test('un servicio con tarjeta se crea como suscripción', async ({ page }) => {
+  await page.goto('#/servicios')
+  await page.getByRole('button', { name: 'Nuevo servicio' }).click()
+  await page.getByLabel('Cómo se paga').selectOption('credito')
+  await page.getByPlaceholder('Ej: Netflix, Spotify, etc').fill('Spotify')
+  await page.locator('#suscripcion-monto').fill('5000')
+  await page
+    .locator('select', { hasText: 'Selecciona una tarjeta' })
+    .selectOption({ label: 'Visa' })
+  await page
+    .locator('select', { hasText: 'Elegí dónde se cobra' })
+    .selectOption({ label: 'Electro (Casa)' })
+  await page.getByRole('button', { name: 'Crear suscripción' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Spotify' })).toBeVisible()
+  expect(escrituras('/rest/v1/suscripciones')).toHaveLength(1)
+  expect(escrituras('/rest/v1/rpc/crear_servicio')).toHaveLength(0)
+})
+
+test('cambiar el alquiler desde el mes que viene y cancelarlo', async ({ page }) => {
+  await page.goto('#/servicios')
+  await page.getByRole('button', { name: 'Cambiar monto' }).click()
+  await page.getByLabel('Monto por mes').fill('500000')
+  await page.getByLabel('Desde qué mes').selectOption({ index: 1 })
+  await page.getByRole('button', { name: 'Cambiar monto' }).last().click()
+
+  await expect(page.getByText(/Pasa a \$\s?500\.000,00 en/)).toBeVisible()
+  const [cambio] = escrituras('/rest/v1/rpc/cambiar_monto_servicio')
+  expect(cambio.cuerpo).toMatchObject({ p_servicio_id: 'sv-alquiler', p_monto: 500000 })
+  expect(cambio.cuerpo.p_desde > PERIODO).toBe(true)
+
+  await page.getByRole('button', { name: 'Cambiar monto' }).click()
+  await expect(page.getByText('+25 %')).toBeVisible()
+  await page.getByRole('button', { name: /Cancelar el cambio de/ }).click()
+  await expect(page.getByText('+25 %')).toHaveCount(0)
+})
+
+test('la línea de servicios del mes no avisa ni se edita', async ({ page }) => {
+  backend.datos.fondos.push({
+    id: 'f-serv',
+    nombre: 'Servicios fijos',
+    tipo: 'gasto',
+    monto_presupuestado: 400000,
+    de_servicios: true,
+    periodo_id: 'p-1',
+    categorias_mensuales: [
+      {
+        id: 'c-alq',
+        nombre: 'Alquiler',
+        monto_presupuestado: 400000,
+        movimientos: [
+          {
+            id: 'm-alq',
+            descripcion: 'Alquiler',
+            monto: 400000,
+            fecha_transaccion: `${PERIODO.slice(0, 8)}10`,
+            medio_pago: 'transferencia',
+            servicio_id: 'sv-alquiler',
+          },
+        ],
+      },
+    ],
+  })
+  await page.goto(`#/mes/${PERIODO}`)
+  await expect(page.getByText('Se descuenta solo cada mes. Lo cambiás en Servicios.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Agregar plata a Servicios fijos' })).toHaveCount(0)
+  await expect(page.getByText(/cerca del límite|se pasó/)).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await expect(page.getByLabel('Fondo').locator('option', { hasText: 'Servicios' })).toHaveCount(0)
+})

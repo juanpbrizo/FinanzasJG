@@ -30,7 +30,7 @@ function links() {
     { to: '/inversiones', label: 'Inversiones', corto: 'Invertir', Icono: TrendingUp },
     { to: '/deudas', label: 'Deudas', corto: 'Deudas', Icono: HandCoins },
     { to: '/tarjetas', label: 'Tarjetas', corto: 'Tarjetas', Icono: CreditCard },
-    { to: '/suscripciones', label: 'Suscripciones', corto: 'Suscrip.', Icono: Repeat },
+    { to: '/servicios', label: 'Servicios', corto: 'Servicios', Icono: Repeat },
     { to: '/configuracion', label: 'Configuración', corto: 'Ajustes', Icono: Settings },
   ]
 }
