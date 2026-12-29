@@ -25,7 +25,8 @@ function detalleDisponible(m) {
   if (m.arrastre > 0)
     detalle += ` + ${formatCurrency(m.arrastre)} que te quedó de ${m.origenArrastre}`
   if (m.apartado > 0) detalle += ` − ${formatCurrency(m.apartado)} que guardaste o invertiste`
-  if (m.apartado < 0) detalle += ` + ${formatCurrency(-m.apartado)} que sacaste de ahorros o inversiones`
+  if (m.apartado < 0)
+    detalle += ` + ${formatCurrency(-m.apartado)} que sacaste de ahorros o inversiones`
   if (m.pagadoDeudas > 0) detalle += ` − ${formatCurrency(m.pagadoDeudas)} que pagaste de deudas`
   return detalle
 }
@@ -50,7 +51,15 @@ function TarjetasSinFondos({ m }) {
             : 'Lo que entró este mes'
         }
       />
-      <SummaryCard label="Gastado" value={m.gastado} detalle="Todos los gastos del mes" />
+      <SummaryCard
+        label="Gastado"
+        value={m.gastado}
+        detalle={
+          m.pagadoDeudas > 0
+            ? `Más ${formatCurrency(m.pagadoDeudas)} que pagaste de deudas`
+            : 'Todos los gastos del mes'
+        }
+      />
       <SummaryCard
         label={guardado < 0 ? 'Sacaste de lo guardado' : 'Guardado'}
         value={Math.abs(guardado)}

@@ -91,3 +91,13 @@ begin
   end if;
 end
 $$;
+
+-- Las tablas mas viejas dependian de los permisos que Supabase daba solo. Los
+-- proyectos nuevos ya no los dan (cambio de 2026), asi que se escriben aca. En
+-- una base que ya los tiene no cambia nada: RLS sigue limitando a lo propio.
+grant select, insert, update, delete on
+  public.periodos_mes, public.fondos_plantilla, public.categorias_plantilla,
+  public.fondos_mensuales, public.categorias_mensuales, public.ingresos,
+  public.tarjetas_credito, public.compras_cuotas, public.movimientos,
+  public.transferencias_fondos, public.suscripciones
+to authenticated;

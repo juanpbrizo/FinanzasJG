@@ -100,3 +100,31 @@ test('con fondos, Análisis también muestra el gasto por categoría', async ({ 
   await expect(grafico.getByText('Super')).toBeVisible()
   await expect(grafico.getByText('100 %')).toBeVisible()
 })
+
+test('sin fondos, pagar una deuda baja la plata disponible', async ({ page }) => {
+  backend.datos.usaFondos = false
+  await page.goto('#/deudas')
+  await page.getByRole('button', { name: 'Nueva deuda' }).click()
+  await page.getByLabel('A quién o qué le debés').fill('Préstamo')
+  await page.getByLabel(/Cuánto debés hoy/).fill('80000')
+  await page.getByRole('button', { name: 'Cargar deuda' }).click()
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByRole('radio', { name: 'Pago de deuda' }).click()
+  await page.getByLabel('Monto').fill('30000')
+  await page.getByRole('button', { name: 'Registrar pago' }).click()
+  await expect(page.getByText(/Pagaste .*30\.000,00 de Préstamo/)).toBeVisible()
+
+  await page.goto(`#/mes/${PERIODO}`)
+  // Eran 260.000: baja el pago y se dice a dónde fue.
+  await expect(page.getByText(/\$\s?230\.000,00/)).toBeVisible()
+  await expect(page.getByText(/Más \$\s?30\.000,00 que pagaste de deudas/)).toBeVisible()
+})
+
+test('en el celular, «Más» abre el resto de las secciones', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'la barra de abajo es del celular')
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Más', exact: true }).click()
+  await page.getByRole('link', { name: 'Deudas' }).click()
+  await expect(page.getByRole('heading', { name: 'Deudas', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Más secciones' })).toBeHidden()
+})

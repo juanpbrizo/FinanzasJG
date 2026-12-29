@@ -21,7 +21,7 @@ function Renglon({
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
       <Texto style={{ color, flexShrink: 1, fontWeight: fuerte ? '800' : '500' }}>{etiqueta}</Texto>
-      <Texto numberOfLines={1} style={{ color, fontWeight: fuerte ? '800' : '700' }}>
+      <Texto numberOfLines={1} style={{ color, flexShrink: 0, fontWeight: fuerte ? '800' : '700' }}>
         {resta ? '− ' : ''}
         {sinCentavos(valor)}
       </Texto>
@@ -60,7 +60,10 @@ function ResumenSinFondos({
         )}
         {m.apartado < 0 && <Renglon etiqueta="Sacaste de lo guardado" valor={-m.apartado} />}
         <Renglon etiqueta="Gastado" valor={m.gastado} resta />
-        {m.apartado > 0 && <Renglon etiqueta="Guardado" valor={m.apartado} resta />}
+        {m.apartado > 0 && <Renglon etiqueta="Guardaste o invertiste" valor={m.apartado} resta />}
+        {m.pagadoDeudas > 0 && (
+          <Renglon etiqueta="Pagaste de deudas" valor={m.pagadoDeudas} resta />
+        )}
         {m.guardadoEnFondos > 0 && (
           <Renglon etiqueta="En fondos de ahorro o inversión" valor={m.guardadoEnFondos} resta />
         )}

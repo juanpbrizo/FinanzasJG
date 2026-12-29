@@ -249,6 +249,21 @@ Al terminar muestra un QR y un link: abrilo en el teléfono, bajá el `.apk` e
 instalalo (Android pide permitir "instalar apps de origen desconocido" la primera vez).
 Las versiones siguientes se instalan encima y conservan la sesión.
 
+### Versión de pruebas (sin tocar los datos reales)
+
+El perfil `pruebas` arma otra app, **Finanzas PRUEBAS**, que se instala al lado de la de siempre y
+usa el Supabase cargado en el entorno `development` de EAS (la de siempre usa `preview`):
+
+```bash
+cd apps/mobile
+eas env:push development --path .env.pruebas   # una vez, con los datos del proyecto de PRUEBAS
+eas build --platform android --profile pruebas
+```
+
+En la web, `npm run dev -- --mode pruebas` lee `.env.pruebas.local`. Con las migraciones aplicadas y
+un usuario creado, `supabase/pruebas/datos_de_ejemplo.sql` carga tres meses inventados; se niega a
+correr si el proyecto ya tiene datos.
+
 **iPhone**: la configuración ya está (`bundleIdentifier` `com.juanpbrizo.finanzasjg`).
 Hace falta una cuenta de Apple Developer (USD 99/año); con ella,
 `eas build --platform ios --profile production` y `eas submit --platform ios`
