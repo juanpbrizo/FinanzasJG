@@ -101,6 +101,7 @@ function RootLayout() {
                     options={{ ...modal, title: 'Pasar plata a un fondo' }}
                   />
                   <Stack.Screen name="fondo/[id]" options={{ headerShown: true, title: 'Fondo' }} />
+                  <Stack.Screen name="tag" options={{ headerShown: true, title: 'Gastos' }} />
                   <Stack.Screen
                     name="tarjeta/[id]"
                     options={{ headerShown: true, title: 'Tarjeta' }}

@@ -9,8 +9,13 @@ import {
 import { useFrascos, useMoverPlataFrasco } from '@finanzasjg/core/frascos/hooks'
 import { formatEnMoneda, NOMBRE_COTIZACION } from '@finanzasjg/core/moneda/cotizaciones'
 import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
+import { cuentasDelMes } from '@finanzasjg/core/presupuesto/cuentasDelMes'
 import { useFondosMensuales, useResumenPeriodo } from '@finanzasjg/core/presupuesto/hooks'
-import { origenesDePlata, SIN_ASIGNAR } from '@finanzasjg/core/presupuesto/moverPlata'
+import {
+  nombreSinAsignar,
+  origenesDePlata,
+  SIN_ASIGNAR,
+} from '@finanzasjg/core/presupuesto/moverPlata'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 import Selector from './Selector'
@@ -54,6 +59,7 @@ export default function MoverPlataFrasco({
   const pesos = frasco && enDolares ? pesosDelPase('USD', Number(monto), cotizacion) : null
   const falta = frasco ? faltaParaElTope(frasco) : null
   const origenes = origenesDePlata(resumen, fondos)
+  const { sinFondos } = cuentasDelMes(resumen)
 
   const cambiar = (poner) => (e) => {
     poner(e.target.value)
@@ -194,7 +200,7 @@ export default function MoverPlataFrasco({
         </Selector>
       ) : (
         <p className="text-sm text-slate-600">
-          La plata vuelve a «Sin asignar» de este mes. No cuenta como un ingreso.
+          La plata vuelve a «{nombreSinAsignar(sinFondos)}» de este mes. No cuenta como un ingreso.
         </p>
       )}
 

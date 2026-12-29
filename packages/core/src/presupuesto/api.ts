@@ -145,18 +145,24 @@ export async function obtenerFondosMensuales(periodoId: string) {
 }
 
 /**
- * Vista de resumen del periodo: ingresos, presupuesto, gasto, dinero sin asignar.
+ * Resumen del periodo: ingresos, presupuesto, gasto, dinero sin asignar.
+ * Para quien usa la app sin fondos trae ademas `sinFondos`, con la plata libre:
+ * de ahi cuentasDelMes y origenesDePlata saben en que modo esta la cuenta.
  */
 export async function obtenerResumenPeriodo(periodoId: string) {
   const supabase = getSupabase()
-  const { data, error } = await supabase
-    .from('v_resumen_periodo')
-    .select('*')
-    .eq('periodo_id', periodoId)
-    .maybeSingle()
+  const [resumen, plata] = await Promise.all([
+    supabase.from('v_resumen_periodo').select('*').eq('periodo_id', periodoId).maybeSingle(),
+    supabase
+      .from('v_plata_sin_fondos')
+      .select('libre, guardado_en_fondos')
+      .eq('periodo_id', periodoId)
+      .maybeSingle(),
+  ])
 
-  if (error) throw error
-  return data
+  if (resumen.error) throw resumen.error
+  if (plata.error) throw plata.error
+  return resumen.data && { ...resumen.data, sinFondos: plata.data }
 }
 
 /**

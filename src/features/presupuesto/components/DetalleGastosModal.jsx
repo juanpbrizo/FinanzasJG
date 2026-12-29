@@ -1,5 +1,4 @@
 import { detalleMoneda } from '@finanzasjg/core/moneda/cotizaciones'
-import { useMemo } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import Modal from '../../../components/ui/Modal'
 import { formatCurrency, formatDate } from '@finanzasjg/core/formatters'
@@ -12,43 +11,28 @@ const MEDIOS_PAGO = {
 }
 
 /**
- * Detalle de los gastos de un fondo en el mes activo, con acciones de
- * editar y eliminar.
+ * Lista de gastos del mes (los de un fondo, los de un tag o todos), con
+ * acciones de editar y eliminar. `gastos` sale de gastosDelMes().
  *
  * Las cuotas de tarjeta se listan pero no se editan aca: tienen su propio
  * flujo en /tarjetas para no romper la trazabilidad del plan de pagos (R7).
  */
-export default function DetalleGastosFondoModal({
-  fondo,
+export default function DetalleGastosModal({
+  titulo,
+  gastos,
   onClose,
   onEdit,
   onDelete,
   isLocked,
   isDisabled,
 }) {
-  const gastos = useMemo(() => {
-    const filas = (fondo?.categorias_mensuales ?? []).flatMap((categoria) =>
-      (categoria.movimientos ?? []).map((movimiento) => ({
-        ...movimiento,
-        fondo_id: fondo.id,
-        fondo_nombre: fondo.nombre,
-        categoria_mensual_id: categoria.id,
-        categoria_nombre: categoria.nombre,
-      })),
-    )
-
-    return filas.sort((a, b) =>
-      String(b.fecha_transaccion ?? '').localeCompare(String(a.fecha_transaccion ?? '')),
-    )
-  }, [fondo])
-
-  const total = gastos.reduce((sum, gasto) => sum + (gasto.monto ?? 0), 0)
+  const total = gastos.reduce((sum, gasto) => sum + (Number(gasto.monto) || 0), 0)
 
   return (
-    <Modal isOpen={Boolean(fondo)} onClose={onClose} title={`Gastos de ${fondo?.nombre ?? ''}`}>
+    <Modal isOpen onClose={onClose} title={titulo}>
       {gastos.length === 0 ? (
         <p className="py-4 text-center text-sm text-slate-600">
-          No hay gastos registrados en este fondo para el mes actual.
+          No hay gastos registrados en este mes.
         </p>
       ) : (
         <>

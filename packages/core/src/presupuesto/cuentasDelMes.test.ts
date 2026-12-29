@@ -38,3 +38,20 @@ describe('cuentasDelMes', () => {
     expect(cuentasDelMes(null)).toMatchObject({ disponible: 0, sinAsignar: 0, quedaGastar: 0 })
   })
 })
+
+it('sin fondos, lo que queda es la plata libre y no se reparte nada', () => {
+  const cuentas = cuentasDelMes({
+    total_ingresos: 1000,
+    total_presupuestado: 900,
+    total_gastado: 200,
+    sinFondos: { libre: '750.00', guardado_en_fondos: 50 },
+  })
+  expect(cuentas).toMatchObject({
+    disponible: 1000,
+    enFondos: 0,
+    sinAsignar: 750,
+    quedaGastar: 750,
+    guardadoEnFondos: 50,
+    sinFondos: true,
+  })
+})

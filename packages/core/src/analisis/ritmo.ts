@@ -77,3 +77,21 @@ export function ritmoDeFondosDeGasto(
   if (presupuesto <= 0) return null
   return calcularRitmo(gastado, presupuesto, periodo, hoy)
 }
+
+/**
+ * Sin fondos: cuanto se puede gastar por dia, de hoy a fin de mes, con la plata
+ * libre. null si no es el mes en curso. No proyecta el gasto: sin topes, un
+ * alquiler pagado el dia 2 haria parecer que el mes termina en rojo.
+ */
+export function gastoPorDia(
+  libre: number,
+  periodo: string,
+  hoy: Date = new Date(),
+): { porDia: number; diasRestantes: number } | null {
+  const inicio = parseLocalDate(periodo)
+  if (inicio.getFullYear() !== hoy.getFullYear() || inicio.getMonth() !== hoy.getMonth()) {
+    return null
+  }
+  const diasRestantes = diasDelMes(periodo) - hoy.getDate() + 1
+  return { porDia: Math.max(libre, 0) / diasRestantes, diasRestantes }
+}

@@ -3,6 +3,8 @@ import { Pressable, View } from 'react-native'
 import { Redirect, Stack } from 'expo-router'
 import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
 import { useEliminarRegla, useGuardarRegla, useReglas } from '@finanzasjg/core/reglas/hooks'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
+import { tagsDePlantilla } from '@finanzasjg/core/tags/tags'
 import { Chips } from '../componentes/Chips'
 import { CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { Boton, Campo, Cargando, Tarjeta, Texto } from '../componentes/ui'
@@ -16,6 +18,7 @@ export default function PantallaReglas() {
   const { data: reglas, isLoading } = useReglas()
   const { data: fondos } = useFondosPlantilla()
   const guardar = useGuardarRegla()
+  const sinFondos = useSinFondos()
   const eliminar = useEliminarRegla()
   const [patron, setPatron] = useState('')
   const [fondoId, setFondoId] = useState('')
@@ -38,10 +41,11 @@ export default function PantallaReglas() {
 
   return (
     <Formulario>
-      <Stack.Screen options={{ title: 'Reglas de categorías' }} />
+      <Stack.Screen options={{ title: sinFondos ? 'Reglas de tags' : 'Reglas de categorías' }} />
       <Texto tenue>
-        Si la descripción de un gasto contiene el texto, se elige sola la categoría. También podés
-        crearlas al cargar un gasto con «Usar siempre esta categoría».
+        Si la descripción de un gasto contiene el texto, se elige{' '}
+        {sinFondos ? 'solo el tag' : 'sola la categoría'}. También podés crearlas al cargar un gasto
+        con «Usar siempre {sinFondos ? 'este tag' : 'esta categoría'}».
       </Texto>
       <CampoTexto
         etiqueta="Si la descripción contiene"
@@ -50,18 +54,30 @@ export default function PantallaReglas() {
         placeholder="uber, farmacia, coto…"
         autoCapitalize="none"
       />
-      <Campo etiqueta="Fondo">
-        <Chips
-          etiquetaAccesible="Fondo"
-          opciones={(fondos ?? []).map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
-          valor={fondoId}
-          onCambio={(v) => {
-            setFondoId(v)
-            setCategoriaId('')
-          }}
-        />
-      </Campo>
-      {fondo && (
+      {sinFondos && (
+        <Campo etiqueta="Tag">
+          <Chips
+            etiquetaAccesible="Tag"
+            opciones={tagsDePlantilla(fondos).map((t) => ({ valor: t.id, etiqueta: t.etiqueta }))}
+            valor={categoriaId}
+            onCambio={setCategoriaId}
+          />
+        </Campo>
+      )}
+      {!sinFondos && (
+        <Campo etiqueta="Fondo">
+          <Chips
+            etiquetaAccesible="Fondo"
+            opciones={(fondos ?? []).map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
+            valor={fondoId}
+            onCambio={(v) => {
+              setFondoId(v)
+              setCategoriaId('')
+            }}
+          />
+        </Campo>
+      )}
+      {!sinFondos && fondo && (
         <Campo etiqueta="Categoría">
           <Chips
             etiquetaAccesible="Categoría"
@@ -88,7 +104,7 @@ export default function PantallaReglas() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}
             >
               <Texto style={{ flex: 1 }}>
-                «{r.patron}» → {r.fondo} › {r.categoria}
+                «{r.patron}» → {sinFondos ? r.categoria : `${r.fondo} › ${r.categoria}`}
               </Texto>
               <Pressable
                 accessibilityRole="button"

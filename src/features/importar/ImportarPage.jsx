@@ -9,6 +9,8 @@ import {
   formatDate,
   formatMonthLabel,
 } from '@finanzasjg/core/formatters'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
+import { tagsDelMes } from '@finanzasjg/core/tags/tags'
 import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import { useFondosMensuales, useIngresos, usePeriodo } from '@finanzasjg/core/presupuesto/hooks'
 import { useReglas } from '@finanzasjg/core/reglas/hooks'
@@ -75,6 +77,7 @@ export default function ImportarPage() {
   const { periodo } = useParams()
   const { data: periodoData, isLoading } = usePeriodo(periodo)
   const { data: fondos } = useFondosMensuales(periodoData?.id)
+  const sinFondos = useSinFondos()
   const { data: ingresosMes } = useIngresos(periodoData?.id)
   const { data: reglas } = useReglas()
   const { data: cuentas } = useSaldosCuentas()
@@ -401,7 +404,7 @@ export default function ImportarPage() {
                   <th className="p-2">Fecha</th>
                   <th className="p-2">Descripción</th>
                   <th className="p-2 text-right">Importe</th>
-                  <th className="p-2">Categoría</th>
+                  <th className="p-2">{sinFondos ? 'Tag' : 'Categoría'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -445,10 +448,16 @@ export default function ImportarPage() {
                           onChange={(e) =>
                             cambiar(f.fila, { categoria: e.target.value, incluir: true })
                           }
-                          aria-label={`Categoría de ${f.descripcion}`}
+                          aria-label={`${sinFondos ? 'Tag' : 'Categoría'} de ${f.descripcion}`}
                         >
                           <option value="">Elegí…</option>
-                          {fondosVigentes(fondos).map((fondo) => (
+                          {sinFondos &&
+                            tagsDelMes(fondos, f.categoria).map((t) => (
+                              <option key={t.id} value={t.id}>
+                                {t.etiqueta}
+                              </option>
+                            ))}
+                          {(sinFondos ? [] : fondosVigentes(fondos)).map((fondo) => (
                             <optgroup key={fondo.id} label={fondo.nombre}>
                               {(fondo.categorias_mensuales ?? []).map((c) => (
                                 <option key={c.id} value={c.id}>
@@ -470,7 +479,10 @@ export default function ImportarPage() {
               {elegidas.length} elegidos · gastos por {formatCurrency(total)}
               {sinCategoria > 0 && (
                 <span className="ml-2 text-red-700">
-                  · {sinCategoria === 1 ? 'falta 1 categoría' : `faltan ${sinCategoria} categorías`}
+                  ·{' '}
+                  {sinCategoria === 1
+                    ? `falta 1 ${sinFondos ? 'tag' : 'categoría'}`
+                    : `faltan ${sinCategoria} ${sinFondos ? 'tags' : 'categorías'}`}
                 </span>
               )}
             </p>

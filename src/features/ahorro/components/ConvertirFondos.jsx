@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatCurrency, formatMonthLabel } from '@finanzasjg/core/formatters'
 import { useConvertirFondos, useSimularConversion } from '@finanzasjg/core/frascos/hooks'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 
@@ -20,6 +21,7 @@ function Comparacion({ titulo, antes, despues }) {
  * cómo queda el mes antes de guardar nada.
  */
 export default function ConvertirFondos({ fondos, onListo }) {
+  const sinFondos = useSinFondos()
   const simular = useSimularConversion()
   const convertir = useConvertirFondos()
   const [valores, setValores] = useState(() =>
@@ -123,11 +125,13 @@ export default function ConvertirFondos({ fondos, onListo }) {
             antes={vista.disponible_antes}
             despues={vista.disponible_despues}
           />
-          <Comparacion
-            titulo="Sin asignar"
-            antes={vista.sin_asignar_antes}
-            despues={vista.sin_asignar_despues}
-          />
+          {!sinFondos && (
+            <Comparacion
+              titulo="Sin asignar"
+              antes={vista.sin_asignar_antes}
+              despues={vista.sin_asignar_despues}
+            />
+          )}
           {vista.fondos.map((f) => (
             <p key={f.plantilla_id} className="flex flex-wrap justify-between gap-x-3">
               <span>Frasco {f.nombre}</span>

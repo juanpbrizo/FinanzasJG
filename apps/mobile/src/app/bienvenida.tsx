@@ -4,7 +4,8 @@ import { Pressable, View } from 'react-native'
 import { Redirect, router } from 'expo-router'
 import { formatCurrency, hoyLocal, periodoActual } from '@finanzasjg/core/formatters'
 import { useConfigurarInicio } from '@finanzasjg/core/inicio/hooks'
-import { FONDOS_SUGERIDOS, montoSugerido } from '@finanzasjg/core/inicio/sugeridos'
+import { FONDOS_SUGERIDOS, FONDO_DE_TAGS, montoSugerido } from '@finanzasjg/core/inicio/sugeridos'
+import { useGuardarUsaFondos } from '@finanzasjg/core/preferencias/hooks'
 import { useAviso } from '../componentes/Aviso'
 import { CampoMonto, Formulario, MensajeError, MontoPrincipal } from '../componentes/Formulario'
 import { Boton, IconoTile, Tarjeta, Texto } from '../componentes/ui'
@@ -20,6 +21,7 @@ export default function PantallaBienvenida() {
   const { session } = useAuth()
   const avisar = useAviso()
   const configurar = useConfigurarInicio()
+  const guardarModo = useGuardarUsaFondos()
   const [paso, setPaso] = useState<1 | 2>(1)
   const [textoIngreso, setTextoIngreso] = useState('')
   const [elegidos, setElegidos] = useState(
@@ -55,19 +57,28 @@ export default function PantallaBienvenida() {
     return setPaso(2)
   }
 
-  const terminar = async () => {
+  const terminar = async (sinFondos = false) => {
     setError(null)
-    if (!fondos.length) return setError('Elegí al menos un fondo.')
     const mal = fondos.find((f) => !Number.isFinite(f.monto) || f.monto < 0)
-    if (mal) return setError(`Revisá el monto de ${mal.nombre}.`)
+    if (!sinFondos && !fondos.length) return setError('Elegí al menos un fondo.')
+    if (!sinFondos && mal) return setError(`Revisá el monto de ${mal.nombre}.`)
     try {
-      await configurar.mutateAsync({ periodo: periodoActual(), fecha: hoyLocal(), ingreso, fondos })
+      // Se guarda también "con fondos", por si antes falló el otro camino.
+      await guardarModo.mutateAsync(!sinFondos)
+      await configurar.mutateAsync({
+        periodo: periodoActual(),
+        fecha: hoyLocal(),
+        ingreso,
+        fondos: sinFondos ? [FONDO_DE_TAGS] : fondos,
+      })
       router.dismissTo('/')
       avisar('¡Listo! Tu mes está armado')
     } catch (e) {
       setError((e as Error).message)
     }
   }
+
+  const ocupado = guardarModo.isPending || configurar.isPending
 
   if (paso === 1) {
     return (
@@ -117,9 +128,9 @@ export default function PantallaBienvenida() {
             </View>
           )}
           <Boton
-            titulo={configurar.isPending ? 'Armando…' : 'Armar mi mes'}
-            desactivado={configurar.isPending}
-            onPress={terminar}
+            titulo={ocupado ? 'Armando…' : 'Armar mi mes'}
+            desactivado={ocupado}
+            onPress={() => terminar()}
           />
         </>
       }
@@ -134,6 +145,19 @@ export default function PantallaBienvenida() {
           después podés cambiar nombres y categorías.
         </Texto>
       </View>
+      <Tarjeta>
+        <Texto variante="subtitulo">¿Preferís no repartirla?</Texto>
+        <Texto variante="chico" tenue>
+          Ves un solo total de plata disponible y le ponés un tag a cada gasto. Lo podés cambiar
+          después en Ajustes.
+        </Texto>
+        <Boton
+          titulo="Usar la app sin fondos"
+          variante="suave"
+          desactivado={ocupado}
+          onPress={() => terminar(true)}
+        />
+      </Tarjeta>
       <View style={{ gap: 12 }}>
         {FONDOS_SUGERIDOS.map((f) => {
           const marcado = elegidos.has(f.nombre)

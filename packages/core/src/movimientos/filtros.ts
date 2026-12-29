@@ -1,6 +1,7 @@
 export interface FiltrosMovimientos {
   texto: string
   fondo: string
+  categoria: string
   medioPago: string
   desde: string
   hasta: string
@@ -11,6 +12,7 @@ export interface FiltrosMovimientos {
 export interface FiltrosNormalizados {
   texto?: string
   fondo?: string
+  categoria?: string
   medioPago?: string
   desde?: string
   hasta?: string
@@ -21,6 +23,7 @@ export interface FiltrosNormalizados {
 export const FILTROS_VACIOS: FiltrosMovimientos = {
   texto: '',
   fondo: '',
+  categoria: '',
   medioPago: '',
   desde: '',
   hasta: '',
@@ -43,6 +46,7 @@ export function normalizarFiltros(filtros: Partial<FiltrosMovimientos> = {}): Fi
   const texto = f.texto.trim()
   if (texto) salida.texto = texto
   if (f.fondo) salida.fondo = f.fondo
+  if (f.categoria) salida.categoria = f.categoria
   if (f.medioPago) salida.medioPago = f.medioPago
   if (f.desde) salida.desde = f.desde
   if (f.hasta) salida.hasta = f.hasta

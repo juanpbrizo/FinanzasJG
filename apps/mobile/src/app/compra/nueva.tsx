@@ -31,6 +31,7 @@ import {
 import { CampoFecha } from '../../componentes/CampoFecha'
 import { Segmentado } from '../../componentes/Segmentado'
 import { Chips } from '../../componentes/Chips'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
 import { SelectorCategoria } from '../../componentes/SelectorCategoria'
 import {
   CampoMonto,
@@ -110,6 +111,7 @@ function FormularioCompra({
 }) {
   const c = useColores()
   const { data: plantilla } = useFondosPlantilla()
+  const sinFondos = useSinFondos()
   const registrar = useRegistrarCompraCuotas()
   const editar = useEditarCompraCuotas()
   const avisar = useAviso()
@@ -188,9 +190,11 @@ function FormularioCompra({
     if (!primerPeriodo) return setError('Revisá la fecha de compra.')
     if (!categoriaId) {
       return setError(
-        plantilla?.length
-          ? 'Elegí el fondo y la categoría donde se imputan las cuotas.'
-          : 'No hay fondos en tu plantilla: creá uno en Ajustes › Fondos y categorías.',
+        sinFondos
+          ? 'Elegí el tag de la compra.'
+          : plantilla?.length
+            ? 'Elegí el fondo y la categoría donde se imputan las cuotas.'
+            : 'No hay fondos en tu plantilla: creá uno en Ajustes › Fondos y categorías.',
       )
     }
     try {
