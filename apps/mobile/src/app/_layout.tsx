@@ -153,6 +153,27 @@ function RootLayout() {
                     name="convertir-ahorro"
                     options={{ ...modal, title: 'Pasar ahorros a frascos' }}
                   />
+                  <Stack.Screen
+                    name="inversion/[id]"
+                    options={{ headerShown: true, title: 'Inversión' }}
+                  />
+                  <Stack.Screen
+                    name="inversion/editar"
+                    options={{ ...modal, title: 'Inversión' }}
+                  />
+                  <Stack.Screen name="inversion/mover" options={{ ...modal, title: 'Invertir' }} />
+                  <Stack.Screen
+                    name="inversion/ajustar"
+                    options={{ ...modal, title: 'Ajustar capital' }}
+                  />
+                  <Stack.Screen
+                    name="simulador"
+                    options={{ headerShown: true, title: 'Simulador' }}
+                  />
+                  <Stack.Screen
+                    name="convertir-inversiones"
+                    options={{ ...modal, title: 'Pasar fondos a inversiones' }}
+                  />
                   <Stack.Screen name="reglas" options={{ headerShown: true, title: 'Reglas' }} />
                   <Stack.Screen name="meta" options={{ ...modal, title: 'Meta' }} />
                   <Stack.Screen name="mover-plata" options={{ ...modal, title: 'Transferir' }} />

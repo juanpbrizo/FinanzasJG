@@ -8,18 +8,41 @@ import {
   useFrascos,
 } from '@finanzasjg/core/frascos/hooks'
 import { formatEnMoneda } from '@finanzasjg/core/moneda/cotizaciones'
+import type { NombreIcono } from '../lib/identidad'
 import { useColores } from '../lib/tema'
 import { Boton, IconoTile, Tarjeta, Texto } from './ui'
 
 /** Invita a pasar los fondos de ahorro a frascos. */
 export function AvisoConvertir() {
-  const c = useColores()
   const { data } = useFondosPorConvertir()
   if (!data?.length) return null
   return (
+    <AvisoEnlace
+      icono="leaf-outline"
+      titulo="Pasá tus fondos de ahorro a frascos"
+      detalle="Revisá los saldos antes de confirmar"
+      onPress={() => router.push('/convertir-ahorro')}
+    />
+  )
+}
+
+/** Recuadro que lleva a otra pantalla. */
+export function AvisoEnlace({
+  icono,
+  titulo,
+  detalle,
+  onPress,
+}: {
+  icono: NombreIcono
+  titulo: string
+  detalle: string
+  onPress: () => void
+}) {
+  const c = useColores()
+  return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push('/convertir-ahorro')}
+      onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -30,16 +53,13 @@ export function AvisoConvertir() {
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      <IconoTile
-        tamano={40}
-        identidad={{ icono: 'leaf-outline', color: c.primario, fondo: c.tarjeta }}
-      />
+      <IconoTile tamano={40} identidad={{ icono, color: c.primario, fondo: c.tarjeta }} />
       <View style={{ flex: 1 }}>
         <Texto variante="subtitulo" style={{ fontSize: 15 }}>
-          Pasá tus fondos de ahorro a frascos
+          {titulo}
         </Texto>
         <Texto variante="chico" tenue>
-          Revisá los saldos antes de confirmar
+          {detalle}
         </Texto>
       </View>
       <Ionicons name="chevron-forward" size={18} color={c.primario} />

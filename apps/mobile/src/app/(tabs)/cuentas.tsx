@@ -21,34 +21,32 @@ import {
 } from '../../componentes/ui'
 import { MisDeudas } from '../../componentes/MisDeudas'
 import { MisFrascos } from '../../componentes/MisFrascos'
+import { MisInversiones } from '../../componentes/MisInversiones'
 import { Segmentado } from '../../componentes/Segmentado'
 import { identidadFondo } from '../../lib/identidad'
 import { enMoneda, nombreTipoCuenta } from '../../lib/cuentas'
 import { useColores } from '../../lib/tema'
 
-type Vista = 'cuentas' | 'ahorro' | 'deudas'
+type Vista = 'cuentas' | 'ahorro' | 'inversiones' | 'deudas'
 
 const NUEVO = {
   cuentas: { titulo: 'Cuenta', ruta: '/cuenta/editar' },
   ahorro: { titulo: 'Frasco', ruta: '/frasco/editar' },
+  inversiones: { titulo: 'Inversión', ruta: '/inversion/editar' },
   deudas: { titulo: 'Deuda', ruta: '/deuda/editar' },
 } as const
 
-/** Mi plata: dónde está (cuentas), para qué se guarda (frascos) y qué se debe. No se suman. */
+/** Mi plata: dónde está (cuentas), para qué se guarda (frascos), lo invertido y lo que se debe. No se suman. */
 export default function PantallaMiPlata() {
   const params = useLocalSearchParams<{ seccion?: Vista }>()
   const seccion = params.seccion ?? 'cuentas'
+  const nuevo = NUEVO[seccion]
 
   return (
     <Pantalla>
       <Encabezado
         titulo="Mi plata"
-        accion={
-          <BotonPildora
-            titulo={NUEVO[seccion].titulo}
-            onPress={() => router.push(NUEVO[seccion].ruta)}
-          />
-        }
+        accion={<BotonPildora titulo={nuevo.titulo} onPress={() => router.push(nuevo.ruta)} />}
       />
       <View style={{ paddingBottom: 14 }}>
         <Segmentado
@@ -56,6 +54,7 @@ export default function PantallaMiPlata() {
           opciones={[
             { valor: 'cuentas', etiqueta: 'Cuentas' },
             { valor: 'ahorro', etiqueta: 'Ahorro' },
+            { valor: 'inversiones', etiqueta: 'Inversiones' },
             { valor: 'deudas', etiqueta: 'Deudas' },
           ]}
           valor={seccion}
@@ -64,6 +63,7 @@ export default function PantallaMiPlata() {
       </View>
       {seccion === 'cuentas' && <MisCuentas />}
       {seccion === 'ahorro' && <MisFrascos />}
+      {seccion === 'inversiones' && <MisInversiones />}
       {seccion === 'deudas' && <MisDeudas />}
     </Pantalla>
   )

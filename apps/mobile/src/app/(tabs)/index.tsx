@@ -24,6 +24,10 @@ import { useResumenesAPagar } from '@finanzasjg/core/tarjetas/hooks'
 import { resumenPendiente } from '@finanzasjg/core/tarjetas/resumenMes'
 import { ComparacionMeses, RitmoDelMes } from '../../componentes/AnalisisMes'
 import { AportesPendientes, AvisoConvertir } from '../../componentes/AvisosAhorro'
+import {
+  AportesPendientesInversion,
+  AvisoConvertirInversiones,
+} from '../../componentes/AvisosInversiones'
 import { ListaFondos } from '../../componentes/ListaFondos'
 import { MetasAhorro } from '../../componentes/MetasAhorro'
 import { CierreMes } from '../../componentes/CierreMes'
@@ -230,7 +234,9 @@ export default function PantallaMes() {
             />
           )}
           {!cerrado && <AvisoConvertir />}
+          {!cerrado && <AvisoConvertirInversiones />}
           {!cerrado && <AportesPendientes periodo={periodo} periodoId={periodoData.id} />}
+          {!cerrado && <AportesPendientesInversion periodo={periodo} periodoId={periodoData.id} />}
 
           {proximoVencimiento && (
             <Pressable

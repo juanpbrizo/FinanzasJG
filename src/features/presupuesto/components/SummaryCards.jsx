@@ -24,8 +24,8 @@ function detalleDisponible(m) {
   let detalle = `${formatCurrency(m.ingresos)} de ingresos`
   if (m.arrastre > 0)
     detalle += ` + ${formatCurrency(m.arrastre)} que te quedó de ${m.origenArrastre}`
-  if (m.apartado > 0) detalle += ` − ${formatCurrency(m.apartado)} guardados en frascos`
-  if (m.apartado < 0) detalle += ` + ${formatCurrency(-m.apartado)} que sacaste de frascos`
+  if (m.apartado > 0) detalle += ` − ${formatCurrency(m.apartado)} que guardaste o invertiste`
+  if (m.apartado < 0) detalle += ` + ${formatCurrency(-m.apartado)} que sacaste de ahorros o inversiones`
   if (m.pagadoDeudas > 0) detalle += ` − ${formatCurrency(m.pagadoDeudas)} que pagaste de deudas`
   return detalle
 }

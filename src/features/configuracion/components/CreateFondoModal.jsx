@@ -79,11 +79,11 @@ export default function CreateFondoModal({ isOpen, onClose, onSubmit, isLoading 
             onChange={handleChange}
           >
             <option value="gasto">Gasto</option>
-            <option value="inversion">Inversión</option>
             <option value="deuda">Deuda</option>
           </select>
           <p className="mt-1 text-xs text-slate-500">
-            Para juntar plata para algo, creá un frasco en Ahorro.
+            Para juntar plata para algo, creá un frasco en Ahorro. Lo que invertís va en
+            Inversiones.
           </p>
         </div>
 

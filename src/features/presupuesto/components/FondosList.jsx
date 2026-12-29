@@ -49,7 +49,9 @@ function FondoCard({
         <div className="min-w-0 flex-1">
           <h4 className="font-semibold text-slate-900">{fondo.nombre}</h4>
           {fondo.convertido && (
-            <p className="text-xs text-slate-500">Ahora es un frasco: lo ves en Ahorro.</p>
+            <p className="text-xs text-slate-500">{fondo.tipo === 'inversion'
+                ? 'Ahora lo ves en Inversiones.'
+                : 'Ahora es un frasco: lo ves en Ahorro.'}</p>
           )}
           {deuda && (
             <p className="text-xs text-slate-500">

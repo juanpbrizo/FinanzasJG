@@ -17,7 +17,7 @@ const centavos = (n: number) => Math.round(n * 100) / 100
 /**
  * La cuenta que muestra el resumen del mes, para que app y web digan lo mismo:
  *   disponible  = ingresos + lo que vino del mes anterior - lo apartado
- *                 (guardado en frascos y pagado de deudas)
+ *                 (guardado en frascos, invertido y pagado de deudas)
  *   sinAsignar  = disponible - lo repartido en fondos
  *   quedaGastar = lo repartido en fondos - lo gastado
  */
@@ -36,7 +36,7 @@ export function cuentasDelMes(resumen: ResumenMes | null | undefined) {
     origenArrastre: resumen?.arrastre_desde
       ? formatMonthLabel(resumen.arrastre_desde).split(' ')[0]
       : 'meses anteriores',
-    /** Guardado en frascos este mes; negativo si se saco mas de lo que se guardo. */
+    /** Guardado en frascos o invertido este mes; negativo si se saco mas de lo que se puso. */
     apartado: centavos(apartado - pagadoDeudas),
     pagadoDeudas,
     disponible,

@@ -5,11 +5,13 @@ import Modal from './ui/Modal'
 import Toast from './ui/Toast'
 import PagarDeuda from '../features/deudas/components/PagarDeuda'
 import MoverPlataFrasco from '../features/ahorro/components/MoverPlataFrasco'
+import MoverPlataInversion from '../features/inversiones/components/MoverPlataInversion'
 import CreateGastoModal from '../features/presupuesto/components/CreateGastoModal'
 import CreateIngresoModal from '../features/presupuesto/components/CreateIngresoModal'
 import CompraCuotasForm from '../features/tarjetas/components/CompraCuotasForm'
 import { useDeudas } from '@finanzasjg/core/deudas/hooks'
 import { useFrascos } from '@finanzasjg/core/frascos/hooks'
+import { useInversiones } from '@finanzasjg/core/inversiones/hooks'
 import {
   useCrearGasto,
   useCrearIngreso,
@@ -67,7 +69,7 @@ function CompraEnCuotas({ onListo }) {
 
 /**
  * Boton "+" para cargar un gasto, un ingreso, una compra en cuotas, el pago de
- * una deuda o plata en un frasco desde cualquier pantalla. Abre en gasto, que es lo mas usado.
+ * una deuda o plata en un frasco o una inversion desde cualquier pantalla. Abre en gasto, que es lo mas usado.
  * En la pantalla de un mes usa ese mes; en el resto, el mes en curso.
  * Propone el ultimo fondo, categoria y medio de pago usados.
  */
@@ -85,6 +87,7 @@ export default function GastoRapidoButton() {
   const { data: todosLosFondos } = useFondosMensuales(periodoData?.id)
   const { data: frascos } = useFrascos()
   const { data: deudas } = useDeudas()
+  const { data: inversiones } = useInversiones()
   const crearGasto = useCrearGasto()
   const crearIngreso = useCrearIngreso()
 
@@ -123,6 +126,7 @@ export default function GastoRapidoButton() {
         ['cuotas', 'En cuotas'],
         ...(deudas?.some((d) => d.saldo > 0) ? [['deuda', 'Pago de deuda']] : []),
         ...(frascos?.length ? [['frasco', 'Ahorro']] : []),
+        ...(inversiones?.length ? [['inversion', 'Invertir']] : []),
       ]}
     />
   )
@@ -135,7 +139,9 @@ export default function GastoRapidoButton() {
         disabled={cargandoPeriodo || cerrado}
         aria-label="Cargar gasto"
         title={
-          cerrado ? 'El mes está cerrado' : 'Cargar gasto, ingreso, cuotas, pago de deuda o ahorro'
+          cerrado
+            ? 'El mes está cerrado'
+            : 'Cargar gasto, ingreso, cuotas, pago de deuda, ahorro o inversión'
         }
         className="fixed bottom-24 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-50 sm:bottom-6 sm:right-6"
       >
@@ -203,6 +209,15 @@ export default function GastoRapidoButton() {
             <MoverPlataFrasco
               periodoId={periodoData.id}
               sentido="guardar"
+              onListo={listo}
+              onCancelar={cerrar}
+            />
+          </Modal>
+          <Modal isOpen={tipo === 'inversion'} onClose={cerrar} title="Invertir">
+            {selector}
+            <MoverPlataInversion
+              periodoId={periodoData.id}
+              sentido="invertir"
               onListo={listo}
               onCancelar={cerrar}
             />
