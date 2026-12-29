@@ -178,6 +178,7 @@ export default function GastoRapidoButton() {
               )
             }
             fondos={fondos}
+            periodoId={periodoData.id}
             isLoading={crearGasto.isPending}
             defaults={resolverUltimoGasto(fondos, leerUltimoGasto())}
             cabecera={selector}

@@ -11,6 +11,7 @@ import {
   periodoActual,
 } from '@finanzasjg/core/formatters'
 import { useFrascos } from '@finanzasjg/core/frascos/hooks'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
 import { cuentasDelMes } from '@finanzasjg/core/presupuesto/cuentasDelMes'
 import { fondosEnAlerta } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
@@ -20,14 +21,16 @@ import {
   usePeriodo,
   useResumenPeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
+import { gastosDelMes } from '@finanzasjg/core/tags/tags'
 import { useResumenesAPagar } from '@finanzasjg/core/tarjetas/hooks'
 import { resumenPendiente } from '@finanzasjg/core/tarjetas/resumenMes'
-import { ComparacionMeses, RitmoDelMes } from '../../componentes/AnalisisMes'
+import { ComparacionMeses, GastoPorDia, RitmoDelMes } from '../../componentes/AnalisisMes'
 import { AportesPendientes, AvisoConvertir } from '../../componentes/AvisosAhorro'
 import {
   AportesPendientesInversion,
   AvisoConvertirInversiones,
 } from '../../componentes/AvisosInversiones'
+import { GastoPorTag } from '../../componentes/GastoPorTag'
 import { ListaFondos } from '../../componentes/ListaFondos'
 import { MetasAhorro } from '../../componentes/MetasAhorro'
 import { CierreMes } from '../../componentes/CierreMes'
@@ -98,6 +101,7 @@ function FlechaMes({
 export default function PantallaMes() {
   const c = useColores()
   const { session } = useAuth()
+  const sinFondos = useSinFondos()
   const [periodo, setPeriodo] = useState(periodoActual())
   const { data: periodoData, isLoading, error, refetch, isRefetching } = usePeriodo(periodo)
   const { data: resumen } = useResumenPeriodo(periodoData?.id)
@@ -111,8 +115,9 @@ export default function PantallaMes() {
   const primerUso =
     plantilla?.length === 0 && !fondos?.length && !cargandoFondos && periodo === periodoActual()
 
-  const alertas = fondosEnAlerta(fondos)
+  const alertas = sinFondos ? [] : fondosEnAlerta(fondos)
   const cerrado = periodoData?.estado === 'cerrado'
+  const hayGastos = gastosDelMes(fondos).length > 0
   const iniciales = (session?.user.email ?? '?').slice(0, 2).toUpperCase()
 
   // El resumen de tarjeta sin pagar que vence primero.
@@ -200,8 +205,9 @@ export default function PantallaMes() {
           />
           <Texto variante="subtitulo">Este mes todavía no está armado</Texto>
           <Texto tenue>
-            Se crean los fondos y categorías desde tu plantilla y se arrastra lo que sobró del mes
-            anterior.
+            {sinFondos
+              ? 'Se cargan tus ingresos fijos, tus tags y lo que se repite, y se arrastra lo que sobró del mes anterior.'
+              : 'Se crean los fondos y categorías desde tu plantilla y se arrastra lo que sobró del mes anterior.'}
           </Texto>
           <Boton
             titulo={inicializar.isPending ? 'Armando…' : 'Armar el mes'}
@@ -226,7 +232,7 @@ export default function PantallaMes() {
 
           {!cerrado && !!frascos?.length && cuentasDelMes(resumen).sinAsignar > 0 && (
             <Boton
-              titulo="Guardar lo que sobra en un frasco"
+              titulo={sinFondos ? 'Guardar en un frasco' : 'Guardar lo que sobra en un frasco'}
               icono="leaf-outline"
               variante="suave"
               compacto
@@ -327,21 +333,48 @@ export default function PantallaMes() {
             </Texto>
           )}
 
-          <Seccion
-            titulo="Fondos"
-            enlace={!cerrado && (fondos?.length ?? 0) > 0 ? 'Pasar plata' : undefined}
-            onEnlace={() => router.push({ pathname: '/transferencia', params: { periodo } })}
-          />
-          {cargandoFondos ? (
-            <Cargando />
+          {sinFondos ? (
+            <>
+              <GastoPorDia periodo={periodo} libre={cuentasDelMes(resumen).sinAsignar} />
+              <Seccion
+                titulo="Tus gastos"
+                enlace={hayGastos ? 'Ver todos' : undefined}
+                onEnlace={() => router.push({ pathname: '/tag', params: { periodo } })}
+              />
+              {cargandoFondos ? (
+                <Cargando />
+              ) : hayGastos ? (
+                <GastoPorTag fondos={fondos} periodo={periodo} titulo="En qué se fue la plata" />
+              ) : (
+                <Vacio
+                  icono="pricetag-outline"
+                  titulo="Todavía no hay gastos este mes"
+                  detalle="Cargá uno con su tag y acá ves en qué se va la plata."
+                />
+              )}
+            </>
           ) : (
-            <ListaFondos fondos={fondos ?? []} periodo={periodo} cerrado={cerrado} />
-          )}
+            <>
+              <Seccion
+                titulo="Fondos"
+                enlace={!cerrado && (fondos?.length ?? 0) > 0 ? 'Pasar plata' : undefined}
+                onEnlace={() => router.push({ pathname: '/transferencia', params: { periodo } })}
+              />
+              {cargandoFondos ? (
+                <Cargando />
+              ) : (
+                <ListaFondos fondos={fondos ?? []} periodo={periodo} cerrado={cerrado} />
+              )}
 
-          <RitmoDelMes periodo={periodo} fondos={fondos} />
+              <RitmoDelMes periodo={periodo} fondos={fondos} />
+            </>
+          )}
           <IngresosDelMes periodo={periodo} periodoId={periodoData.id} cerrado={cerrado} />
           <MetasAhorro />
-          <ComparacionMeses periodo={periodo} />
+          {!sinFondos && (
+            <GastoPorTag fondos={fondos} periodo={periodo} titulo="Gastos por categoría" />
+          )}
+          <ComparacionMeses periodo={periodo} por={sinFondos ? 'categoria' : 'fondo'} />
 
           <Seccion titulo="Más del mes" />
           <Tarjeta style={{ paddingVertical: 4, gap: 0 }}>

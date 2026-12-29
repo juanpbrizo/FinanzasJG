@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularRitmo, diasDelMes, ritmoDeFondosDeGasto } from './ritmo'
+import { calcularRitmo, diasDelMes, gastoPorDia, ritmoDeFondosDeGasto } from './ritmo'
 
 describe('diasDelMes', () => {
   it('cuenta bien febrero y meses de 31', () => {
@@ -71,5 +71,18 @@ describe('ritmoDeFondosDeGasto', () => {
   })
   it('sin presupuesto de gasto no hay ritmo', () => {
     expect(ritmoDeFondosDeGasto([], '2026-12-01')).toBeNull()
+  })
+})
+
+describe('gastoPorDia', () => {
+  it('reparte la plata libre en los días que quedan, contando hoy', () => {
+    expect(gastoPorDia(1100, '2026-12-01', new Date(2026, 11, 21))).toEqual({
+      porDia: 100,
+      diasRestantes: 11,
+    })
+  })
+  it('no da negativo ni aplica a otros meses', () => {
+    expect(gastoPorDia(-50, '2026-12-01', new Date(2026, 11, 31))?.porDia).toBe(0)
+    expect(gastoPorDia(100, '2026-11-01', new Date(2026, 11, 21))).toBeNull()
   })
 })

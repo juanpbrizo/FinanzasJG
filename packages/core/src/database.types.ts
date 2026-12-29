@@ -509,6 +509,7 @@ export type Database = {
           meta_monto: number | null
           monto_sugerido: number
           nombre: string
+          para_tags: boolean
           prioridad: number
           tipo: Database['public']['Enums']['tipo_fondo']
           usuario_id: string
@@ -523,6 +524,7 @@ export type Database = {
           meta_monto?: number | null
           monto_sugerido?: number
           nombre: string
+          para_tags?: boolean
           prioridad?: number
           tipo?: Database['public']['Enums']['tipo_fondo']
           usuario_id?: string
@@ -536,6 +538,7 @@ export type Database = {
           meta_monto?: number | null
           monto_sugerido?: number
           nombre?: string
+          para_tags?: boolean
           prioridad?: number
           tipo?: Database['public']['Enums']['tipo_fondo']
           usuario_id?: string
@@ -1071,6 +1074,24 @@ export type Database = {
           },
         ]
       }
+      preferencias_usuario: {
+        Row: {
+          actualizado_at: string
+          usa_fondos: boolean
+          usuario_id: string
+        }
+        Insert: {
+          actualizado_at?: string
+          usa_fondos?: boolean
+          usuario_id?: string
+        }
+        Update: {
+          actualizado_at?: string
+          usa_fondos?: boolean
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       reglas_categoria: {
         Row: {
           categoria_plantilla_id: string
@@ -1591,6 +1612,15 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_plata_sin_fondos: {
+        Row: {
+          guardado_en_fondos: number | null
+          libre: number | null
+          periodo_id: string | null
+          usuario_id: string | null
+        }
+        Relationships: []
+      }
       v_resumen_periodo: {
         Row: {
           arrastre_desde: string | null
@@ -1749,6 +1779,10 @@ export type Database = {
       es_fondo_plantilla_propio: { Args: { p_id: string }; Returns: boolean }
       es_periodo_propio: { Args: { p_id: string }; Returns: boolean }
       es_tarjeta_propia: { Args: { p_id: string }; Returns: boolean }
+      crear_tag: {
+        Args: { p_nombre: string; p_periodo_id?: string }
+        Returns: Json
+      }
       eliminar_frasco: { Args: { p_id: string }; Returns: undefined }
       eliminar_inversion: { Args: { p_id: string }; Returns: undefined }
       estado_de_periodo: {

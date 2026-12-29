@@ -148,25 +148,33 @@ export async function obtenerFondosMensuales(periodoId: string) {
 }
 
 /**
- * Vista de resumen del periodo: ingresos, presupuesto, gasto, dinero sin asignar.
+ * Resumen del periodo: ingresos, presupuesto, gasto, dinero sin asignar.
+ * Para quien usa la app sin fondos trae ademas `sinFondos`, con la plata libre:
+ * de ahi cuentasDelMes y origenesDePlata saben en que modo esta la cuenta.
  */
 export async function obtenerResumenPeriodo(periodoId: string) {
   const supabase = getSupabase()
-  const [resumen, pagos] = await Promise.all([
+  const [resumen, pagos, plata] = await Promise.all([
     supabase.from('v_resumen_periodo').select('*').eq('periodo_id', periodoId).maybeSingle(),
-    // total_apartado junta frascos y deudas: esto separa lo que fue a deudas.
+    // total_apartado junta frascos, inversiones y deudas: esto separa lo que fue a deudas.
     supabase
       .from('plata_apartada')
       .select('monto')
       .eq('periodo_id', periodoId)
       .not('deuda_id', 'is', null),
+    supabase
+      .from('v_plata_sin_fondos')
+      .select('libre, guardado_en_fondos')
+      .eq('periodo_id', periodoId)
+      .maybeSingle(),
   ])
 
   if (resumen.error) throw resumen.error
   if (pagos.error) throw pagos.error
+  if (plata.error) throw plata.error
   if (!resumen.data) return null
   const total_pagado_deudas = pagos.data.reduce((total, p) => total + Number(p.monto), 0)
-  return { ...resumen.data, total_pagado_deudas }
+  return { ...resumen.data, total_pagado_deudas, sinFondos: plata.data }
 }
 
 /**

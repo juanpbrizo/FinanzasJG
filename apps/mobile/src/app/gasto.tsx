@@ -19,6 +19,8 @@ import {
   type Regla,
 } from '@finanzasjg/core/reglas/aplicar'
 import { useGuardarRegla, useReglas } from '@finanzasjg/core/reglas/hooks'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
+import { tagsDelMes } from '@finanzasjg/core/tags/tags'
 import { validarGasto, type DatosGasto } from '@finanzasjg/core/presupuesto/api'
 import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
@@ -41,6 +43,7 @@ import {
   MensajeError,
   MontoPrincipal,
 } from '../componentes/Formulario'
+import { SelectorTag } from '../componentes/SelectorTag'
 import { Segmentado } from '../componentes/Segmentado'
 import { Boton, Campo, Cargando, IconoTile, Interruptor, Texto, Vacio } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
@@ -90,6 +93,7 @@ export default function PantallaGasto({ cabecera }: { cabecera?: ReactNode }) {
   const params = useLocalSearchParams<{ periodo?: string; id?: string; fondo?: string }>()
   const periodo = params.periodo ?? periodoActual()
   const { session } = useAuth()
+  const sinFondos = useSinFondos()
   const { data: periodoData } = usePeriodo(periodo)
   const { data: todos, isLoading } = useFondosMensuales(periodoData?.id)
   // undefined: todavia leyendo; null: no hay ultimo gasto guardado.
@@ -107,15 +111,22 @@ export default function PantallaGasto({ cabecera }: { cabecera?: ReactNode }) {
   const fondos = fondosVigentes(todos, original?.fondo.id)
   const titulo = <Stack.Screen options={{ title: editando ? 'Editar gasto' : 'Cargar gasto' }} />
 
-  if (!fondos.length) {
+  // Sin fondos alcanza con el mes armado: el primer tag se crea al cargar.
+  if (sinFondos ? !periodoData : !fondos.length) {
     return (
       <Formulario>
         {titulo}
         {cabecera}
         <Vacio
           icono="calendar-outline"
-          titulo="Este mes todavía no tiene fondos"
-          detalle="Armá el mes para poder repartir y cargar tus gastos."
+          titulo={
+            sinFondos ? 'Este mes todavía no está armado' : 'Este mes todavía no tiene fondos'
+          }
+          detalle={
+            sinFondos
+              ? 'Armalo para poder cargar tus gastos.'
+              : 'Armá el mes para poder repartir y cargar tus gastos.'
+          }
           accion="Ir al mes"
           onAccion={() => router.dismissTo('/')}
         />
@@ -181,6 +192,7 @@ export default function PantallaGasto({ cabecera }: { cabecera?: ReactNode }) {
       <FormularioGasto
         cabecera={cabecera}
         fondos={fondos}
+        periodoId={periodoData?.id}
         fondoFijo={!!fondoFijo}
         inicial={inicial}
         idGasto={params.id}
@@ -199,6 +211,7 @@ export default function PantallaGasto({ cabecera }: { cabecera?: ReactNode }) {
 function FormularioGasto({
   cabecera,
   fondos,
+  periodoId,
   fondoFijo,
   inicial,
   idGasto,
@@ -208,6 +221,7 @@ function FormularioGasto({
 }: {
   cabecera?: ReactNode
   fondos: Fondos
+  periodoId?: string
   /** Se entro desde un fondo: el gasto va ahi y no se elige otro. */
   fondoFijo: boolean
   inicial: Inicial
@@ -217,6 +231,7 @@ function FormularioGasto({
   compraId: string | null
 }) {
   const editando = !!idGasto
+  const sinFondos = useSinFondos()
   const avisar = useAviso()
   const identidad = useIdentidadFondo()
   const crearGasto = useCrearGasto()
@@ -360,7 +375,12 @@ function FormularioGasto({
         if (!esErrorDeRed(e)) throw e
         // N4: sin conexion queda guardado y se sube solo al volver la red.
         const categoria = categorias.find((cat) => cat.id === categoriaId)
-        await agregar(datos, `${fondo?.nombre ?? ''} › ${categoria?.nombre ?? ''}`)
+        await agregar(
+          datos,
+          sinFondos
+            ? (categoria?.nombre ?? '')
+            : `${fondo?.nombre ?? ''} › ${categoria?.nombre ?? ''}`,
+        )
         await recordarSeleccion()
         volver()
         avisar('Guardado sin conexión: se sube solo')
@@ -368,9 +388,10 @@ function FormularioGasto({
       }
       await recordarSeleccion()
       volver()
-      avisar(`Gasto guardado en ${fondo?.nombre ?? 'el mes'}`)
+      const destino = sinFondos ? categoriaElegida?.nombre : fondo?.nombre
+      avisar(`Gasto guardado en ${destino ?? 'el mes'}`)
       // N1: el aviso usa el fondo como estaba antes de este gasto.
-      avisarSiCruzaUmbral(fondo, montoValido).catch(() => undefined)
+      if (!sinFondos) avisarSiCruzaUmbral(fondo, montoValido).catch(() => undefined)
     } catch (e) {
       setError((e as Error).message)
     }
@@ -484,67 +505,85 @@ function FormularioGasto({
         placeholder="Supermercado, nafta…"
         editable={!soloLectura}
       />
-      <Campo etiqueta="Fondo">
-        {fondoFijo && fondo ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <IconoTile identidad={identidad(fondo.nombre)} tamano={36} />
-            <Texto style={{ fontWeight: '700' }}>{fondo.nombre}</Texto>
-          </View>
-        ) : (
-          <Chips
-            etiquetaAccesible="Fondo"
-            opciones={fondos.map((f) => ({
-              valor: f.id,
-              etiqueta: f.nombre,
-              identidad: identidad(f.nombre),
-            }))}
-            valor={fondoId}
-            onCambio={(id) => {
-              if (soloLectura) return
-              const suyas = fondos.find((f) => f.id === id)?.categorias_mensuales ?? []
-              setError(null)
-              setCategoriaManual(true)
-              setReglaAplicada(null)
-              setFondoId(id)
-              // Con una sola categoría no hay nada que elegir.
-              setCategoriaId(suyas.length === 1 ? suyas[0].id : '')
-            }}
-          />
-        )}
-        {!!deuda && deuda.saldo > 0 && (
-          <Texto variante="chico" tenue>
-            Este gasto no baja lo que debés. Para eso usá «Pago de deuda» en el botón +.
-          </Texto>
-        )}
-      </Campo>
-      {fondo && (
-        <Campo etiqueta="Categoría">
-          {categorias.length ? (
-            <Chips
-              etiquetaAccesible="Categoría"
-              opciones={categorias.map((cat) => ({ valor: cat.id, etiqueta: cat.nombre }))}
-              valor={categoriaId}
-              onCambio={(id) => {
-                if (soloLectura) return
-                setError(null)
-                setCategoriaManual(true)
-                setReglaAplicada(null)
-                setCategoriaId(id)
-              }}
-            />
-          ) : (
-            <Texto tenue>Este fondo no tiene categorías.</Texto>
+      {sinFondos ? (
+        <SelectorTag
+          tags={tagsDelMes(fondos, inicial.categoriaId)}
+          valor={categoriaId}
+          periodoId={periodoId}
+          desactivado={soloLectura}
+          onCambio={(categoria, fondoDelTag) => {
+            setError(null)
+            setCategoriaManual(true)
+            setReglaAplicada(null)
+            setFondoId(fondoDelTag)
+            setCategoriaId(categoria)
+          }}
+        />
+      ) : (
+        <>
+          <Campo etiqueta="Fondo">
+            {fondoFijo && fondo ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <IconoTile identidad={identidad(fondo.nombre)} tamano={36} />
+                <Texto style={{ fontWeight: '700' }}>{fondo.nombre}</Texto>
+              </View>
+            ) : (
+              <Chips
+                etiquetaAccesible="Fondo"
+                opciones={fondos.map((f) => ({
+                  valor: f.id,
+                  etiqueta: f.nombre,
+                  identidad: identidad(f.nombre),
+                }))}
+                valor={fondoId}
+                onCambio={(id) => {
+                  if (soloLectura) return
+                  const suyas = fondos.find((f) => f.id === id)?.categorias_mensuales ?? []
+                  setError(null)
+                  setCategoriaManual(true)
+                  setReglaAplicada(null)
+                  setFondoId(id)
+                  // Con una sola categoría no hay nada que elegir.
+                  setCategoriaId(suyas.length === 1 ? suyas[0].id : '')
+                }}
+              />
+            )}
+            {!!deuda && deuda.saldo > 0 && (
+              <Texto variante="chico" tenue>
+                Este gasto no baja lo que debés. Para eso usá «Pago de deuda» en el botón +.
+              </Texto>
+            )}
+          </Campo>
+          {fondo && (
+            <Campo etiqueta="Categoría">
+              {categorias.length ? (
+                <Chips
+                  etiquetaAccesible="Categoría"
+                  opciones={categorias.map((cat) => ({ valor: cat.id, etiqueta: cat.nombre }))}
+                  valor={categoriaId}
+                  onCambio={(id) => {
+                    if (soloLectura) return
+                    setError(null)
+                    setCategoriaManual(true)
+                    setReglaAplicada(null)
+                    setCategoriaId(id)
+                  }}
+                />
+              ) : (
+                <Texto tenue>Este fondo no tiene categorías.</Texto>
+              )}
+            </Campo>
           )}
-        </Campo>
+        </>
       )}
       {reglaAplicada && (
         <Texto variante="chico" tenue>
-          Categoría elegida por la regla «{reglaAplicada.patron}».
+          {sinFondos ? 'Tag elegido' : 'Categoría elegida'} por la regla «{reglaAplicada.patron}».
         </Texto>
       )}
       {puedeRecordar && (
         <Interruptor
-          titulo="Usar siempre esta categoría"
+          titulo={sinFondos ? 'Usar siempre este tag' : 'Usar siempre esta categoría'}
           detalle={`Para los gastos con «${patronSugerido(descripcion)}»`}
           valor={recordar}
           onCambio={setRecordar}

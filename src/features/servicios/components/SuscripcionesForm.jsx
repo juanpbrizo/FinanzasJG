@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
+import SelectorTag from '../../../components/SelectorTag'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
+import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
+import { tagsDePlantilla } from '@finanzasjg/core/tags/tags'
 
 const FRECUENCIAS = ['MENSUAL', 'BIMESTRAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL']
 
@@ -28,6 +32,8 @@ export default function SuscripcionesForm({
   const [mesCobro, setMesCobro] = useState(suscripcionInicial?.mes_cobro_anual ?? '')
   const [diaVencimiento, setDiaVencimiento] = useState(suscripcionInicial?.dia_vencimiento ?? '1')
   const [error, setError] = useState('')
+  const sinFondos = useSinFondos()
+  const { data: plantilla } = useFondosPlantilla()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -201,13 +207,22 @@ export default function SuscripcionesForm({
         )}
       </div>
 
-      {(!categorias || categorias.length === 0) && (
+      {sinFondos && (
+        <SelectorTag
+          id="suscripcion-tag"
+          tags={tagsDePlantilla(plantilla, suscripcionInicial?.categoria_plantilla_id)}
+          value={categoriaId}
+          onChange={setCategoriaId}
+        />
+      )}
+
+      {!sinFondos && (!categorias || categorias.length === 0) && (
         <p className="rounded bg-amber-50 p-2 text-sm text-amber-800">
           Primero creá una categoría en Configuración: la suscripción se cobra dentro de ella.
         </p>
       )}
 
-      {categorias && categorias.length > 0 && (
+      {!sinFondos && categorias && categorias.length > 0 && (
         <div>
           <label className="block text-sm font-medium text-slate-900">Categoría</label>
           <select

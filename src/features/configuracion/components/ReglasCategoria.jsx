@@ -3,6 +3,8 @@ import { Trash2 } from 'lucide-react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
+import { tagsDePlantilla } from '@finanzasjg/core/tags/tags'
 import { useEliminarRegla, useGuardarRegla, useReglas } from '@finanzasjg/core/reglas/hooks'
 
 /**
@@ -13,6 +15,7 @@ export default function ReglasCategoria({ onAviso }) {
   const { data: reglas, isLoading, error } = useReglas()
   const { data: fondos } = useFondosPlantilla()
   const guardar = useGuardarRegla()
+  const sinFondos = useSinFondos()
   const eliminar = useEliminarRegla()
   const [patron, setPatron] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
@@ -33,11 +36,13 @@ export default function ReglasCategoria({ onAviso }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">Reglas de categorías</h2>
+        <h2 className="text-xl font-bold text-slate-900">
+          Reglas de {sinFondos ? 'tags' : 'categorías'}
+        </h2>
         <p className="mt-1 text-sm text-slate-600">
-          Si la descripción de un gasto contiene el texto, se elige sola la categoría (sin importar
-          mayúsculas ni acentos). Si dos reglas coinciden gana la más larga: «uber eats» le gana a
-          «uber».
+          Si la descripción de un gasto contiene el texto, se elige{' '}
+          {sinFondos ? 'solo el tag' : 'sola la categoría'} (sin importar mayúsculas ni acentos). Si
+          dos reglas coinciden gana la más larga: «uber eats» le gana a «uber».
         </p>
       </div>
 
@@ -58,7 +63,7 @@ export default function ReglasCategoria({ onAviso }) {
             htmlFor="regla-categoria"
             className="mb-1.5 block text-sm font-medium text-slate-700"
           >
-            Va a la categoría
+            {sinFondos ? 'Va con el tag' : 'Va a la categoría'}
           </label>
           <select
             id="regla-categoria"
@@ -67,8 +72,14 @@ export default function ReglasCategoria({ onAviso }) {
             onChange={(e) => setCategoriaId(e.target.value)}
             required
           >
-            <option value="">Elegí una categoría</option>
-            {(fondos ?? []).map((f) => (
+            <option value="">{sinFondos ? 'Elegí un tag' : 'Elegí una categoría'}</option>
+            {sinFondos &&
+              tagsDePlantilla(fondos).map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.etiqueta}
+                </option>
+              ))}
+            {(sinFondos ? [] : (fondos ?? [])).map((f) => (
               <optgroup key={f.id} label={f.nombre}>
                 {(f.categorias_plantilla ?? [])
                   .filter((c) => c.activo !== false)
@@ -94,7 +105,7 @@ export default function ReglasCategoria({ onAviso }) {
       {reglas?.length === 0 && (
         <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
           Todavía no hay reglas. También podés crearlas al cargar un gasto, tildando «Usar siempre
-          esta categoría».
+          {sinFondos ? 'este tag' : 'esta categoría'}».
         </p>
       )}
       {reglas?.length > 0 && (
@@ -102,7 +113,7 @@ export default function ReglasCategoria({ onAviso }) {
           {reglas.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <span className="text-sm text-slate-800">
-                «{r.patron}» → {r.fondo} › {r.categoria}
+                «{r.patron}» → {sinFondos ? r.categoria : `${r.fondo} › ${r.categoria}`}
               </span>
               <button
                 type="button"

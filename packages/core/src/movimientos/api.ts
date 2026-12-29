@@ -48,6 +48,7 @@ export async function buscarMovimientos(
 
   if (filtros.texto) query = query.ilike('descripcion', `%${escaparLike(filtros.texto)}%`)
   if (filtros.fondo) query = query.eq('categorias_mensuales.fondos_mensuales.nombre', filtros.fondo)
+  if (filtros.categoria) query = query.eq('categorias_mensuales.nombre', filtros.categoria)
   if (filtros.medioPago) query = query.eq('medio_pago', filtros.medioPago as MedioPago)
   if (filtros.desde) query = query.gte('fecha_transaccion', filtros.desde)
   if (filtros.hasta) query = query.lte('fecha_transaccion', filtros.hasta)

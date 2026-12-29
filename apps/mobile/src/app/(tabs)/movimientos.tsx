@@ -4,6 +4,7 @@ import { SectionList, TextInput, View } from 'react-native'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { LIMITE_RESULTADOS } from '@finanzasjg/core/movimientos/api'
 import { useBuscarMovimientos, useDebounce } from '@finanzasjg/core/movimientos/hooks'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
 import { Chips } from '../../componentes/Chips'
 import { router } from 'expo-router'
 import {
@@ -26,6 +27,7 @@ const MEDIOS = [{ valor: '', etiqueta: 'Todos' }, ...MEDIOS_PAGO]
 export default function PantallaMovimientos() {
   const c = useColores()
   const identidad = useIdentidadFondo()
+  const sinFondos = useSinFondos()
   const [texto, setTexto] = useState('')
   const [medioPago, setMedioPago] = useState('')
   const textoEstable = useDebounce(texto)
@@ -143,9 +145,9 @@ export default function PantallaMovimientos() {
               >
                 {!primero && <Separador />}
                 <FilaLista
-                  identidad={identidad(item.fondo ?? '')}
+                  identidad={identidad((sinFondos ? item.categoria : item.fondo) ?? '')}
                   titulo={`${item.descripcion}${item.cuota ? ` (${item.cuota})` : ''}`}
-                  detalle={`${item.fondo} › ${item.categoria}${
+                  detalle={`${sinFondos ? item.categoria : `${item.fondo} › ${item.categoria}`}${
                     item.enDolares ? ` · ${item.enDolares}` : ''
                   }`}
                   monto={formatCurrency(item.monto)}

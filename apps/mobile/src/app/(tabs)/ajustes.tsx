@@ -4,7 +4,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Pressable, ScrollView, Switch, View } from 'react-native'
 import { router } from 'expo-router'
+import { useGuardarUsaFondos, usePreferenciasCuenta } from '@finanzasjg/core/preferencias/hooks'
 import { autenticar, bloqueoDisponible } from '../../componentes/Bloqueo'
+import { Segmentado } from '../../componentes/Segmentado'
 import { IconoTile, Pantalla, Separador, Tarjeta, Texto } from '../../componentes/ui'
 import { useTono, type NombreIcono } from '../../lib/identidad'
 import { useAuth } from '../../lib/auth'
@@ -104,6 +106,9 @@ export default function PantallaAjustes() {
   const tono = useTono()
   const { session, salir } = useAuth()
   const { preferencias, cambiar } = usePreferencias()
+  const { data: cuenta } = usePreferenciasCuenta()
+  const guardarModo = useGuardarUsaFondos()
+  const sinFondos = cuenta?.usaFondos === false
   const queryClient = useQueryClient()
   const { pendientes } = usePendientes()
   const [aviso, setAviso] = useState<string | null>(null)
@@ -200,19 +205,46 @@ export default function PantallaAjustes() {
           </View>
         </Tarjeta>
 
+        <Grupo titulo="Cómo manejás tu plata" />
+        <Tarjeta>
+          <Segmentado
+            etiquetaAccesible="Cómo manejás tu plata"
+            opciones={[
+              { valor: 'con', etiqueta: 'Con fondos' },
+              { valor: 'sin', etiqueta: 'Sin fondos' },
+            ]}
+            valor={sinFondos ? 'sin' : 'con'}
+            desactivado={!cuenta || guardarModo.isPending}
+            onCambio={(v) => {
+              if ((v === 'sin') !== sinFondos) guardarModo.mutate(v === 'con')
+            }}
+          />
+          <Texto variante="chico" tenue>
+            {sinFondos
+              ? 'Ves un solo total de plata disponible. De ahí salen tus gastos, con un tag cada uno, y lo que guardás.'
+              : 'Repartís la plata del mes en fondos, cada uno con su tope y un aviso cuando se está por terminar.'}{' '}
+            Vale también para la web y podés cambiarlo cuando quieras: no se borra nada.
+          </Texto>
+          {guardarModo.error && (
+            <Texto variante="chico" style={{ color: c.errorTexto }}>
+              {(guardarModo.error as Error).message}
+            </Texto>
+          )}
+        </Tarjeta>
+
         <Grupo titulo="Tu plan del mes" />
         <Tarjeta style={{ paddingVertical: 4, gap: 0 }}>
           <Enlace
-            icono="layers-outline"
+            icono={sinFondos ? 'pricetags-outline' : 'layers-outline'}
             {...tono('azul')}
-            titulo="Fondos y categorías"
+            titulo={sinFondos ? 'Tags' : 'Fondos y categorías'}
             onPress={() => router.push('/plantilla')}
           />
           <Separador />
           <Enlace
             icono="color-wand-outline"
             {...tono('violeta')}
-            titulo="Reglas de categorías"
+            titulo={sinFondos ? 'Reglas de tags' : 'Reglas de categorías'}
             onPress={() => router.push('/reglas')}
           />
           <Separador />
@@ -268,13 +300,17 @@ export default function PantallaAjustes() {
           <>
             <Grupo titulo="Avisos y seguridad" />
             <Tarjeta style={{ paddingVertical: 6, gap: 0 }}>
-              <Opcion
-                titulo="Avisos de presupuesto"
-                detalle="Te avisa cuando un fondo llega al 80 % o te pasás."
-                valor={preferencias.avisosPresupuesto}
-                onCambio={cambiarAvisos}
-              />
-              <Separador />
+              {!sinFondos && (
+                <>
+                  <Opcion
+                    titulo="Avisos de presupuesto"
+                    detalle="Te avisa cuando un fondo llega al 80 % o te pasás."
+                    valor={preferencias.avisosPresupuesto}
+                    onCambio={cambiarAvisos}
+                  />
+                  <Separador />
+                </>
+              )}
               <Opcion
                 titulo="Avisos de vencimiento de tarjetas"
                 detalle="Dos días antes de que venza un resumen sin pagar."

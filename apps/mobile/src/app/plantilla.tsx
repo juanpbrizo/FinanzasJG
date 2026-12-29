@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Pressable, ScrollView, TextInput, View } from 'react-native'
-import { Redirect, router } from 'expo-router'
+import { Redirect, Stack, router } from 'expo-router'
 import { formatCurrency, periodoActual } from '@finanzasjg/core/formatters'
 import {
   useCrearCategoriaPlantilla,
@@ -9,7 +9,9 @@ import {
   useFondosPlantilla,
   useSincronizarFondos,
 } from '@finanzasjg/core/presupuesto/hooks'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
 import { MensajeError } from '../componentes/Formulario'
+import { ListaTags } from '../componentes/ListaTags'
 import { Boton, Cargando, Tarjeta, IconoTile, Texto, estilosCampo } from '../componentes/ui'
 import { useIdentidadFondo } from '../lib/identidad'
 import { useAuth } from '../lib/auth'
@@ -22,6 +24,7 @@ export default function PantallaPlantilla() {
   const c = useColores()
   const identidad = useIdentidadFondo()
   const { session } = useAuth()
+  const sinFondos = useSinFondos()
   const { data: fondos, isLoading } = useFondosPlantilla()
   const crearCategoria = useCrearCategoriaPlantilla()
   const eliminarCategoria = useEliminarCategoriaPlantilla()
@@ -32,6 +35,13 @@ export default function PantallaPlantilla() {
 
   if (!session) return <Redirect href="/login" />
   if (isLoading) return <Cargando />
+  if (sinFondos)
+    return (
+      <>
+        <Stack.Screen options={{ title: 'Tags' }} />
+        <ListaTags />
+      </>
+    )
 
   const agregarCategoria = async (fondoId: string) => {
     const nombre = nuevas[fondoId]?.trim()

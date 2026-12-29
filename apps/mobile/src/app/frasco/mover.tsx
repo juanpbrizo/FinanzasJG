@@ -19,7 +19,11 @@ import {
   usePeriodo,
   useResumenPeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
-import { origenesDePlata, SIN_ASIGNAR } from '@finanzasjg/core/presupuesto/moverPlata'
+import {
+  nombreSinAsignar,
+  origenesDePlata,
+  SIN_ASIGNAR,
+} from '@finanzasjg/core/presupuesto/moverPlata'
 import { useAviso } from '../../componentes/Aviso'
 import { Chips } from '../../componentes/Chips'
 import {
@@ -258,7 +262,10 @@ export default function PantallaMoverFrasco({ cabecera }: { cabecera?: ReactNode
           )}
         </Campo>
       ) : (
-        <Texto tenue>La plata vuelve a «Sin asignar» de este mes. No cuenta como un ingreso.</Texto>
+        <Texto tenue>
+          La plata vuelve a «{nombreSinAsignar(!!resumen?.sinFondos)}» de este mes. No cuenta como
+          un ingreso.
+        </Texto>
       )}
       <CampoTexto
         etiqueta={guardar ? 'Nota (opcional)' : 'Para qué la sacás (opcional)'}
