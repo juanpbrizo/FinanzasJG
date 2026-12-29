@@ -3,6 +3,45 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      ajustes_inversion: {
+        Row: {
+          capital: number
+          created_at: string
+          fecha: string
+          id: string
+          inversion_id: string
+          nota: string | null
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          capital: number
+          created_at?: string
+          fecha: string
+          id?: string
+          inversion_id: string
+          nota?: string | null
+          usuario_id?: string
+        }
+        Update: {
+          capital?: number
+          created_at?: string
+          fecha?: string
+          id?: string
+          inversion_id?: string
+          nota?: string | null
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'ajustes_inversion_inversion_id_fkey'
+            columns: ['inversion_id']
+            isOneToOne: false
+            referencedRelation: 'inversiones'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       aportes_pendientes: {
         Row: {
           created_at: string
@@ -27,6 +66,46 @@ export type Database = {
           periodo_id?: string
         }
         Relationships: []
+      }
+      aportes_pendientes_inversion: {
+        Row: {
+          created_at: string
+          inversion_id: string
+          monto: number
+          motivo: string
+          periodo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          inversion_id: string
+          monto: number
+          motivo: string
+          periodo_id: string
+        }
+        Update: {
+          created_at?: string
+          inversion_id?: string
+          monto?: number
+          motivo?: string
+          periodo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'aportes_pendientes_inversion_inversion_id_fkey'
+            columns: ['inversion_id']
+            isOneToOne: false
+            referencedRelation: 'inversiones'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'aportes_pendientes_inversion_periodo_id_fkey'
+            columns: ['periodo_id']
+            isOneToOne: false
+            referencedRelation: 'periodos_mes'
+            referencedColumns: ['id']
+          },
+        ]
       }
       categorias_mensuales: {
         Row: {
@@ -482,6 +561,49 @@ export type Database = {
           },
         ]
       }
+      inversiones: {
+        Row: {
+          aporte_automatico: number | null
+          archivado_at: string | null
+          capital_inicial: number
+          capitalizacion_meses: number
+          created_at: string
+          fecha_inicio: string
+          id: string
+          moneda: string
+          nombre: string
+          tna_estimada: number
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aporte_automatico?: number | null
+          archivado_at?: string | null
+          capital_inicial?: number
+          capitalizacion_meses?: number
+          created_at?: string
+          fecha_inicio?: string
+          id?: string
+          moneda?: string
+          nombre: string
+          tna_estimada: number
+          usuario_id?: string
+        }
+        Update: {
+          aporte_automatico?: number | null
+          archivado_at?: string | null
+          capital_inicial?: number
+          capitalizacion_meses?: number
+          created_at?: string
+          fecha_inicio?: string
+          id?: string
+          moneda?: string
+          nombre?: string
+          tna_estimada?: number
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       movimientos: {
         Row: {
           ajustado_manualmente: boolean
@@ -728,8 +850,9 @@ export type Database = {
           created_at: string
           fecha: string
           fondo_origen_id: string | null
-          frasco_id: string
+          frasco_id: string | null
           id: string
+          inversion_id: string | null
           moneda: string
           monto: number
           monto_original: number | null
@@ -745,8 +868,9 @@ export type Database = {
           created_at?: string
           fecha: string
           fondo_origen_id?: string | null
-          frasco_id: string
+          frasco_id?: string | null
           id?: string
+          inversion_id?: string | null
           moneda?: string
           monto: number
           monto_original?: number | null
@@ -761,8 +885,9 @@ export type Database = {
           created_at?: string
           fecha?: string
           fondo_origen_id?: string | null
-          frasco_id?: string
+          frasco_id?: string | null
           id?: string
+          inversion_id?: string | null
           moneda?: string
           monto?: number
           monto_original?: number | null
@@ -785,6 +910,13 @@ export type Database = {
             columns: ['frasco_id']
             isOneToOne: false
             referencedRelation: 'frascos'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_inversion_id_fkey'
+            columns: ['inversion_id']
+            isOneToOne: false
+            referencedRelation: 'inversiones'
             referencedColumns: ['id']
           },
           {
@@ -1152,6 +1284,26 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_inversiones: {
+        Row: {
+          aporte_automatico: number | null
+          archivado_at: string | null
+          capital: number
+          capital_inicial: number
+          capitalizacion_meses: number
+          created_at: string
+          fecha_ajuste: string | null
+          fecha_inicio: string
+          id: string
+          moneda: string
+          movimientos: number
+          nombre: string
+          tna_estimada: number
+          usuario_id: string
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_metas_ahorro: {
         Row: {
           acumulado: number | null
@@ -1238,7 +1390,13 @@ export type Database = {
         Args: { p_destino_id: string; p_monto: number; p_motivo?: string; p_periodo_id: string }
         Returns: string
       }
+      ajustar_inversion: {
+        Args: { p_capital: number; p_fecha?: string; p_inversion_id: string; p_nota?: string }
+        Returns: string
+      }
+      borrar_ajuste_inversion: { Args: { p_id: string }; Returns: undefined }
       borrar_movimiento_frasco: { Args: { p_id: string }; Returns: undefined }
+      borrar_movimiento_inversion: { Args: { p_id: string }; Returns: undefined }
       calcular_primer_periodo_impacto: {
         Args: { p_dia_cierre: number; p_fecha_compra: string; p_mes_impacto_offset?: number }
         Returns: string
@@ -1249,6 +1407,10 @@ export type Database = {
         Returns: string
       }
       convertir_fondos_ahorro: {
+        Args: { p_fondos: Json; p_simular?: boolean }
+        Returns: Json
+      }
+      convertir_fondos_inversion: {
         Args: { p_fondos: Json; p_simular?: boolean }
         Returns: Json
       }
@@ -1280,9 +1442,20 @@ export type Database = {
       es_periodo_propio: { Args: { p_id: string }; Returns: boolean }
       es_tarjeta_propia: { Args: { p_id: string }; Returns: boolean }
       eliminar_frasco: { Args: { p_id: string }; Returns: undefined }
+      eliminar_inversion: { Args: { p_id: string }; Returns: undefined }
       estado_de_periodo: {
         Args: { p_periodo_id: string }
         Returns: Database['public']['Enums']['estado_periodo']
+      }
+      fondos_inversion_por_convertir: {
+        Args: never
+        Returns: {
+          aporte: number | null
+          cargos: string[]
+          nombre: string
+          plantilla_id: string
+          saldo: number
+        }[]
       }
       fondos_por_convertir: {
         Args: never
@@ -1323,6 +1496,19 @@ export type Database = {
           p_cotizacion?: number
           p_fondo_id?: string
           p_frasco_id: string
+          p_monto: number
+          p_nota?: string
+          p_periodo_id: string
+          p_tipo_cotizacion?: string
+        }
+        Returns: string
+      }
+      mover_plata_inversion: {
+        Args: {
+          p_cotizacion?: number
+          p_fecha?: string
+          p_fondo_id?: string
+          p_inversion_id: string
           p_monto: number
           p_nota?: string
           p_periodo_id: string
