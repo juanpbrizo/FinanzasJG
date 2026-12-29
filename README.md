@@ -12,6 +12,7 @@ Aplicacion web de finanzas personales con presupuesto mensual, fondos/categorias
 ## UX/UI Mobile-First
 
 La aplicación está optimizada para dispositivos móviles con:
+
 - **Bottom Navigation Bar** en móviles para acceso rápido con una mano
 - Formularios y modales con **full-screen en móviles** y botones táctiles (min-height 44px)
 - Inputs y selects con **text-base (16px)** para evitar zoom automático en iOS/Android
@@ -35,7 +36,8 @@ La aplicación está optimizada para dispositivos móviles con:
   - ENTIDADES: Santander, BBVA, Galicia, Macro, Nación, Provincia, HSBC, ICBC, Ciudad, Itaú, Brubank, Reba, Cencosud, Mercado Pago, Uala, Naranja X, Personal Pay, Lemon Cash, Belo, Prex
   - MARCAS: Visa, Mastercard, Amex, Cabal, Naranja, Otra
 - Compras en cuotas con liquidación automática
-- **Suscripciones recurrentes** (Netflix, Spotify, etc) - liquidación automática con frecuencias variables
+- **Servicios** (alquiler, luz, expensas): monto mensual que se descuenta solo al armar el mes, con historial de montos y cambios programados desde el mes que se elija
+- **Suscripciones con tarjeta** (Netflix, Spotify, etc), en la misma lista de Servicios - liquidación automática con frecuencias variables
 - Dashboard de analytics anual con exportación CSV
 - **Orden alfabético global (A-Z)** en todas las listas: Fondos, Categorías, Tarjetas, Bancos, Billeteras y selectores
 - **Visualización compacta de saldos** en formato ecuación: `$ Límite - $ Gastado = $ Disponible` con código de colores (gris - rojo = verde/rojo)
@@ -125,6 +127,11 @@ El workflow `.github/workflows/db-tests.yml` lo corre en cada pull request.
 
 ## Correcciones y mejoras recientes
 
+- **Servicios fijos** (Diciembre 2026, migración `20261230020000_servicios_fijos.sql`): Suscripciones
+  pasa a ser **Servicios**, una sola lista que dice cómo se paga cada uno. Cambiar un monto no toca los
+  meses anteriores ni un cobro corregido a mano. Sin fondo elegido, el cobro va a la línea automática
+  "Servicios fijos" del mes.
+
 - **Plan de corrección de fallas** (Diciembre 2026), en 4 fases:
   - Fase 1, integridad: la migración `20260807000002` ya no falla en una base nueva; las
     suscripciones no se duplican; el cierre de mes bloquea altas, cambios y bajas y solo se
@@ -192,7 +199,7 @@ El workflow `.github/workflows/db-tests.yml` lo corre en cada pull request.
 - `src/`: interfaz web (React + Vite)
 - `src/features/presupuesto`: presupuesto mensual, ingresos y fondos
 - `src/features/tarjetas`: tarjetas y cuotas
-- `src/features/suscripciones`: suscripciones recurrentes
+- `src/features/servicios`: servicios fijos y suscripciones con tarjeta
 - `src/features/configuracion`: plantilla de fondos y categorias
 - `src/components/ui`: componentes base reutilizables
 - `supabase/migrations`: versionado de esquema y logica SQL
@@ -242,10 +249,34 @@ Al terminar muestra un QR y un link: abrilo en el teléfono, bajá el `.apk` e
 instalalo (Android pide permitir "instalar apps de origen desconocido" la primera vez).
 Las versiones siguientes se instalan encima y conservan la sesión.
 
+### Versión de pruebas (sin tocar los datos reales)
+
+El perfil `pruebas` arma otra app, **Finanzas PRUEBAS**, que se instala al lado de la de siempre y
+usa el Supabase cargado en el entorno `development` de EAS (la de siempre usa `preview`):
+
+```bash
+cd apps/mobile
+eas env:push development --path .env.pruebas   # una vez, con los datos del proyecto de PRUEBAS
+eas build --platform android --profile pruebas
+```
+
+En la web, `npm run dev -- --mode pruebas` lee `.env.pruebas.local`. Con las migraciones aplicadas y
+un usuario creado, `supabase/pruebas/datos_de_ejemplo.sql` carga tres meses inventados; se niega a
+correr si el proyecto ya tiene datos.
+
 **iPhone**: la configuración ya está (`bundleIdentifier` `com.juanpbrizo.finanzasjg`).
 Hace falta una cuenta de Apple Developer (USD 99/año); con ella,
 `eas build --platform ios --profile production` y `eas submit --platform ios`
 la mandan a TestFlight. Mientras tanto, en iPhone se usa con Expo Go.
+
+### Datos guardados en el teléfono
+
+La sesión, la copia para usar la app sin conexión, los gastos pendientes de subir y el último
+gasto se guardan cifrados con AES-256-GCM (`apps/mobile/src/lib/almacen.ts`). La clave se crea en
+cada teléfono y queda en su almacén seguro (Keystore en Android, Keychain en iPhone). Lo que haya
+guardado una versión anterior se cifra solo al abrir la app. Las preferencias (avisos y bloqueo)
+no se cifran: no tienen datos personales. Si se pierde la clave, hay que ingresar de nuevo y se
+pierden los gastos que no se habían subido.
 
 ### Errores de la app en Sentry
 

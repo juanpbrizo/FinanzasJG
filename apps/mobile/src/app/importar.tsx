@@ -9,6 +9,9 @@ import {
   formatMonthLabel,
   periodoActual,
 } from '@finanzasjg/core/formatters'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
+import { tagsDelMes } from '@finanzasjg/core/tags/tags'
+import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import { useFondosMensuales, useIngresos, usePeriodo } from '@finanzasjg/core/presupuesto/hooks'
 import { useReglas } from '@finanzasjg/core/reglas/hooks'
 import { buscarRegla, categoriaDelMes } from '@finanzasjg/core/reglas/aplicar'
@@ -83,6 +86,7 @@ export default function PantallaImportar() {
   const [tarjetaId, setTarjetaId] = useState('')
   const [cambios, setCambios] = useState<Record<number, Cambio>>({})
   const [editando, setEditando] = useState<number | null>(null)
+  const sinFondos = useSinFondos()
   const [fondoEditando, setFondoEditando] = useState<string | null>(null)
   const [resultado, setResultado] = useState<{ gastos: number; ingresos: number } | null>(null)
 
@@ -150,7 +154,7 @@ export default function PantallaImportar() {
   const nombreCategoria = (id: string) => {
     for (const f of fondos ?? [])
       for (const cat of f.categorias_mensuales ?? [])
-        if (cat.id === id) return `${f.nombre} › ${cat.nombre}`
+        if (cat.id === id) return sinFondos ? cat.nombre : `${f.nombre} › ${cat.nombre}`
     return null
   }
 
@@ -385,7 +389,7 @@ export default function PantallaImportar() {
               ) : (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Categoría de ${f.descripcion}`}
+                  accessibilityLabel={`${sinFondos ? 'Tag' : 'Categoría'} de ${f.descripcion}`}
                   onPress={() => {
                     setEditando(editando === f.fila ? null : f.fila)
                     setFondoEditando(null)
@@ -398,15 +402,33 @@ export default function PantallaImportar() {
                       textDecorationLine: 'underline',
                     }}
                   >
-                    {nombreCategoria(f.categoria) ?? 'Elegí la categoría'}
+                    {nombreCategoria(f.categoria) ??
+                      (sinFondos ? 'Elegí el tag' : 'Elegí la categoría')}
                   </Texto>
                 </Pressable>
               )}
-              {editando === f.fila && (
+              {editando === f.fila && sinFondos && (
+                <Chips
+                  etiquetaAccesible="Tag"
+                  opciones={tagsDelMes(fondos, f.categoria).map((t) => ({
+                    valor: t.id,
+                    etiqueta: t.etiqueta,
+                  }))}
+                  valor={f.categoria}
+                  onCambio={(v) => {
+                    cambiar(f.fila, { categoria: v, incluir: true })
+                    setEditando(null)
+                  }}
+                />
+              )}
+              {editando === f.fila && !sinFondos && (
                 <>
                   <Chips
                     etiquetaAccesible="Fondo"
-                    opciones={(fondos ?? []).map((fo) => ({ valor: fo.id, etiqueta: fo.nombre }))}
+                    opciones={fondosVigentes(fondos).map((fo) => ({
+                      valor: fo.id,
+                      etiqueta: fo.nombre,
+                    }))}
                     valor={
                       fondoEditando ??
                       (fondos ?? []).find((fo) =>
@@ -448,7 +470,9 @@ export default function PantallaImportar() {
           </Texto>
           {sinCategoria > 0 && (
             <Texto style={{ color: c.errorTexto }}>
-              {sinCategoria === 1 ? 'Falta 1 categoría' : `Faltan ${sinCategoria} categorías`}
+              {sinCategoria === 1
+                ? `Falta 1 ${sinFondos ? 'tag' : 'categoría'}`
+                : `Faltan ${sinCategoria} ${sinFondos ? 'tags' : 'categorías'}`}
             </Texto>
           )}
           <Boton

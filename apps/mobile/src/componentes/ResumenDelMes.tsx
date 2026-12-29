@@ -21,11 +21,54 @@ function Renglon({
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
       <Texto style={{ color, flexShrink: 1, fontWeight: fuerte ? '800' : '500' }}>{etiqueta}</Texto>
-      <Texto numberOfLines={1} style={{ color, fontWeight: fuerte ? '800' : '700' }}>
+      <Texto numberOfLines={1} style={{ color, flexShrink: 0, fontWeight: fuerte ? '800' : '700' }}>
         {resta ? '− ' : ''}
         {sinCentavos(valor)}
       </Texto>
     </View>
+  )
+}
+
+/** Sin fondos: un solo número, la plata que queda, y de dónde sale. */
+function ResumenSinFondos({
+  resumen,
+  cerrado,
+}: {
+  resumen: ResumenMes | null | undefined
+  cerrado: boolean
+}) {
+  const c = useColores()
+  const m = cuentasDelMes(resumen)
+  const falta = m.sinAsignar < 0
+  return (
+    <TarjetaDestacada>
+      <View style={{ gap: 4 }}>
+        <Texto variante="chico" style={{ color: c.acentoDestacado, fontWeight: '700' }}>
+          {falta ? 'Te pasaste por' : cerrado ? 'Mes cerrado · te quedó' : 'Plata disponible'}
+        </Texto>
+        <Monto
+          texto={formatCurrency(Math.abs(m.sinAsignar))}
+          tamano={36}
+          color={c.sobreDestacado}
+          colorDecimales={c.sobreDestacadoSuave}
+        />
+      </View>
+      <View style={{ gap: 8 }}>
+        <Renglon etiqueta="Ingresos" valor={m.ingresos} />
+        {m.arrastre > 0 && (
+          <Renglon etiqueta={`Te quedó de ${m.origenArrastre}`} valor={m.arrastre} />
+        )}
+        {m.apartado < 0 && <Renglon etiqueta="Sacaste de lo guardado" valor={-m.apartado} />}
+        <Renglon etiqueta="Gastado" valor={m.gastado} resta />
+        {m.apartado > 0 && <Renglon etiqueta="Guardaste o invertiste" valor={m.apartado} resta />}
+        {m.pagadoDeudas > 0 && (
+          <Renglon etiqueta="Pagaste de deudas" valor={m.pagadoDeudas} resta />
+        )}
+        {m.guardadoEnFondos > 0 && (
+          <Renglon etiqueta="En fondos de ahorro o inversión" valor={m.guardadoEnFondos} resta />
+        )}
+      </View>
+    </TarjetaDestacada>
   )
 }
 
@@ -41,6 +84,7 @@ export function ResumenDelMes({
 }) {
   const c = useColores()
   const m = cuentasDelMes(resumen)
+  if (m.sinFondos) return <ResumenSinFondos resumen={resumen} cerrado={cerrado} />
   const pct = m.enFondos > 0 ? (m.gastado / m.enFondos) * 100 : 0
   const linea = <View style={{ height: 1, backgroundColor: c.pistaDestacado }} />
 
@@ -62,6 +106,13 @@ export function ResumenDelMes({
         <Renglon etiqueta="Ingresos" valor={m.ingresos} />
         {m.arrastre > 0 && (
           <Renglon etiqueta={`Te quedó de ${m.origenArrastre}`} valor={m.arrastre} />
+        )}
+        {m.apartado > 0 && <Renglon etiqueta="Guardaste o invertiste" valor={m.apartado} resta />}
+        {m.apartado < 0 && (
+          <Renglon etiqueta="Sacaste de ahorros o inversiones" valor={-m.apartado} />
+        )}
+        {m.pagadoDeudas > 0 && (
+          <Renglon etiqueta="Pagaste de deudas" valor={m.pagadoDeudas} resta />
         )}
         <Renglon etiqueta="Repartido en fondos" valor={m.enFondos} resta />
         {linea}

@@ -10,6 +10,9 @@ import CreateTarjetaModal from './components/CreateTarjetaModal'
 import TarjetaCreditoCard from './components/TarjetaCreditoCard'
 import CotizacionesDolar from './components/CotizacionesDolar'
 import ReglasCategoria from './components/ReglasCategoria'
+import ModoDePlata from './components/ModoDePlata'
+import TagsConfig from './components/TagsConfig'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
 import {
   useCrearCategoriaPlantilla,
   useCrearFondoPlantilla,
@@ -27,6 +30,7 @@ import {
 } from '@finanzasjg/core/tarjetas/hooks'
 
 export default function ConfiguracionPage() {
+  const sinFondos = useSinFondos()
   const [activeTab, setActiveTab] = useState('fondos')
   const [showCreateFondoModal, setShowCreateFondoModal] = useState(false)
   const [showCreateTarjetaModal, setShowCreateTarjetaModal] = useState(false)
@@ -74,6 +78,8 @@ export default function ConfiguracionPage() {
   // Contenido de pestaña Fondos
   const tabFondos = (
     <div className="space-y-6">
+      <ModoDePlata onAviso={setToast} />
+
       {/* Encabezado */}
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold text-slate-900">Fondos de Presupuesto</h2>
@@ -91,8 +97,8 @@ export default function ConfiguracionPage() {
       <CreateFondoModal
         isOpen={showCreateFondoModal}
         onClose={() => setShowCreateFondoModal(false)}
-        onSubmit={(data) =>
-          crearFondo.mutateAsync(data, mutationOptions('Fondo creado', { closeModal: true }))
+        onSubmit={(fondo) =>
+          crearFondo.mutateAsync(fondo, mutationOptions('Fondo creado', { closeModal: true }))
         }
         isLoading={crearFondo.isPending}
       />
@@ -221,7 +227,18 @@ export default function ConfiguracionPage() {
 
         <Tabs
           tabs={[
-            { id: 'fondos', label: 'Fondos', content: tabFondos },
+            {
+              id: 'fondos',
+              label: sinFondos ? 'Tags' : 'Fondos',
+              content: sinFondos ? (
+                <div className="space-y-8">
+                  <ModoDePlata onAviso={setToast} />
+                  <TagsConfig onAviso={setToast} />
+                </div>
+              ) : (
+                tabFondos
+              ),
+            },
             { id: 'tarjetas', label: 'Tarjetas', content: tabTarjetas },
             {
               id: 'reglas',

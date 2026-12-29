@@ -1,6 +1,20 @@
-import { NavLink, Outlet } from 'react-router-dom'
-import { BarChart3, CalendarDays, CreditCard, Repeat, Search, Settings, Wallet } from 'lucide-react'
+import { useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import {
+  BarChart3,
+  CalendarDays,
+  CreditCard,
+  HandCoins,
+  Menu,
+  PiggyBank,
+  Repeat,
+  Search,
+  Settings,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react'
 import Button from './ui/Button'
+import Modal from './ui/Modal'
 import BotonTema from './BotonTema'
 import GastoRapidoButton from './GastoRapidoButton'
 import { useAuth } from '../features/auth/useAuth'
@@ -8,16 +22,21 @@ import { periodoActual } from '@finanzasjg/core/formatters'
 
 // Se arma en cada render: si la app queda abierta al cambiar de mes,
 // "Mes" y "Analítica" apuntan al mes nuevo.
+// `abajo`: va en la barra del celular; el resto se abre desde "Más".
 function links() {
   const periodo = periodoActual()
   return [
-    { to: `/analytics/${periodo}`, label: 'Analítica', corto: 'Análisis', Icono: BarChart3 },
-    { to: `/mes/${periodo}`, label: 'Mes', corto: 'Mes', Icono: CalendarDays },
-    { to: '/movimientos', label: 'Movimientos', corto: 'Buscar', Icono: Search },
-    { to: '/cuentas', label: 'Cuentas', corto: 'Cuentas', Icono: Wallet },
-    { to: '/tarjetas', label: 'Tarjetas', corto: 'Tarjetas', Icono: CreditCard },
-    { to: '/suscripciones', label: 'Suscripciones', corto: 'Suscrip.', Icono: Repeat },
-    { to: '/configuracion', label: 'Configuración', corto: 'Ajustes', Icono: Settings },
+    { to: `/analytics/${periodo}`, label: 'Analítica', Icono: BarChart3 },
+    { to: `/mes/${periodo}`, label: 'Mes', Icono: CalendarDays, abajo: true },
+    { to: '/ingresos', label: 'Ingresos', Icono: TrendingUp },
+    { to: '/movimientos', label: 'Movimientos', corto: 'Buscar', Icono: Search, abajo: true },
+    { to: '/cuentas', label: 'Cuentas', Icono: Wallet, abajo: true },
+    { to: '/ahorro', label: 'Ahorro', Icono: PiggyBank },
+    { to: '/inversiones', label: 'Inversiones', Icono: TrendingUp },
+    { to: '/deudas', label: 'Deudas', Icono: HandCoins },
+    { to: '/tarjetas', label: 'Tarjetas', Icono: CreditCard, abajo: true },
+    { to: '/servicios', label: 'Servicios', Icono: Repeat },
+    { to: '/configuracion', label: 'Configuración', Icono: Settings },
   ]
 }
 
@@ -28,7 +47,7 @@ function linkClass({ isActive }) {
 }
 
 function linkClassMobile({ isActive }) {
-  return `flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors ${
+  return `flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-md py-1.5 text-[10px] font-medium transition-colors ${
     isActive ? 'text-slate-900' : 'text-slate-500'
   }`
 }
@@ -36,6 +55,10 @@ function linkClassMobile({ isActive }) {
 export default function AppLayout() {
   const { user, signOut } = useAuth()
   const LINKS = links()
+  const { pathname } = useLocation()
+  const [masAbierto, setMasAbierto] = useState(false)
+  const enMas = LINKS.filter((l) => !l.abajo)
+  const estaEnMas = enMas.some((l) => pathname.startsWith(l.to.replace(/\/\d{4}-\d{2}.*$/, '')))
 
   return (
     <div className="min-h-screen bg-slate-100 pb-20 sm:pb-0">
@@ -82,15 +105,44 @@ export default function AppLayout() {
         aria-label="Navegación principal"
         className="sm:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-7 gap-0.5 px-1 py-1">
-          {LINKS.map(({ to, label, corto, Icono }) => (
+        <div className="flex px-0.5 py-1">
+          {LINKS.filter((l) => l.abajo).map(({ to, label, corto, Icono }) => (
             <NavLink key={to} to={to} className={linkClassMobile} aria-label={label}>
               <Icono className="h-5 w-5" aria-hidden="true" />
-              <span className="w-full truncate text-center">{corto}</span>
+              <span className="w-full truncate text-center">{corto ?? label}</span>
             </NavLink>
           ))}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className={linkClassMobile({ isActive: estaEnMas })}
+            onClick={() => setMasAbierto(true)}
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+            <span>Más</span>
+          </button>
         </div>
       </nav>
+
+      <Modal isOpen={masAbierto} onClose={() => setMasAbierto(false)} title="Más secciones">
+        <nav aria-label="Más secciones" className="grid grid-cols-2 gap-2">
+          {enMas.map(({ to, label, Icono }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={() => setMasAbierto(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium ring-1 ring-inset ring-slate-200 ${
+                  isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
+                }`
+              }
+            >
+              <Icono className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      </Modal>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { formatCurrency } from '../formatters'
 import { cuentasDelMes, type ResumenMes } from './cuentasDelMes'
-import { estadoFondo, type FondoConMovimientos } from './estadoFondo'
+import { estadoFondo, fondosVigentes, type FondoConMovimientos } from './estadoFondo'
 
 /** Valor que se usa como "origen" cuando la plata sale del dinero sin asignar. */
 export const SIN_ASIGNAR = 'sin-asignar'
@@ -11,16 +11,24 @@ export interface OrigenPlata {
   disponible: number
 }
 
+/** Como se llama la plata que no esta en ningun fondo, segun el modo de la cuenta. */
+export const nombreSinAsignar = (sinFondos: boolean) =>
+  sinFondos ? 'Plata disponible' : 'Sin asignar'
+
 const centavos = (n: number) => Math.round(n * 100) / 100
 
-/** De donde se puede sacar plata: primero lo sin asignar, despues cada fondo. */
+/**
+ * De donde se puede sacar plata: primero lo sin asignar, despues cada fondo.
+ * Sin fondos hay un solo lugar: la plata disponible.
+ */
 export function origenesDePlata(
   resumen: ResumenMes | null | undefined,
   fondos: (FondoConMovimientos & { id: string; nombre: string })[] | null | undefined,
 ): OrigenPlata[] {
+  const { sinAsignar, sinFondos } = cuentasDelMes(resumen)
   return [
-    { id: SIN_ASIGNAR, nombre: 'Sin asignar', disponible: cuentasDelMes(resumen).sinAsignar },
-    ...(fondos ?? []).map((f) => ({
+    { id: SIN_ASIGNAR, nombre: nombreSinAsignar(sinFondos), disponible: sinAsignar },
+    ...(sinFondos ? [] : fondosVigentes(fondos)).map((f) => ({
       id: f.id,
       nombre: f.nombre,
       disponible: centavos(estadoFondo(f).disponible),

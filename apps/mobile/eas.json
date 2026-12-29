@@ -15,6 +15,15 @@
         "SENTRY_ALLOW_FAILURE": "true"
       }
     },
+    "pruebas": {
+      "extends": "preview",
+      "environment": "development",
+      "env": {
+        "APP_VARIANTE": "pruebas",
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "pruebas",
+        "SENTRY_ALLOW_FAILURE": "true"
+      }
+    },
     "production": {
       "environment": "production",
       "autoIncrement": true,

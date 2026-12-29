@@ -9,6 +9,7 @@ import {
   useFondosMensuales,
   usePeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
+import { AvisoConvertirDeudas } from '../../componentes/AvisoConvertirDeudas'
 import { useAviso } from '../../componentes/Aviso'
 import { CampoMonto, MensajeError } from '../../componentes/Formulario'
 import {
@@ -57,7 +58,10 @@ export default function PantallaFondo() {
     )
 
   const e = estadoFondo(fondo)
-  const cerrado = periodoData?.estado === 'cerrado'
+  // Un fondo ya convertido queda solo para ver los gastos que tuvo.
+  // La línea de servicios sigue sola a lo que se cobra.
+  const cerrado = periodoData?.estado === 'cerrado' || fondo.convertido || fondo.de_servicios
+  const esDeuda = fondo.tipo === 'deuda'
   const valorCampo = presupuesto ?? montoParaEditar(fondo.monto_presupuestado)
   const cambioPresupuesto =
     presupuesto !== null && leerMonto(presupuesto) !== Number(fondo.monto_presupuestado)
@@ -119,26 +123,49 @@ export default function PantallaFondo() {
                 }
               />
             </View>
-            <View style={{ flex: 1 }}>
-              <Boton
-                titulo="Pasar plata"
-                icono="swap-horizontal"
-                variante="secundario"
-                compacto
-                onPress={() =>
-                  router.push({
-                    pathname: '/transferencia',
-                    params: { periodo, destino: fondo.id },
-                  })
-                }
-              />
-            </View>
+            {!esDeuda && (
+              <View style={{ flex: 1 }}>
+                <Boton
+                  titulo="Pasar plata"
+                  icono="swap-horizontal"
+                  variante="secundario"
+                  compacto
+                  onPress={() =>
+                    router.push({
+                      pathname: '/transferencia',
+                      params: { periodo, destino: fondo.id },
+                    })
+                  }
+                />
+              </View>
+            )}
           </View>
         )}
       </View>
 
+      {esDeuda && !fondo.convertido && <AvisoConvertirDeudas />}
+      {fondo.de_servicios && (
+        <Tarjeta style={{ paddingVertical: 4 }}>
+          <FilaAccion
+            icono="repeat-outline"
+            titulo="Ver mis servicios"
+            detalle="Se descuentan solos al armar el mes"
+            onPress={() => router.push('/servicios')}
+          />
+        </Tarjeta>
+      )}
+      {fondo.convertido && (
+        <Texto tenue>
+          {fondo.tipo === 'inversion'
+            ? 'Ahora lo ves en Mi plata › Inversiones.'
+            : esDeuda
+              ? 'Ahora la deuda se ve en Mi plata › Deudas.'
+              : 'Ahora es un frasco: lo ves en Mi plata › Ahorro.'}
+        </Texto>
+      )}
+
       <Tarjeta style={{ paddingVertical: 4 }}>
-        {cerrado ? (
+        {cerrado || esDeuda ? (
           <View style={{ minHeight: 56, justifyContent: 'center' }}>
             <Texto variante="subtitulo" style={{ fontSize: 15 }}>
               Presupuesto del mes: {formatCurrency(e.presupuesto)}

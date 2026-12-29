@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native'
 import { fuente, sombraSuave, useColores } from '../lib/tema'
 
-/** Selector de 2 o 3 opciones que se excluyen (Pesos / Dólares, Gasto / Ingreso). */
+/** Selector de 2 a 4 opciones que se excluyen (Pesos / Dólares, Gasto / Ingreso). */
 export function Segmentado<T extends string>({
   opciones,
   valor,

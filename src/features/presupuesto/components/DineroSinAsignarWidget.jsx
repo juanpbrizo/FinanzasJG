@@ -4,9 +4,15 @@ import Button from '../../../components/ui/Button'
 /**
  * Widget prominente de "Dinero Sin Asignar".
  * Muestra verde si = 0, ámbar si > 0, rojo si < 0.
- * Incluye el botón para pasar esa plata a un fondo.
+ * Incluye los botones para pasar esa plata a un fondo o guardarla en un frasco
+ * (`onGuardarEnFrasco` llega solo si hay frascos).
  */
-export default function DineroSinAsignarWidget({ resumen, periodoEstado, onPasarPlata }) {
+export default function DineroSinAsignarWidget({
+  resumen,
+  periodoEstado,
+  onPasarPlata,
+  onGuardarEnFrasco,
+}) {
   if (!resumen) {
     return null
   }
@@ -58,9 +64,16 @@ export default function DineroSinAsignarWidget({ resumen, periodoEstado, onPasar
 
       {/* Acciones de reasignacion: siempre visibles mientras el periodo este abierto */}
       {!isLocked && (
-        <Button onClick={onPasarPlata} variant="outline" className="mt-4 w-full text-sm">
-          {dineroSinAsignar > 0 ? 'Pasar a un fondo' : 'Pasar plata entre fondos'}
-        </Button>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <Button onClick={onPasarPlata} variant="outline" className="flex-1 text-sm">
+            {dineroSinAsignar > 0 ? 'Pasar a un fondo' : 'Pasar plata entre fondos'}
+          </Button>
+          {dineroSinAsignar > 0 && onGuardarEnFrasco && (
+            <Button onClick={onGuardarEnFrasco} variant="outline" className="flex-1 text-sm">
+              Guardar en un frasco
+            </Button>
+          )}
+        </div>
       )}
 
       {isLocked && (

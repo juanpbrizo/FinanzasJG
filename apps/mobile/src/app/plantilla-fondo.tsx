@@ -6,6 +6,7 @@ import {
   useEliminarFondoPlantilla,
   useFondosPlantilla,
 } from '@finanzasjg/core/presupuesto/hooks'
+import { AvisoConvertirDeudas } from '../componentes/AvisoConvertirDeudas'
 import { Chips } from '../componentes/Chips'
 import { CampoMonto, CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { useAviso } from '../componentes/Aviso'
@@ -108,14 +109,21 @@ function FormularioFondo({ original }: { original?: Fondo }) {
         onChangeText={setMonto}
         placeholder="0"
       />
-      <Campo etiqueta="Tipo">
-        <Chips
-          etiquetaAccesible="Tipo"
-          opciones={[...TIPOS_FONDO]}
-          valor={tipo}
-          onCambio={(v) => setTipo(v as TipoFondo)}
-        />
-      </Campo>
+      {original && original.tipo !== 'gasto' && (
+        <Campo etiqueta="Tipo">
+          <Chips
+            etiquetaAccesible="Tipo"
+            opciones={TIPOS_FONDO.filter((t) => t.valor === 'gasto' || original.tipo === t.valor)}
+            valor={tipo}
+            onCambio={(v) => setTipo(v as TipoFondo)}
+          />
+        </Campo>
+      )}
+      <Texto variante="chico" tenue>
+        Para juntar plata creá un frasco en Mi plata › Ahorro. Lo que invertís va en Inversiones y
+        lo que debés, en Deudas.
+      </Texto>
+      {original?.tipo === 'deuda' && <AvisoConvertirDeudas />}
       {original && (
         <Boton
           titulo="Eliminar fondo"

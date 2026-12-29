@@ -78,17 +78,18 @@ end
 $$;
 
 -- El arrastre (4700 = 5000 ingresos - 300 gastados) se prueba en
--- test_resumen_arrastre. Al fondo de ahorro va el presupuesto que no se gasto.
+-- test_resumen_arrastre. Lo que sobro de Vivienda queda sin asignar: al fondo de
+-- ahorro no va nada, porque no tenia nada propio.
 select pg_temp.igual(
   (select fm.monto_presupuestado from fondos_mensuales fm join periodos_mes pm on pm.id = fm.periodo_id
-   where pm.periodo = '2026-03-01' and fm.nombre = 'Ahorro'), 700,
-  'sobrante asignado al fondo de ahorro');
+   where pm.periodo = '2026-03-01' and fm.nombre = 'Ahorro'), 0,
+  'el sobrante no va al fondo de ahorro');
 select pg_temp.igual(
   (select r.total_ingresos from v_resumen_periodo r where r.periodo = '2026-03-01'), 5000,
   'ingresos de marzo sin el sobrante');
 select pg_temp.igual(
-  (select r.dinero_sin_asignar from v_resumen_periodo r where r.periodo = '2026-03-01'), 8000,
-  'sin asignar = 5000 ingresos + 4700 arrastrado - 1700 presupuestado');
+  (select r.dinero_sin_asignar from v_resumen_periodo r where r.periodo = '2026-03-01'), 8700,
+  'sin asignar = 5000 ingresos + 4700 arrastrado - 1000 presupuestado');
 
 -- 3. Recalcular saldo alcanza a cuotas futuras -------------------------------
 -- Compra de 300 en 3 cuotas desde el mes en curso (que ya existe).

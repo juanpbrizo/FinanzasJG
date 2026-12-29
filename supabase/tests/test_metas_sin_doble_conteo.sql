@@ -44,26 +44,25 @@ begin
   perform pg_temp.gastar('2026-05-01', 'Casa', 400);
   perform pg_temp.espera('primer mes', 100, 50);
 
-  -- Todo el sobrante (150) ya estaba ahorrado: solo suma el aporte del mes.
+  -- Cada fondo conserva lo suyo y solo suma el aporte del mes.
   perform inicializar_periodo('2026-06-01');
   perform pg_temp.espera('segundo mes', 200, 100);
-  -- El fondo del mes sigue recibiendo el sobrante, igual que antes.
   select fm.monto_presupuestado into v_monto from fondos_mensuales fm
     join periodos_mes pm on pm.id = fm.periodo_id
     where fm.nombre = 'Viaje' and pm.periodo = '2026-06-01';
-  if v_monto <> 250 then raise exception 'FALLO: el fondo quedo en %', v_monto; end if;
+  if v_monto <> 200 then raise exception 'FALLO: el fondo quedo en %', v_monto; end if;
 
-  -- Sobran 30 de Casa (eso si es ahorro nuevo) y se retiran 20 de Viaje.
+  -- Sobran 30 de Casa (quedan sin asignar) y se retiran 20 de Viaje.
   perform pg_temp.gastar('2026-06-01', 'Casa', 370);
   perform pg_temp.gastar('2026-06-01', 'Viaje', 20);
   perform pg_temp.espera('retiro', 180, 100);
   perform inicializar_periodo('2026-07-01');
-  perform pg_temp.espera('tercer mes', 180 + 30 + 100, 150);
+  perform pg_temp.espera('tercer mes', 180 + 100, 150);
 
   -- Pasarse en Casa achica el sobrante, pero no agranda la meta.
   perform pg_temp.gastar('2026-07-01', 'Casa', 450);
   perform inicializar_periodo('2026-08-01');
-  perform pg_temp.espera('mes excedido', 410, 200);
+  perform pg_temp.espera('mes excedido', 380, 200);
 end
 $$;
 reset role;

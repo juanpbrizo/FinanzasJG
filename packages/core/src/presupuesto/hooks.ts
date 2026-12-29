@@ -87,6 +87,11 @@ export function useMutateInicializarPeriodo() {
       queryClient.invalidateQueries({ queryKey: ['resumen'] })
       queryClient.invalidateQueries({ queryKey: queryKeys.fondos(periodoId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.ingresos(periodoId) })
+      // Al armar el mes se hacen los aportes automaticos.
+      queryClient.invalidateQueries({ queryKey: ['frascos'] })
+      queryClient.invalidateQueries({ queryKey: ['inversiones'] })
+      queryClient.invalidateQueries({ queryKey: ['cuentas'] })
+      queryClient.invalidateQueries({ queryKey: ['movimientos_periodo'] })
       queryClient.invalidateQueries({ queryKey: ['fondos_mensuales'] })
       queryClient.invalidateQueries({ queryKey: ['movimientos_compra'] })
       queryClient.invalidateQueries({ queryKey: ['estado_compras'] })
@@ -257,6 +262,7 @@ export function useActualizarFondoPlantilla() {
     }) => api.actualizarFondoPlantilla(fondoId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fondosPlantilla() })
+      queryClient.invalidateQueries({ queryKey: ['deudas'] })
     },
   })
 }
@@ -271,6 +277,7 @@ export function useEliminarFondoPlantilla() {
     mutationFn: api.eliminarFondoPlantilla,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fondosPlantilla() })
+      queryClient.invalidateQueries({ queryKey: ['deudas'] })
     },
   })
 }

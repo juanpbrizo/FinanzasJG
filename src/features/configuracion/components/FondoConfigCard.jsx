@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
@@ -107,9 +108,7 @@ export default function FondoConfigCard({
             type="number"
             label="Monto sugerido"
             value={editData.monto_sugerido}
-            onChange={(e) =>
-              setEditData((prev) => ({ ...prev, monto_sugerido: e.target.value }))
-            }
+            onChange={(e) => setEditData((prev) => ({ ...prev, monto_sugerido: e.target.value }))}
             step="0.01"
             min="0"
           />
@@ -127,9 +126,9 @@ export default function FondoConfigCard({
               onChange={(e) => setEditData((prev) => ({ ...prev, tipo: e.target.value }))}
             >
               <option value="gasto">Gasto</option>
-              <option value="ahorro">Ahorro</option>
-              <option value="inversion">Inversión</option>
-              <option value="deuda">Deuda</option>
+              {fondo.tipo === 'ahorro' && <option value="ahorro">Ahorro</option>}
+              {fondo.tipo === 'inversion' && <option value="inversion">Inversión</option>}
+              {fondo.tipo === 'deuda' && <option value="deuda">Deuda</option>}
             </select>
           </div>
           <div className="flex gap-2">
@@ -189,6 +188,15 @@ export default function FondoConfigCard({
         </p>
       </div>
 
+      {fondo.tipo === 'deuda' && (
+        <p className="mb-4 text-sm text-slate-600">
+          Las deudas ahora tienen su sección.{' '}
+          <Link to="/deudas" className="font-medium text-slate-900 underline">
+            Pasar a Deudas
+          </Link>
+        </p>
+      )}
+
       {/* Contador de categorías */}
       <div className="mb-4 text-xs text-slate-600">
         {categoriaCount === 0 ? (
@@ -234,11 +242,7 @@ export default function FondoConfigCard({
             autoFocus
           />
           <div className="flex gap-2">
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="flex-1 text-sm"
-            >
+            <Button type="submit" disabled={isLoading} className="flex-1 text-sm">
               Guardar
             </Button>
             <Button

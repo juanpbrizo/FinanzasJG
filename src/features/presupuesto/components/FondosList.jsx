@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Check, Pencil, Plus, X } from 'lucide-react'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { estadoFondo } from '@finanzasjg/core/presupuesto/estadoFondo'
@@ -9,18 +10,29 @@ const COLOR_BARRA = {
   excedido: 'bg-red-500',
 }
 
+const AHORA_ES = {
+  ahorro: 'Ahora es un frasco: lo ves en Ahorro.',
+  inversion: 'Ahora lo ves en Inversiones.',
+  deuda: 'Ahora la deuda se ve en Deudas.',
+}
+
 function FondoCard({
   fondo,
   onUpdatePresupuesto,
   onVerGastos,
   onAgregarPlata,
-  isLocked,
+  isLocked: mesCerrado,
   isSaving,
 }) {
+  // Un fondo que ya es un frasco queda solo para ver los gastos que tuvo.
+  // La línea de servicios sigue sola a lo que se cobra.
+  const isLocked = mesCerrado || fondo.convertido || fondo.de_servicios
   const [isEditing, setIsEditing] = useState(false)
   const [valor, setValor] = useState('')
 
   const { gastado: gastoTotal, presupuesto, disponible, porcentaje, nivel } = estadoFondo(fondo)
+
+  const esDeuda = fondo.tipo === 'deuda'
 
   const abrirEdicion = () => {
     setValor(String(presupuesto))
@@ -39,6 +51,22 @@ function FondoCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h4 className="font-semibold text-slate-900">{fondo.nombre}</h4>
+          {fondo.convertido && (
+            <p className="text-xs text-slate-500">{AHORA_ES[fondo.tipo] ?? AHORA_ES.ahorro}</p>
+          )}
+          {esDeuda && !fondo.convertido && (
+            <p className="text-xs text-slate-500">
+              Las deudas ahora tienen su sección.{' '}
+              <Link to="/deudas" className="font-medium underline">
+                Pasar a Deudas
+              </Link>
+            </p>
+          )}
+          {fondo.de_servicios && (
+            <p className="text-xs text-slate-500">
+              Se descuenta solo cada mes. Lo cambiás en Servicios.
+            </p>
+          )}
           <p className="mt-2 text-sm">
             <span className="text-slate-900 font-medium">{formatCurrency(presupuesto)}</span>
             <span className="text-slate-600"> - </span>
@@ -60,7 +88,7 @@ function FondoCard({
           >
             {fondo.tipo}
           </button>
-          {!isLocked && (
+          {!isLocked && !esDeuda && (
             <button
               type="button"
               onClick={() => onAgregarPlata?.(fondo)}
@@ -71,7 +99,7 @@ function FondoCard({
               Agregar plata
             </button>
           )}
-          {!isLocked && !isEditing && (
+          {!isLocked && !esDeuda && !isEditing && (
             <button
               type="button"
               onClick={abrirEdicion}

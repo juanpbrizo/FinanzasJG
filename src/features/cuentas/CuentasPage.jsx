@@ -7,7 +7,7 @@ import Spinner from '../../components/ui/Spinner'
 import Toast from '../../components/ui/Toast'
 import { useConfirm } from '../../components/ui/confirmContext'
 import { formatCurrency, formatDate, hoyLocal } from '@finanzasjg/core/formatters'
-import { formatUsd } from '@finanzasjg/core/moneda/cotizaciones'
+import { formatEnMoneda as enMoneda, formatUsd } from '@finanzasjg/core/moneda/cotizaciones'
 import {
   ajusteParaConciliar,
   armarTransferencia,
@@ -26,7 +26,6 @@ import {
 const SELECT =
   'block w-full rounded-md border-0 px-3 py-2.5 text-base text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-slate-900'
 
-const enMoneda = (moneda, monto) => (moneda === 'USD' ? formatUsd(monto) : formatCurrency(monto))
 const nombreTipo = (tipo) => TIPOS_CUENTA.find((t) => t.valor === tipo)?.etiqueta ?? tipo
 
 function Etiqueta({ htmlFor, children }) {

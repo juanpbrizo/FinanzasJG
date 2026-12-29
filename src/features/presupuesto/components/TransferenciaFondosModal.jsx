@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowDown } from 'lucide-react'
+import { fondosParaPasarPlata } from '@finanzasjg/core/deudas/calcular'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { useTransferirFondos } from '@finanzasjg/core/presupuesto/hooks'
 import {
@@ -98,7 +99,7 @@ export default function TransferenciaFondosModal({
             className={CLASE_SELECT}
           >
             <option value="">Seleccionar...</option>
-            {fondos?.map((f) => {
+            {fondosParaPasarPlata(fondos).map((f) => {
               const falta = faltanteDelFondo(f)
               return (
                 <option key={f.id} value={f.id}>

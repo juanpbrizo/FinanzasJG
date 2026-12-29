@@ -223,10 +223,13 @@ export function CampoMes({
   etiqueta,
   value,
   onChange,
+  obligatorio,
 }: {
   etiqueta: string
   value: string
   onChange: (mes: string) => void
+  /** Sin la opción "Sin fecha". */
+  obligatorio?: boolean
 }) {
   const c = useColores()
   const [abierto, setAbierto] = useState(false)
@@ -235,14 +238,16 @@ export function CampoMes({
   return (
     <Campo etiqueta={etiqueta}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Opcion
-          titulo="Sin fecha"
-          activo={!value}
-          onPress={() => {
-            onChange('')
-            setAbierto(false)
-          }}
-        />
+        {!obligatorio && (
+          <Opcion
+            titulo="Sin fecha"
+            activo={!value}
+            onPress={() => {
+              onChange('')
+              setAbierto(false)
+            }}
+          />
+        )}
         <Opcion
           titulo={value ? mayusculaInicial(formatMonthLabel(`${value}-01`)) : 'Elegir mes'}
           icono="calendar-outline"

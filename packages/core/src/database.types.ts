@@ -3,6 +3,110 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      ajustes_inversion: {
+        Row: {
+          capital: number
+          created_at: string
+          fecha: string
+          id: string
+          inversion_id: string
+          nota: string | null
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          capital: number
+          created_at?: string
+          fecha: string
+          id?: string
+          inversion_id: string
+          nota?: string | null
+          usuario_id?: string
+        }
+        Update: {
+          capital?: number
+          created_at?: string
+          fecha?: string
+          id?: string
+          inversion_id?: string
+          nota?: string | null
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'ajustes_inversion_inversion_id_fkey'
+            columns: ['inversion_id']
+            isOneToOne: false
+            referencedRelation: 'inversiones'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      aportes_pendientes: {
+        Row: {
+          created_at: string
+          frasco_id: string
+          monto: number
+          motivo: string
+          periodo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          frasco_id: string
+          monto: number
+          motivo: string
+          periodo_id: string
+        }
+        Update: {
+          created_at?: string
+          frasco_id?: string
+          monto?: number
+          motivo?: string
+          periodo_id?: string
+        }
+        Relationships: []
+      }
+      aportes_pendientes_inversion: {
+        Row: {
+          created_at: string
+          inversion_id: string
+          monto: number
+          motivo: string
+          periodo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          inversion_id: string
+          monto: number
+          motivo: string
+          periodo_id: string
+        }
+        Update: {
+          created_at?: string
+          inversion_id?: string
+          monto?: number
+          motivo?: string
+          periodo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'aportes_pendientes_inversion_inversion_id_fkey'
+            columns: ['inversion_id']
+            isOneToOne: false
+            referencedRelation: 'inversiones'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'aportes_pendientes_inversion_periodo_id_fkey'
+            columns: ['periodo_id']
+            isOneToOne: false
+            referencedRelation: 'periodos_mes'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       categorias_mensuales: {
         Row: {
           created_at: string
@@ -228,10 +332,89 @@ export type Database = {
         }
         Relationships: []
       }
+      correcciones_deuda: {
+        Row: {
+          created_at: string
+          deuda_id: string
+          fecha: string
+          id: string
+          monto: number
+          nota: string | null
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deuda_id: string
+          fecha: string
+          id?: string
+          monto: number
+          nota?: string | null
+          usuario_id?: string
+        }
+        Update: {
+          created_at?: string
+          deuda_id?: string
+          fecha?: string
+          id?: string
+          monto?: number
+          nota?: string | null
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'correcciones_deuda_deuda_id_fkey'
+            columns: ['deuda_id']
+            isOneToOne: false
+            referencedRelation: 'deudas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'correcciones_deuda_deuda_id_fkey'
+            columns: ['deuda_id']
+            isOneToOne: false
+            referencedRelation: 'v_deudas'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      deudas: {
+        Row: {
+          archivado_at: string | null
+          created_at: string
+          id: string
+          moneda: string
+          monto_inicial: number
+          nombre: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archivado_at?: string | null
+          created_at?: string
+          id?: string
+          moneda?: string
+          monto_inicial: number
+          nombre: string
+          usuario_id?: string
+        }
+        Update: {
+          archivado_at?: string | null
+          created_at?: string
+          id?: string
+          moneda?: string
+          monto_inicial?: number
+          nombre?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       fondos_mensuales: {
         Row: {
           ahorro_arrastrado: number
+          convertido: boolean
           created_at: string
+          de_servicios: boolean
           id: string
           monto_presupuestado: number
           nombre: string
@@ -243,7 +426,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ahorro_arrastrado?: number
+          convertido?: boolean
           created_at?: string
+          de_servicios?: boolean
           id?: string
           monto_presupuestado?: number
           nombre: string
@@ -254,7 +439,9 @@ export type Database = {
         }
         Update: {
           ahorro_arrastrado?: number
+          convertido?: boolean
           created_at?: string
+          de_servicios?: boolean
           id?: string
           monto_presupuestado?: number
           nombre?: string
@@ -311,6 +498,7 @@ export type Database = {
           meta_monto: number | null
           monto_sugerido: number
           nombre: string
+          para_tags: boolean
           prioridad: number
           tipo: Database['public']['Enums']['tipo_fondo']
           usuario_id: string
@@ -325,6 +513,7 @@ export type Database = {
           meta_monto?: number | null
           monto_sugerido?: number
           nombre: string
+          para_tags?: boolean
           prioridad?: number
           tipo?: Database['public']['Enums']['tipo_fondo']
           usuario_id?: string
@@ -338,43 +527,96 @@ export type Database = {
           meta_monto?: number | null
           monto_sugerido?: number
           nombre?: string
+          para_tags?: boolean
           prioridad?: number
           tipo?: Database['public']['Enums']['tipo_fondo']
           usuario_id?: string
         }
         Relationships: []
       }
+      frascos: {
+        Row: {
+          aporte_automatico: number | null
+          archivado_at: string | null
+          created_at: string
+          fecha_objetivo: string | null
+          id: string
+          moneda: string
+          nombre: string
+          saldo_inicial: number
+          tope: number | null
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aporte_automatico?: number | null
+          archivado_at?: string | null
+          created_at?: string
+          fecha_objetivo?: string | null
+          id?: string
+          moneda?: string
+          nombre: string
+          saldo_inicial?: number
+          tope?: number | null
+          usuario_id?: string
+        }
+        Update: {
+          aporte_automatico?: number | null
+          archivado_at?: string | null
+          created_at?: string
+          fecha_objetivo?: string | null
+          id?: string
+          moneda?: string
+          nombre?: string
+          saldo_inicial?: number
+          tope?: number | null
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       ingresos: {
         Row: {
+          cotizacion: number | null
           created_at: string
           cuenta_id: string | null
           descripcion: string
           es_fijo: boolean
           fecha: string
           id: string
+          moneda: string
           monto: number
+          monto_original: number | null
           periodo_id: string
+          tipo_cotizacion: string | null
         }
         ComputedFields: never
         Insert: {
+          cotizacion?: number | null
           created_at?: string
           cuenta_id?: string | null
           descripcion: string
           es_fijo?: boolean
           fecha?: string
           id?: string
+          moneda?: string
           monto: number
+          monto_original?: number | null
           periodo_id: string
+          tipo_cotizacion?: string | null
         }
         Update: {
+          cotizacion?: number | null
           created_at?: string
           cuenta_id?: string | null
           descripcion?: string
           es_fijo?: boolean
           fecha?: string
           id?: string
+          moneda?: string
           monto?: number
+          monto_original?: number | null
           periodo_id?: string
+          tipo_cotizacion?: string | null
         }
         Relationships: [
           {
@@ -414,6 +656,49 @@ export type Database = {
           },
         ]
       }
+      inversiones: {
+        Row: {
+          aporte_automatico: number | null
+          archivado_at: string | null
+          capital_inicial: number
+          capitalizacion_meses: number
+          created_at: string
+          fecha_inicio: string
+          id: string
+          moneda: string
+          nombre: string
+          tna_estimada: number
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aporte_automatico?: number | null
+          archivado_at?: string | null
+          capital_inicial?: number
+          capitalizacion_meses?: number
+          created_at?: string
+          fecha_inicio?: string
+          id?: string
+          moneda?: string
+          nombre: string
+          tna_estimada: number
+          usuario_id?: string
+        }
+        Update: {
+          aporte_automatico?: number | null
+          archivado_at?: string | null
+          capital_inicial?: number
+          capitalizacion_meses?: number
+          created_at?: string
+          fecha_inicio?: string
+          id?: string
+          moneda?: string
+          nombre?: string
+          tna_estimada?: number
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       movimientos: {
         Row: {
           ajustado_manualmente: boolean
@@ -431,7 +716,9 @@ export type Database = {
           monto_original: number | null
           monto_teorico: number | null
           numero_cuota: number | null
+          periodo_servicio: string | null
           periodo_suscripcion: string | null
+          servicio_id: string | null
           suscripcion_id: string | null
           tarjeta_id: string | null
           tipo_cotizacion: string | null
@@ -455,7 +742,9 @@ export type Database = {
           monto_original?: number | null
           monto_teorico?: number | null
           numero_cuota?: number | null
+          periodo_servicio?: string | null
           periodo_suscripcion?: string | null
+          servicio_id?: string | null
           suscripcion_id?: string | null
           tarjeta_id?: string | null
           tipo_cotizacion?: string | null
@@ -478,7 +767,9 @@ export type Database = {
           monto_original?: number | null
           monto_teorico?: number | null
           numero_cuota?: number | null
+          periodo_servicio?: string | null
           periodo_suscripcion?: string | null
+          servicio_id?: string | null
           suscripcion_id?: string | null
           tarjeta_id?: string | null
           tipo_cotizacion?: string | null
@@ -486,6 +777,13 @@ export type Database = {
           usuario_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: 'movimientos_servicio_id_fkey'
+            columns: ['servicio_id']
+            isOneToOne: false
+            referencedRelation: 'servicios_fijos'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'movimientos_categoria_mensual_id_fkey'
             columns: ['categoria_mensual_id']
@@ -654,6 +952,135 @@ export type Database = {
         }
         Relationships: []
       }
+      plata_apartada: {
+        Row: {
+          cotizacion: number | null
+          created_at: string
+          deuda_id: string | null
+          fecha: string
+          fondo_origen_id: string | null
+          frasco_id: string | null
+          id: string
+          inversion_id: string | null
+          moneda: string
+          movimiento_cuenta_id: string | null
+          monto: number
+          monto_original: number | null
+          nota: string | null
+          origen: string
+          periodo_id: string
+          tipo_cotizacion: string | null
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cotizacion?: number | null
+          created_at?: string
+          deuda_id?: string | null
+          fecha: string
+          fondo_origen_id?: string | null
+          frasco_id?: string | null
+          id?: string
+          inversion_id?: string | null
+          moneda?: string
+          movimiento_cuenta_id?: string | null
+          monto: number
+          monto_original?: number | null
+          nota?: string | null
+          origen?: string
+          periodo_id: string
+          tipo_cotizacion?: string | null
+          usuario_id?: string
+        }
+        Update: {
+          cotizacion?: number | null
+          created_at?: string
+          deuda_id?: string | null
+          fecha?: string
+          fondo_origen_id?: string | null
+          frasco_id?: string | null
+          id?: string
+          inversion_id?: string | null
+          moneda?: string
+          movimiento_cuenta_id?: string | null
+          monto?: number
+          monto_original?: number | null
+          nota?: string | null
+          origen?: string
+          periodo_id?: string
+          tipo_cotizacion?: string | null
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'plata_apartada_deuda_id_fkey'
+            columns: ['deuda_id']
+            isOneToOne: false
+            referencedRelation: 'deudas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_deuda_id_fkey'
+            columns: ['deuda_id']
+            isOneToOne: false
+            referencedRelation: 'v_deudas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_movimiento_cuenta_id_fkey'
+            columns: ['movimiento_cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'movimientos_cuenta'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_fondo_origen_id_fkey'
+            columns: ['fondo_origen_id']
+            isOneToOne: false
+            referencedRelation: 'fondos_mensuales'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_frasco_id_fkey'
+            columns: ['frasco_id']
+            isOneToOne: false
+            referencedRelation: 'frascos'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_inversion_id_fkey'
+            columns: ['inversion_id']
+            isOneToOne: false
+            referencedRelation: 'inversiones'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_periodo_id_fkey'
+            columns: ['periodo_id']
+            isOneToOne: false
+            referencedRelation: 'periodos_mes'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      preferencias_usuario: {
+        Row: {
+          actualizado_at: string
+          usa_fondos: boolean
+          usuario_id: string
+        }
+        Insert: {
+          actualizado_at?: string
+          usa_fondos?: boolean
+          usuario_id?: string
+        }
+        Update: {
+          actualizado_at?: string
+          usa_fondos?: boolean
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       reglas_categoria: {
         Row: {
           categoria_plantilla_id: string
@@ -724,6 +1151,119 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'v_resumen_tarjetas'
             referencedColumns: ['tarjeta_id']
+          },
+        ]
+      }
+      salarios_anteriores: {
+        Row: {
+          created_at: string
+          moneda: string
+          monto: number
+          periodo: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          moneda?: string
+          monto: number
+          periodo: string
+          usuario_id?: string
+        }
+        Update: {
+          created_at?: string
+          moneda?: string
+          monto?: number
+          periodo?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
+      servicios_fijos: {
+        Row: {
+          activo: boolean
+          archivado_at: string | null
+          categoria_plantilla_id: string | null
+          created_at: string
+          cuenta_id: string | null
+          dia_cobro: number
+          id: string
+          medio_pago: Database['public']['Enums']['medio_pago']
+          nombre: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          archivado_at?: string | null
+          categoria_plantilla_id?: string | null
+          created_at?: string
+          cuenta_id?: string | null
+          dia_cobro?: number
+          id?: string
+          medio_pago?: Database['public']['Enums']['medio_pago']
+          nombre: string
+          usuario_id?: string
+        }
+        Update: {
+          activo?: boolean
+          archivado_at?: string | null
+          categoria_plantilla_id?: string | null
+          created_at?: string
+          cuenta_id?: string | null
+          dia_cobro?: number
+          id?: string
+          medio_pago?: Database['public']['Enums']['medio_pago']
+          nombre?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'servicios_fijos_categoria_plantilla_id_fkey'
+            columns: ['categoria_plantilla_id']
+            isOneToOne: false
+            referencedRelation: 'categorias_plantilla'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'servicios_fijos_cuenta_id_fkey'
+            columns: ['cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'cuentas'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      servicios_montos: {
+        Row: {
+          created_at: string
+          desde: string
+          moneda: string
+          monto: number
+          servicio_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          desde: string
+          moneda?: string
+          monto: number
+          servicio_id: string
+        }
+        Update: {
+          created_at?: string
+          desde?: string
+          moneda?: string
+          monto?: number
+          servicio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'servicios_montos_servicio_id_fkey'
+            columns: ['servicio_id']
+            isOneToOne: false
+            referencedRelation: 'servicios_fijos'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -992,6 +1532,59 @@ export type Database = {
           },
         ]
       }
+      v_deudas: {
+        Row: {
+          archivado_at: string | null
+          created_at: string
+          id: string
+          moneda: string
+          monto_inicial: number
+          nombre: string
+          pagado: number
+          saldo: number
+          usuario_id: string
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_frascos: {
+        Row: {
+          aporte_automatico: number | null
+          archivado_at: string | null
+          created_at: string
+          fecha_objetivo: string | null
+          id: string
+          moneda: string
+          movimientos: number
+          nombre: string
+          saldo: number
+          saldo_inicial: number
+          tope: number | null
+          usuario_id: string
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_inversiones: {
+        Row: {
+          aporte_automatico: number | null
+          archivado_at: string | null
+          capital: number
+          capital_inicial: number
+          capitalizacion_meses: number
+          created_at: string
+          fecha_ajuste: string | null
+          fecha_inicio: string
+          id: string
+          moneda: string
+          movimientos: number
+          nombre: string
+          tna_estimada: number
+          usuario_id: string
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_metas_ahorro: {
         Row: {
           acumulado: number | null
@@ -1007,6 +1600,15 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_plata_sin_fondos: {
+        Row: {
+          guardado_en_fondos: number | null
+          libre: number | null
+          periodo_id: string | null
+          usuario_id: string | null
+        }
+        Relationships: []
+      }
       v_resumen_periodo: {
         Row: {
           arrastre_desde: string | null
@@ -1014,6 +1616,7 @@ export type Database = {
           periodo: string
           periodo_id: string
           saldo_arrastrado: number
+          total_apartado: number
           total_gastado: number
           total_ingresos: number
           total_presupuestado: number
@@ -1077,14 +1680,55 @@ export type Database = {
         Args: { p_destino_id: string; p_monto: number; p_motivo?: string; p_periodo_id: string }
         Returns: string
       }
+      ajustar_inversion: {
+        Args: { p_capital: number; p_fecha?: string; p_inversion_id: string; p_nota?: string }
+        Returns: string
+      }
+      borrar_ajuste_inversion: { Args: { p_id: string }; Returns: undefined }
+      borrar_movimiento_frasco: { Args: { p_id: string }; Returns: undefined }
+      borrar_movimiento_inversion: { Args: { p_id: string }; Returns: undefined }
       calcular_primer_periodo_impacto: {
         Args: { p_dia_cierre: number; p_fecha_compra: string; p_mes_impacto_offset?: number }
         Returns: string
       }
+      cambiar_monto_servicio: {
+        Args: { p_desde: string; p_moneda: string; p_monto: number; p_servicio_id: string }
+        Returns: undefined
+      }
+      cancelar_cambio_servicio: {
+        Args: { p_desde: string; p_servicio_id: string }
+        Returns: undefined
+      }
+      crear_servicio: {
+        Args: {
+          p_categoria_plantilla_id?: string
+          p_cuenta_id?: string
+          p_desde: string
+          p_dia_cobro: number
+          p_medio_pago: Database['public']['Enums']['medio_pago']
+          p_moneda: string
+          p_monto: number
+          p_nombre: string
+        }
+        Returns: string
+      }
+      eliminar_servicio: { Args: { p_servicio_id: string }; Returns: undefined }
       cerrar_periodo: { Args: { p_periodo: string }; Returns: undefined }
       configurar_inicio: {
         Args: { p_fecha: string; p_fondos: Json; p_ingreso: number; p_periodo: string }
         Returns: string
+      }
+      convertir_fondos_ahorro: {
+        Args: { p_fondos: Json; p_simular?: boolean }
+        Returns: Json
+      }
+      convertir_fondos_deuda: {
+        Args: { p_deudas: Json; p_simular?: boolean }
+        Returns: Json
+      }
+      convertir_fondos_inversion: {
+        Args: { p_fondos: Json; p_simular?: boolean }
+        Returns: Json
       }
       editar_compra_cuotas: {
         Args: {
@@ -1104,6 +1748,20 @@ export type Database = {
         }
         Returns: undefined
       }
+      editar_ingreso_fijo: {
+        Args: {
+          p_cotizacion?: number
+          p_cuenta_id?: string
+          p_descripcion: string
+          p_fecha: string
+          p_ingreso_id: string
+          p_moneda?: string
+          p_monto: number
+          p_monto_original?: number
+          p_tipo_cotizacion?: string
+        }
+        Returns: number
+      }
       eliminar_mi_cuenta: { Args: never; Returns: undefined }
       es_categoria_mensual_propia: { Args: { p_id: string }; Returns: boolean }
       es_categoria_plantilla_propia: { Args: { p_id: string }; Returns: boolean }
@@ -1113,9 +1771,46 @@ export type Database = {
       es_fondo_plantilla_propio: { Args: { p_id: string }; Returns: boolean }
       es_periodo_propio: { Args: { p_id: string }; Returns: boolean }
       es_tarjeta_propia: { Args: { p_id: string }; Returns: boolean }
+      crear_tag: {
+        Args: { p_nombre: string; p_periodo_id?: string }
+        Returns: Json
+      }
+      eliminar_frasco: { Args: { p_id: string }; Returns: undefined }
+      eliminar_inversion: { Args: { p_id: string }; Returns: undefined }
       estado_de_periodo: {
         Args: { p_periodo_id: string }
         Returns: Database['public']['Enums']['estado_periodo']
+      }
+      fondos_deuda_por_convertir: {
+        Args: never
+        Returns: {
+          cargos: string[]
+          nombre: string
+          plantilla_id: string
+          sin_gastar: number
+        }[]
+      }
+      fondos_inversion_por_convertir: {
+        Args: never
+        Returns: {
+          aporte: number | null
+          cargos: string[]
+          nombre: string
+          plantilla_id: string
+          saldo: number
+        }[]
+      }
+      fondos_por_convertir: {
+        Args: never
+        Returns: {
+          aporte: number | null
+          cargos: string[]
+          fecha: string | null
+          nombre: string
+          plantilla_id: string
+          saldo: number
+          tope: number | null
+        }[]
       }
       inicializar_periodo: {
         Args: { p_arrastrar_saldos?: boolean; p_periodo: string }
@@ -1139,6 +1834,50 @@ export type Database = {
         Returns: number
       }
       reabrir_periodo: { Args: { p_periodo: string }; Returns: undefined }
+      borrar_pago_deuda: { Args: { p_id: string }; Returns: undefined }
+      corregir_deuda: {
+        Args: { p_deuda_id: string; p_nota?: string; p_saldo: number }
+        Returns: undefined
+      }
+      eliminar_deuda: { Args: { p_id: string }; Returns: undefined }
+      pagar_deuda: {
+        Args: {
+          p_cotizacion?: number
+          p_cuenta_id?: string
+          p_deuda_id: string
+          p_fondo_id?: string
+          p_monto: number
+          p_nota?: string
+          p_periodo_id: string
+          p_tipo_cotizacion?: string
+        }
+        Returns: string
+      }
+      mover_plata_frasco: {
+        Args: {
+          p_cotizacion?: number
+          p_fondo_id?: string
+          p_frasco_id: string
+          p_monto: number
+          p_nota?: string
+          p_periodo_id: string
+          p_tipo_cotizacion?: string
+        }
+        Returns: string
+      }
+      mover_plata_inversion: {
+        Args: {
+          p_cotizacion?: number
+          p_fecha?: string
+          p_fondo_id?: string
+          p_inversion_id: string
+          p_monto: number
+          p_nota?: string
+          p_periodo_id: string
+          p_tipo_cotizacion?: string
+        }
+        Returns: string
+      }
       recalcular_cuotas_pendientes: {
         Args: { p_compra_cuota_id: string; p_nuevo_saldo: number }
         Returns: undefined

@@ -32,6 +32,8 @@ begin
   if v_n <> 0 then
     raise exception 'FALLO: % filas ajenas afectadas por: %', v_n, p_sql;
   end if;
+exception when insufficient_privilege then
+  null; -- Tablas que solo se escriben con funciones (frascos, plata_apartada).
 end
 $$;
 
@@ -59,6 +61,7 @@ $$;
 
 select configurar_inicio('2026-05-01', '2026-05-10', 1000000, '[
   {"nombre": "Casa", "tipo": "gasto", "monto": 300000, "categorias": ["Alquiler", "Servicios"]},
+  {"nombre": "Ocio", "tipo": "gasto", "monto": 100000, "categorias": ["Salidas"]},
   {"nombre": "Ahorro", "tipo": "ahorro", "monto": 100000, "categorias": ["Ahorro del mes"]}
 ]');
 
@@ -69,6 +72,10 @@ begin
   select * into v from v_resumen_periodo;
   if v.total_ingresos <> 1000000 or v.total_presupuestado <> 400000 then
     raise exception 'FALLO: resumen % / %', v.total_ingresos, v.total_presupuestado;
+  end if;
+  -- El ahorro nace como frasco y recibe su primer aporte.
+  if v.total_apartado <> 100000 or (select saldo from v_frascos where nombre = 'Ahorro') <> 100000 then
+    raise exception 'FALLO: el frasco del primer uso';
   end if;
   if (select count(*) from categorias_mensuales) <> 3 then
     raise exception 'FALLO: categorias del mes';
@@ -108,7 +115,7 @@ select asignar_a_fondo((select id from periodos_mes),
   (select id from fondos_mensuales where nombre = 'Casa'), 10);
 select transferir_entre_fondos((select id from periodos_mes),
   (select id from fondos_mensuales where nombre = 'Casa'),
-  (select id from fondos_mensuales where nombre = 'Ahorro'), 10);
+  (select id from fondos_mensuales where nombre = 'Ocio'), 10);
 
 -- 3. El usuario B no puede escribir nada de A, aunque conozca los ids ----------
 reset role;
@@ -121,7 +128,7 @@ select
   (select fm.id from fondos_mensuales fm join periodos_mes p on p.id = fm.periodo_id
     where p.usuario_id = u and fm.nombre = 'Casa') as fondo,
   (select fm.id from fondos_mensuales fm join periodos_mes p on p.id = fm.periodo_id
-    where p.usuario_id = u and fm.nombre = 'Ahorro') as fondo2,
+    where p.usuario_id = u and fm.nombre = 'Ocio') as fondo2,
   (select cm.id from categorias_mensuales cm join fondos_mensuales fm on fm.id = cm.fondo_mensual_id
     join periodos_mes p on p.id = fm.periodo_id
     where p.usuario_id = u and cm.nombre = 'Servicios') as cat,

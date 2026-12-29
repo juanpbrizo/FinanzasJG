@@ -68,7 +68,8 @@
           "project": "finanzasjg-mobile"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-web-browser"
     ],
     "scheme": "finanzasjg",
     "experiments": {

@@ -13,3 +13,41 @@
     @apply bg-slate-100 font-sans text-slate-900 antialiased;
   }
 }
+
+/* Curvas del gráfico de inversiones. */
+:root {
+  --curva-1: #6366f1;
+  --curva-2: #0f9f6e;
+  --curva-3: #d97706;
+  --curva-base: #64748b;
+  --curva-grilla: #e2e8f0;
+  --curva-texto: #475569;
+}
+
+html.dark {
+  --curva-1: #818cf8;
+  --curva-2: #10b981;
+  --curva-3: #d97706;
+  --curva-base: #94a3b8;
+  --curva-grilla: #334155;
+  --curva-texto: #cbd5e1;
+}
+
+/* Colores de los gráficos de ingresos: uno fijo por dato, distinguibles también
+   con daltonismo, en claro y en oscuro. */
+.graficos-ingresos {
+  --serie-salario: #257de0;
+  --serie-inflacion: #f47230;
+  --serie-gastos: #00b894;
+  --serie-extras: #6a4ce2;
+  --grilla: #e2e8f0;
+  --eje: #64748b;
+}
+html.dark .graficos-ingresos {
+  --serie-salario: #338ced;
+  --serie-inflacion: #e76624;
+  --serie-gastos: #00a888;
+  --serie-extras: #9887ef;
+  --grilla: #334155;
+  --eje: #94a3b8;
+}

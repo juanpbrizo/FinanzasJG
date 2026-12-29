@@ -6,6 +6,7 @@ import { formatCurrency, formatDate, formatMonthLabel } from '@finanzasjg/core/f
 import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
 import { FILTROS_VACIOS, hayFiltros } from '@finanzasjg/core/movimientos/filtros'
 import { LIMITE_RESULTADOS } from '@finanzasjg/core/movimientos/api'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
 import { useBuscarMovimientos, useDebounce } from '@finanzasjg/core/movimientos/hooks'
 
 const MEDIOS = [
@@ -33,6 +34,7 @@ function Campo({ label, htmlFor, children }) {
 }
 
 export default function MovimientosPage() {
+  const sinFondos = useSinFondos()
   const [filtros, setFiltros] = useState(FILTROS_VACIOS)
   const filtrosEstables = useDebounce(filtros, 300)
   const { data, isLoading, isFetching, error } = useBuscarMovimientos(filtrosEstables)
@@ -44,6 +46,17 @@ export default function MovimientosPage() {
 
   const nombresFondo = useMemo(
     () => [...new Set((fondosPlantilla ?? []).map((f) => f.nombre))].sort(),
+    [fondosPlantilla],
+  )
+  const nombresCategoria = useMemo(
+    () =>
+      [
+        ...new Set(
+          (fondosPlantilla ?? []).flatMap((f) =>
+            (f.categorias_plantilla ?? []).map((c) => c.nombre),
+          ),
+        ),
+      ].sort((a, b) => a.localeCompare(b, 'es')),
     [fondosPlantilla],
   )
 
@@ -70,16 +83,33 @@ export default function MovimientosPage() {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <Campo label="Fondo" htmlFor="buscar-fondo">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {!sinFondos && (
+            <Campo label="Fondo" htmlFor="buscar-fondo">
+              <select
+                id="buscar-fondo"
+                value={filtros.fondo}
+                onChange={set('fondo')}
+                className={CAMPO}
+              >
+                <option value="">Todos</option>
+                {nombresFondo.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+          )}
+          <Campo label={sinFondos ? 'Tag' : 'Categoría'} htmlFor="buscar-categoria">
             <select
-              id="buscar-fondo"
-              value={filtros.fondo}
-              onChange={set('fondo')}
+              id="buscar-categoria"
+              value={filtros.categoria}
+              onChange={set('categoria')}
               className={CAMPO}
             >
-              <option value="">Todos</option>
-              {nombresFondo.map((n) => (
+              <option value="">{sinFondos ? 'Todos' : 'Todas'}</option>
+              {nombresCategoria.map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>
@@ -192,7 +222,8 @@ export default function MovimientosPage() {
                       )}
                     </p>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      {formatDate(f.fecha)} · {f.fondo} / {f.categoria} ·{' '}
+                      {formatDate(f.fecha)} ·{' '}
+                      {sinFondos ? f.categoria : `${f.fondo} / ${f.categoria}`} ·{' '}
                       {MEDIO_LABEL[f.medioPago] ?? f.medioPago}
                       {f.enDolares && ` · ${f.enDolares}`}
                     </p>

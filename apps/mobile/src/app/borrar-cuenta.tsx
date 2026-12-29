@@ -4,19 +4,27 @@ import { CampoTexto, Formulario, MensajeError } from '../componentes/Formulario'
 import { Boton, Tarjeta, Texto } from '../componentes/ui'
 import { useAuth } from '../lib/auth'
 import { confirmar } from '../lib/confirmar'
+import { tieneClave } from '../lib/regresoGoogle'
+
+/** Lo que escribe quien entra con Google, que no tiene contraseña. */
+const PALABRA = 'BORRAR'
 
 export default function PantallaBorrarCuenta() {
   const { session, borrarCuenta } = useAuth()
-  const [password, setPassword] = useState('')
+  const [texto, setTexto] = useState('')
   const [borrando, setBorrando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   // Tambien es la salida cuando la cuenta ya se borro.
   if (!session) return <Redirect href="/login" />
 
+  const conClave = tieneClave(session.user)
+
   const borrar = async () => {
     setError(null)
-    if (!password) return setError('Escribí tu contraseña para confirmar.')
+    if (conClave && !texto) return setError('Escribí tu contraseña para confirmar.')
+    if (!conClave && texto.trim().toUpperCase() !== PALABRA)
+      return setError(`Escribí ${PALABRA} para confirmar.`)
     const ok = await confirmar(
       'Borrar mi cuenta',
       'Se borran la cuenta y todos sus datos. No se puede deshacer.',
@@ -25,7 +33,7 @@ export default function PantallaBorrarCuenta() {
     if (!ok) return
     setBorrando(true)
     try {
-      await borrarCuenta(password)
+      await borrarCuenta(conClave ? texto : null)
     } catch (e) {
       setError((e as Error).message)
       setBorrando(false)
@@ -55,12 +63,12 @@ export default function PantallaBorrarCuenta() {
         <Texto tenue>Si querés guardar algo, volvé y descargá antes una copia.</Texto>
       </Tarjeta>
       <CampoTexto
-        etiqueta="Tu contraseña"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoCapitalize="none"
-        autoComplete="current-password"
+        etiqueta={conClave ? 'Tu contraseña' : `Escribí ${PALABRA} para confirmar`}
+        value={texto}
+        onChangeText={setTexto}
+        secureTextEntry={conClave}
+        autoCapitalize={conClave ? 'none' : 'characters'}
+        autoComplete={conClave ? 'current-password' : 'off'}
       />
     </Formulario>
   )

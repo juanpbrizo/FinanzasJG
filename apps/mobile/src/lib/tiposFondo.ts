@@ -1,3 +1,4 @@
+/** Ahorro, inversión y deuda solo quedan para los fondos viejos: ahora tienen su sección. */
 export const TIPOS_FONDO = [
   { valor: 'gasto', etiqueta: 'Gasto' },
   { valor: 'ahorro', etiqueta: 'Ahorro' },

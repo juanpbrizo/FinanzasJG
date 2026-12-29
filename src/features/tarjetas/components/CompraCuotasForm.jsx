@@ -7,6 +7,9 @@ import {
 import { formatCurrency, formatMonthLabel } from '@finanzasjg/core/formatters'
 import { aPesos, formatUsd, NOMBRE_COTIZACION } from '@finanzasjg/core/moneda/cotizaciones'
 import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
+import SelectorTag from '../../../components/SelectorTag'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
+import { tagsDePlantilla } from '@finanzasjg/core/tags/tags'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 
@@ -51,6 +54,7 @@ export default function CompraCuotasForm({
   )
   const [esMontVariable, setEsMontVariable] = useState(compra?.es_monto_variable ?? false)
   const [error, setError] = useState('')
+  const sinFondos = useSinFondos()
 
   const tarjetaSeleccionada = tarjetas?.find((t) => t.id === tarjetaId)
   const cantidadCuotasNum = parseInt(cantidadCuotas, 10) || 0
@@ -137,9 +141,11 @@ export default function CompraCuotasForm({
     // La RPC imputa cada cuota a una categoría del presupuesto: es obligatoria.
     if (!categoriaId) {
       setError(
-        fondosPlantilla && fondosPlantilla.length > 0
-          ? 'Debes seleccionar un fondo y una categoría'
-          : 'No hay fondos en tu plantilla. Creá al menos uno en Configuración antes de registrar compras en cuotas.',
+        sinFondos
+          ? 'Elegí un tag'
+          : fondosPlantilla && fondosPlantilla.length > 0
+            ? 'Debes seleccionar un fondo y una categoría'
+            : 'No hay fondos en tu plantilla. Creá al menos uno en Configuración antes de registrar compras en cuotas.',
       )
       return
     }
@@ -374,7 +380,16 @@ export default function CompraCuotasForm({
         </p>
       </div>
 
-      {fondosPlantilla && fondosPlantilla.length > 0 && (
+      {sinFondos && (
+        <SelectorTag
+          id="compra-tag"
+          tags={tagsDePlantilla(fondosPlantilla, compra?.categoria_plantilla_id)}
+          value={categoriaId}
+          onChange={setCategoriaId}
+        />
+      )}
+
+      {!sinFondos && fondosPlantilla && fondosPlantilla.length > 0 && (
         <>
           <div>
             <label className="block text-sm font-medium text-slate-900" htmlFor="compra-fondo">

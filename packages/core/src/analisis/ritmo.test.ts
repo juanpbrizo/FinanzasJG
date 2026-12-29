@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularRitmo, diasDelMes, ritmoDeFondosDeGasto } from './ritmo'
+import { calcularRitmo, diasDelMes, gastoPorDia, ritmoDeFondosDeGasto } from './ritmo'
 
 describe('diasDelMes', () => {
   it('cuenta bien febrero y meses de 31', () => {
@@ -55,7 +55,34 @@ describe('ritmoDeFondosDeGasto', () => {
     const r = ritmoDeFondosDeGasto(fondos, '2026-12-01', new Date(2026, 11, 10))!
     expect(r.proyectado).toBeCloseTo(96100)
   })
+  it('un servicio fijo suma pero no se proyecta', () => {
+    const fondos = [
+      {
+        monto_presupuestado: 500000,
+        categorias_mensuales: [
+          { movimientos: [{ monto: 400000, servicio_id: 's-1' }, { monto: 31000 }] },
+        ],
+      },
+    ]
+    const r = ritmoDeFondosDeGasto(fondos, '2026-12-01', new Date(2026, 11, 10))!
+    expect(r.proyectado).toBeCloseTo(496100)
+    expect(r.porDiaDisponible).toBeCloseTo(69000 / 22)
+    expect(r.estado).toBe('bien')
+  })
   it('sin presupuesto de gasto no hay ritmo', () => {
     expect(ritmoDeFondosDeGasto([], '2026-12-01')).toBeNull()
+  })
+})
+
+describe('gastoPorDia', () => {
+  it('reparte la plata libre en los días que quedan, contando hoy', () => {
+    expect(gastoPorDia(1100, '2026-12-01', new Date(2026, 11, 21))).toEqual({
+      porDia: 100,
+      diasRestantes: 11,
+    })
+  })
+  it('no da negativo ni aplica a otros meses', () => {
+    expect(gastoPorDia(-50, '2026-12-01', new Date(2026, 11, 31))?.porDia).toBe(0)
+    expect(gastoPorDia(100, '2026-11-01', new Date(2026, 11, 21))).toBeNull()
   })
 })

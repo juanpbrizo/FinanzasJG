@@ -1,6 +1,9 @@
 import { getSupabase } from '../supabase'
 import type { CambiosFila, FechaISO, MedioPago, NuevaFila, Periodo } from '../tipos'
 import { aPesos, type Moneda, type TipoCotizacionGasto } from '../moneda/cotizaciones'
+import { prepararAportesEnDolares } from '../frascos/api'
+import { gastoDelFondo } from './estadoFondo'
+import { prepararServiciosEnDolares } from '../servicios/api'
 import { SIN_ASIGNAR } from './moverPlata'
 
 /** Datos del formulario de gasto. */
@@ -84,6 +87,8 @@ export function validarGasto(payload: DatosGasto): number {
  * Se envian ambos parametros para desambiguar la firma de la RPC.
  */
 export async function inicializarPeriodo(periodo: Periodo, arrastrarSaldos = true) {
+  await prepararAportesEnDolares()
+  await prepararServiciosEnDolares(periodo)
   const supabase = getSupabase()
   const { data, error } = await supabase.rpc('inicializar_periodo', {
     p_periodo: periodo,
@@ -120,6 +125,7 @@ export async function obtenerFondosMensuales(periodoId: string) {
           tipo_cotizacion,
           cuenta_id,
           compra_cuota_id,
+          servicio_id,
           numero_cuota,
           total_cuotas
         )
@@ -137,22 +143,38 @@ export async function obtenerFondosMensuales(periodoId: string) {
       }
     })
   }
-  return data || []
+  // Un fondo de ahorro que ya es un frasco solo se muestra si tuvo gastos ese mes.
+  return (data || []).filter((f) => !f.convertido || gastoDelFondo(f) > 0)
 }
 
 /**
- * Vista de resumen del periodo: ingresos, presupuesto, gasto, dinero sin asignar.
+ * Resumen del periodo: ingresos, presupuesto, gasto, dinero sin asignar.
+ * Para quien usa la app sin fondos trae ademas `sinFondos`, con la plata libre:
+ * de ahi cuentasDelMes y origenesDePlata saben en que modo esta la cuenta.
  */
 export async function obtenerResumenPeriodo(periodoId: string) {
   const supabase = getSupabase()
-  const { data, error } = await supabase
-    .from('v_resumen_periodo')
-    .select('*')
-    .eq('periodo_id', periodoId)
-    .maybeSingle()
+  const [resumen, pagos, plata] = await Promise.all([
+    supabase.from('v_resumen_periodo').select('*').eq('periodo_id', periodoId).maybeSingle(),
+    // total_apartado junta frascos, inversiones y deudas: esto separa lo que fue a deudas.
+    supabase
+      .from('plata_apartada')
+      .select('monto')
+      .eq('periodo_id', periodoId)
+      .not('deuda_id', 'is', null),
+    supabase
+      .from('v_plata_sin_fondos')
+      .select('libre, guardado_en_fondos')
+      .eq('periodo_id', periodoId)
+      .maybeSingle(),
+  ])
 
-  if (error) throw error
-  return data
+  if (resumen.error) throw resumen.error
+  if (pagos.error) throw pagos.error
+  if (plata.error) throw plata.error
+  if (!resumen.data) return null
+  const total_pagado_deudas = pagos.data.reduce((total, p) => total + Number(p.monto), 0)
+  return { ...resumen.data, total_pagado_deudas, sinFondos: plata.data }
 }
 
 /**

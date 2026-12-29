@@ -48,6 +48,10 @@ html.dark .bg-slate-900.text-white,
 html.dark .bg-slate-900 .text-white {
   color: #0f172a;
 }
+/* Texto secundario de esas tarjetas, que en oscuro quedan claras. */
+html.dark .bg-slate-900 .text-slate-300 {
+  color: #475569;
+}
 html.dark .hover\:bg-slate-700:hover {
   background-color: #cbd5e1;
 }
@@ -79,6 +83,7 @@ html.dark .border-slate-200,
 html.dark .border-gray-200,
 html.dark .border-slate-100,
 html.dark .border-gray-100,
+html.dark .divide-slate-100 > * + *,
 html.dark .divide-slate-200 > * + * {
   border-color: #1e293b;
 }
@@ -152,6 +157,7 @@ html.dark .text-yellow-700,
 html.dark .text-yellow-800 {
   color: #fcd34d;
 }
+html.dark .text-emerald-700,
 html.dark .text-emerald-900,
 html.dark .text-green-800,
 html.dark .text-green-900 {

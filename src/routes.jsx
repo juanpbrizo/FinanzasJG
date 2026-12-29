@@ -18,10 +18,16 @@ const Routes = withSentryReactRouterV7Routing(RoutesBase)
 const DashboardAnalyticsPage = lazy(() => import('./features/dashboard/DashboardAnalyticsPage'))
 const MesPage = lazy(() => import('./features/presupuesto/MesPage'))
 const TarjetasPage = lazy(() => import('./features/tarjetas/TarjetasPage'))
-const SuscripcionesPage = lazy(() => import('./features/suscripciones/SuscripcionesPage'))
+const ServiciosPage = lazy(() => import('./features/servicios/ServiciosPage'))
 const MovimientosPage = lazy(() => import('./features/movimientos/MovimientosPage'))
 const ImportarPage = lazy(() => import('./features/importar/ImportarPage'))
 const CuentasPage = lazy(() => import('./features/cuentas/CuentasPage'))
+const AhorroPage = lazy(() => import('./features/ahorro/AhorroPage'))
+const DeudasPage = lazy(() => import('./features/deudas/DeudasPage'))
+const InversionesPage = lazy(() => import('./features/inversiones/InversionesPage'))
+const InversionPage = lazy(() => import('./features/inversiones/InversionPage'))
+const SimuladorPage = lazy(() => import('./features/inversiones/SimuladorPage'))
+const IngresosPage = lazy(() => import('./features/ingresos/IngresosPage'))
 const ConfiguracionPage = lazy(() => import('./features/configuracion/ConfiguracionPage'))
 
 function Pagina({ children }) {
@@ -67,6 +73,14 @@ export default function AppRoutes() {
             }
           />
           <Route
+            path="ingresos"
+            element={
+              <Pagina>
+                <IngresosPage />
+              </Pagina>
+            }
+          />
+          <Route
             path="tarjetas"
             element={
               <Pagina>
@@ -75,13 +89,15 @@ export default function AppRoutes() {
             }
           />
           <Route
-            path="suscripciones"
+            path="servicios"
             element={
               <Pagina>
-                <SuscripcionesPage />
+                <ServiciosPage />
               </Pagina>
             }
           />
+          {/* Direccion anterior de la lista. */}
+          <Route path="suscripciones" element={<Navigate to="/servicios" replace />} />
           <Route
             path="importar/:periodo"
             element={
@@ -95,6 +111,46 @@ export default function AppRoutes() {
             element={
               <Pagina>
                 <CuentasPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="ahorro"
+            element={
+              <Pagina>
+                <AhorroPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="deudas"
+            element={
+              <Pagina>
+                <DeudasPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="inversiones"
+            element={
+              <Pagina>
+                <InversionesPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="inversiones/simulador"
+            element={
+              <Pagina>
+                <SimuladorPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="inversiones/:id"
+            element={
+              <Pagina>
+                <InversionPage />
               </Pagina>
             }
           />

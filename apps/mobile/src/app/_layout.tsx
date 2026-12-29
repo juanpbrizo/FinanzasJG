@@ -101,6 +101,7 @@ function RootLayout() {
                     options={{ ...modal, title: 'Pasar plata a un fondo' }}
                   />
                   <Stack.Screen name="fondo/[id]" options={{ headerShown: true, title: 'Fondo' }} />
+                  <Stack.Screen name="tag" options={{ headerShown: true, title: 'Gastos' }} />
                   <Stack.Screen
                     name="tarjeta/[id]"
                     options={{ headerShown: true, title: 'Tarjeta' }}
@@ -115,10 +116,18 @@ function RootLayout() {
                     options={{ headerShown: true, title: 'Compra' }}
                   />
                   <Stack.Screen
-                    name="suscripciones"
-                    options={{ headerShown: true, title: 'Suscripciones' }}
+                    name="servicios"
+                    options={{ headerShown: true, title: 'Servicios' }}
                   />
-                  <Stack.Screen name="suscripcion" options={{ ...modal, title: 'Suscripción' }} />
+                  <Stack.Screen name="servicio" options={{ ...modal, title: 'Servicio' }} />
+                  <Stack.Screen
+                    name="servicio-monto"
+                    options={{ ...modal, title: 'Cambiar monto' }}
+                  />
+                  <Stack.Screen
+                    name="suscripcion"
+                    options={{ ...modal, title: 'Editar suscripción' }}
+                  />
                   <Stack.Screen
                     name="plantilla"
                     options={{ headerShown: true, title: 'Fondos y categorías' }}
@@ -130,9 +139,65 @@ function RootLayout() {
                     options={{ headerShown: true, title: 'Cuenta' }}
                   />
                   <Stack.Screen name="cuenta/editar" options={{ ...modal, title: 'Cuenta' }} />
+                  <Stack.Screen
+                    name="frasco/[id]"
+                    options={{ headerShown: true, title: 'Frasco' }}
+                  />
+                  <Stack.Screen name="frasco/editar" options={{ ...modal, title: 'Frasco' }} />
+                  <Stack.Screen
+                    name="frasco/mover"
+                    options={{ ...modal, title: 'Guardar en un frasco' }}
+                  />
+                  <Stack.Screen name="deuda/[id]" options={{ headerShown: true, title: 'Deuda' }} />
+                  <Stack.Screen name="deuda/editar" options={{ ...modal, title: 'Deuda' }} />
+                  <Stack.Screen
+                    name="deuda/corregir"
+                    options={{ ...modal, title: 'Corregir saldo' }}
+                  />
+                  <Stack.Screen
+                    name="deuda/pagar"
+                    options={{ ...modal, title: 'Abonar a la deuda' }}
+                  />
+                  <Stack.Screen
+                    name="convertir-ahorro"
+                    options={{ ...modal, title: 'Pasar ahorros a frascos' }}
+                  />
+                  <Stack.Screen
+                    name="inversion/[id]"
+                    options={{ headerShown: true, title: 'Inversión' }}
+                  />
+                  <Stack.Screen
+                    name="inversion/editar"
+                    options={{ ...modal, title: 'Inversión' }}
+                  />
+                  <Stack.Screen name="inversion/mover" options={{ ...modal, title: 'Invertir' }} />
+                  <Stack.Screen
+                    name="inversion/ajustar"
+                    options={{ ...modal, title: 'Ajustar capital' }}
+                  />
+                  <Stack.Screen
+                    name="simulador"
+                    options={{ headerShown: true, title: 'Simulador' }}
+                  />
+                  <Stack.Screen
+                    name="convertir-deudas"
+                    options={{ ...modal, title: 'Pasar fondos a Deudas' }}
+                  />
+                  <Stack.Screen
+                    name="convertir-inversiones"
+                    options={{ ...modal, title: 'Pasar fondos a inversiones' }}
+                  />
                   <Stack.Screen name="reglas" options={{ headerShown: true, title: 'Reglas' }} />
                   <Stack.Screen name="meta" options={{ ...modal, title: 'Meta' }} />
                   <Stack.Screen name="mover-plata" options={{ ...modal, title: 'Transferir' }} />
+                  <Stack.Screen
+                    name="salario"
+                    options={{ headerShown: true, title: 'Ingresos y salario' }}
+                  />
+                  <Stack.Screen
+                    name="salario-anterior"
+                    options={{ ...modal, title: 'Salarios anteriores' }}
+                  />
                   <Stack.Screen
                     name="anual"
                     options={{ headerShown: true, title: 'Evolución anual' }}

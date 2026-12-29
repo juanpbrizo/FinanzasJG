@@ -1,4 +1,5 @@
 /** F1: monedas y cotizaciones del dolar. */
+import { formatCurrency } from '../formatters'
 
 export type Moneda = 'ARS' | 'USD'
 export type TipoCotizacion = 'oficial' | 'mep' | 'tarjeta' | 'blue'
@@ -57,6 +58,11 @@ const formatoUsd = new Intl.NumberFormat('es-AR', {
 /** 12.5 -> "USD 12,50" */
 export function formatUsd(monto: number): string {
   return formatoUsd.format(monto).replace(/\u00a0/g, ' ')
+}
+
+/** Un monto en su moneda: "$ 1.500,00" o "USD 10,00". */
+export function formatEnMoneda(moneda: string | null | undefined, monto: number): string {
+  return moneda === 'USD' ? formatUsd(monto) : formatCurrency(monto)
 }
 
 /** Detalle de un gasto en dolares: "USD 10,00 a $ 1.500" */

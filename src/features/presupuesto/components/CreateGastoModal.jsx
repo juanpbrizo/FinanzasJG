@@ -9,6 +9,9 @@ import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
 import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
 import { buscarRegla, categoriaDelMes, patronSugerido } from '@finanzasjg/core/reglas/aplicar'
 import { useGuardarRegla, useReglas } from '@finanzasjg/core/reglas/hooks'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
+import { tagsDelMes } from '@finanzasjg/core/tags/tags'
+import SelectorTag from '../../../components/SelectorTag'
 import { guardarUltimoGasto } from '../../../lib/preferencias'
 
 /**
@@ -21,11 +24,14 @@ export default function CreateGastoModal({
   onClose,
   onSubmit,
   fondos,
+  periodoId,
   isLoading,
   initialData = null,
   defaults = null,
+  cabecera = null,
 }) {
   const esEdicion = Boolean(initialData)
+  const sinFondos = useSinFondos()
   const enDolares = initialData?.moneda === 'USD'
   const [formData, setFormData] = useState({
     monto: (enDolares ? initialData?.monto_original : initialData?.monto) ?? '',
@@ -85,6 +91,8 @@ export default function CreateGastoModal({
     const fondo = fondos.find((f) => f.id === formData.fondo_id)
     return fondo?.categorias_mensuales ?? []
   }, [formData.fondo_id, fondos])
+
+  const esDeuda = fondos?.find((f) => f.id === formData.fondo_id)?.tipo === 'deuda'
 
   const categoriaElegida = categoriasFiltradas.find((c) => c.id === formData.categoria_mensual_id)
   const puedeRecordar =
@@ -182,6 +190,8 @@ export default function CreateGastoModal({
         <h3 className="text-lg font-semibold text-slate-900">
           {esEdicion ? 'Editar Gasto' : 'Registrar Gasto'}
         </h3>
+
+        {cabecera && <div className="mt-4">{cabecera}</div>}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div role="radiogroup" aria-label="Moneda" className="flex gap-2">
@@ -291,54 +301,85 @@ export default function CreateGastoModal({
             required
           />
 
-          <div>
-            <label htmlFor="fondo" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Fondo
-            </label>
-            <select
-              id="fondo"
-              name="fondo_id"
-              className="block w-full rounded-md border-0 px-3 py-3 text-base text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-slate-900"
-              value={formData.fondo_id}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Selecciona un fondo</option>
-              {fondos?.map((fondo) => (
-                <option key={fondo.id} value={fondo.id}>
-                  {fondo.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="categoria" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Categoría
-            </label>
-            <select
-              id="categoria"
-              name="categoria_mensual_id"
-              className="block w-full rounded-md border-0 px-3 py-3 text-base text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
+          {sinFondos ? (
+            <SelectorTag
+              id="gasto-tag"
+              tags={tagsDelMes(fondos, initialData?.categoria_mensual_id)}
               value={formData.categoria_mensual_id}
-              onChange={handleChange}
-              disabled={!formData.fondo_id}
-              required
-            >
-              <option value="">
-                {!formData.fondo_id ? 'Selecciona primero un fondo' : 'Selecciona una categoría'}
-              </option>
-              {categoriasFiltradas?.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
+              periodoId={periodoId}
+              onChange={(categoriaId, fondoId) => {
+                setCategoriaManual(true)
+                setReglaAplicada(null)
+                setFormData((prev) => ({
+                  ...prev,
+                  fondo_id: fondoId,
+                  categoria_mensual_id: categoriaId,
+                }))
+              }}
+            />
+          ) : (
+            <>
+              <div>
+                <label htmlFor="fondo" className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Fondo
+                </label>
+                <select
+                  id="fondo"
+                  name="fondo_id"
+                  className="block w-full rounded-md border-0 px-3 py-3 text-base text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-slate-900"
+                  value={formData.fondo_id}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Selecciona un fondo</option>
+                  {fondos?.map((fondo) => (
+                    <option key={fondo.id} value={fondo.id}>
+                      {fondo.nombre}
+                    </option>
+                  ))}
+                </select>
+                {!esEdicion && esDeuda && (
+                  <p className="mt-1 text-xs text-amber-800">
+                    Este gasto no baja lo que debés. Para eso, abonala en Deudas.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="categoria"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  Categoría
+                </label>
+                <select
+                  id="categoria"
+                  name="categoria_mensual_id"
+                  className="block w-full rounded-md border-0 px-3 py-3 text-base text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
+                  value={formData.categoria_mensual_id}
+                  onChange={handleChange}
+                  disabled={!formData.fondo_id}
+                  required
+                >
+                  <option value="">
+                    {!formData.fondo_id
+                      ? 'Selecciona primero un fondo'
+                      : 'Selecciona una categoría'}
+                  </option>
+                  {categoriasFiltradas?.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
 
           {reglaAplicada && (
             <p className="-mt-2 text-xs text-slate-500" aria-live="polite">
-              Categoría elegida por la regla «{reglaAplicada.patron}».
+              {sinFondos ? 'Tag elegido' : 'Categoría elegida'} por la regla «{reglaAplicada.patron}
+              ».
             </p>
           )}
           {puedeRecordar && (
@@ -349,7 +390,8 @@ export default function CreateGastoModal({
                 onChange={(e) => setRecordar(e.target.checked)}
                 className="h-4 w-4 rounded border-slate-300"
               />
-              Usar siempre esta categoría para «{patronSugerido(formData.descripcion)}»
+              Usar siempre {sinFondos ? 'este tag' : 'esta categoría'} para «
+              {patronSugerido(formData.descripcion)}»
             </label>
           )}
 
@@ -370,7 +412,7 @@ export default function CreateGastoModal({
               <option value="credito">Crédito en un pago</option>
             </select>
             <p className="mt-1 text-xs text-slate-500">
-              Para compras en cuotas usá Tarjetas › Nueva compra en cuotas.
+              Para compras en cuotas usá {cabecera ? '«En cuotas», acá arriba' : 'el botón +'}.
             </p>
           </div>
 

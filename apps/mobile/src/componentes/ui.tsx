@@ -312,6 +312,7 @@ export function FilaLista({
   iniciales,
   titulo,
   detalle,
+  lineasDetalle = 1,
   monto,
   colorMonto,
   derecha,
@@ -323,6 +324,7 @@ export function FilaLista({
   iniciales?: string
   titulo: string
   detalle?: string
+  lineasDetalle?: number
   monto?: string
   colorMonto?: string
   derecha?: ReactNode
@@ -338,7 +340,7 @@ export function FilaLista({
           {titulo}
         </Texto>
         {!!detalle && (
-          <Texto variante="chico" tenue numberOfLines={1}>
+          <Texto variante="chico" tenue numberOfLines={lineasDetalle}>
             {detalle}
           </Texto>
         )}

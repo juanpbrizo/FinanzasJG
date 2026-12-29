@@ -4,6 +4,7 @@ import { History, Plus, RefreshCw, Upload } from 'lucide-react'
 import { esPeriodoValido, periodoActual } from '@finanzasjg/core/formatters'
 import Spinner from '../../components/ui/Spinner'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import Toast from '../../components/ui/Toast'
 import { useConfirm } from '../../components/ui/confirmContext'
 import PeriodSelector from './components/PeriodSelector'
@@ -11,8 +12,14 @@ import EmptyState from './components/EmptyState'
 import InitializeModal from './components/InitializeModal'
 import SummaryCards from './components/SummaryCards'
 import FondosList from './components/FondosList'
+import AportesPendientes from '../ahorro/components/AportesPendientes'
+import MoverPlataFrasco from '../ahorro/components/MoverPlataFrasco'
+import { useFondosDeudaPorConvertir } from '@finanzasjg/core/deudas/hooks'
+import AportesPendientesInversion from '../inversiones/components/AportesPendientesInversion'
+import MoverPlataInversion from '../inversiones/components/MoverPlataInversion'
 import CreateGastoModal from './components/CreateGastoModal'
-import DetalleGastosFondoModal from './components/DetalleGastosFondoModal'
+import DetalleGastosModal from './components/DetalleGastosModal'
+import { useEditarIngresoFijo } from '@finanzasjg/core/ingresos/hooks'
 import CreateIngresoModal from './components/CreateIngresoModal'
 import IngresosDelMesPanel from './components/IngresosDelMesPanel'
 import DineroSinAsignarWidget from './components/DineroSinAsignarWidget'
@@ -22,6 +29,13 @@ import BotonCerrarPeriodo from './components/BotonCerrarPeriodo'
 import AvisoCargosSinCategoria from './components/AvisoCargosSinCategoria'
 import AvisoPresupuesto from './components/AvisoPresupuesto'
 import AnalisisMes from './components/AnalisisMes'
+import GastoPorTag from '../../components/GastoPorTag'
+import { cuentasDelMes } from '@finanzasjg/core/presupuesto/cuentasDelMes'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
+import { gastosDelMes } from '@finanzasjg/core/tags/tags'
+import { useFondosPorConvertir, useFrascos } from '@finanzasjg/core/frascos/hooks'
+import { useFondosInversionPorConvertir } from '@finanzasjg/core/inversiones/hooks'
+import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
   usePeriodo,
   useResumenPeriodo,
@@ -40,6 +54,7 @@ import {
 
 export default function MesPage() {
   const confirm = useConfirm()
+  const sinFondos = useSinFondos()
   const { periodo } = useParams()
   const [showInitModal, setShowInitModal] = useState(false)
   const [showGastoModal, setShowGastoModal] = useState(false)
@@ -48,8 +63,14 @@ export default function MesPage() {
   const [editingIngreso, setEditingIngreso] = useState(null)
   const [editingGasto, setEditingGasto] = useState(null)
   const [fondoDetalleId, setFondoDetalleId] = useState(null)
+  // Sin fondos: null = cerrado; si no, { clave, nombre } del tag, o {} para todos.
+  const [tagDetalle, setTagDetalle] = useState(null)
   // null = cerrado; si no, el fondo que recibe la plata ('' para elegirlo).
   const [pasarPlataA, setPasarPlataA] = useState(null)
+  // null = cerrado; si no, { frascoId, monto } del frasco que recibe la plata.
+  const [guardarEn, setGuardarEn] = useState(null)
+  // null = cerrado; si no, { inversionId, monto } del aporte pendiente.
+  const [invertirEn, setInvertirEn] = useState(null)
   const [toast, setToast] = useState(null)
 
   // Hooks SIEMPRE llamados, independientemente de validaciones.
@@ -57,6 +78,10 @@ export default function MesPage() {
   const { data: resumen } = useResumenPeriodo(periodoData?.id)
   const { data: fondos, isLoading: fondosLoading } = useFondosMensuales(periodoData?.id)
   const { data: ingresos, isLoading: ingresosLoading } = useIngresos(periodoData?.id)
+  const { data: frascos } = useFrascos()
+  const { data: porConvertir } = useFondosPorConvertir()
+  const { data: inversionesPorConvertir } = useFondosInversionPorConvertir()
+  const { data: deudasPorConvertir } = useFondosDeudaPorConvertir()
   const inicializar = useMutateInicializarPeriodo()
   const sincronizarFondos = useSincronizarFondos()
   const actualizarFondo = useActualizarFondoMensual()
@@ -66,6 +91,7 @@ export default function MesPage() {
   const crearIngreso = useCrearIngreso()
   const actualizarIngreso = useActualizarIngreso()
   const eliminarIngreso = useEliminarIngreso()
+  const editarIngresoFijo = useEditarIngresoFijo()
 
   if (!esPeriodoValido(periodo)) {
     return <Navigate to={`/mes/${periodoActual()}`} replace />
@@ -74,6 +100,8 @@ export default function MesPage() {
   const estaCerrado = periodoData?.estado === 'cerrado'
   // Se deriva del listado para que el detalle se refresque tras editar/eliminar.
   const fondoDetalle = fondos?.find((f) => f.id === fondoDetalleId) ?? null
+
+  const libre = cuentasDelMes(resumen).sinAsignar
 
   const handleInitialize = async () => {
     try {
@@ -143,8 +171,9 @@ export default function MesPage() {
   }
 
   const handleEditarGasto = (gasto) => {
-    // Se cierra el detalle del fondo para no apilar dos modales.
+    // Se cierra el detalle para no apilar dos modales.
     setFondoDetalleId(null)
+    setTagDetalle(null)
     setEditingGasto(gasto)
     setShowGastoModal(true)
   }
@@ -182,8 +211,9 @@ export default function MesPage() {
       const creados = await sincronizarFondos.mutateAsync(periodo)
       setToast({
         variant: 'success',
-        message:
-          creados > 0
+        message: sinFondos
+          ? 'Mes actualizado con tus tags, suscripciones y cuotas nuevas'
+          : creados > 0
             ? `Fondos y categorías actualizados desde la plantilla (${creados} nuevo${creados === 1 ? '' : 's'})`
             : 'Fondos y categorías actualizados desde la plantilla',
       })
@@ -228,15 +258,23 @@ export default function MesPage() {
     }
   }
 
-  const handleActualizarIngreso = async (ingresoData) => {
+  const handleActualizarIngreso = async (ingresoData, siguientes) => {
     try {
-      await actualizarIngreso.mutateAsync({
-        ingresoId: editingIngreso.id,
-        payload: ingresoData,
-      })
+      let otros = 0
+      if (siguientes) {
+        otros = await editarIngresoFijo.mutateAsync({ id: editingIngreso.id, fila: ingresoData })
+      } else {
+        await actualizarIngreso.mutateAsync({ ingresoId: editingIngreso.id, payload: ingresoData })
+      }
       setShowIngresoModal(false)
       setEditingIngreso(null)
-      setToast({ variant: 'success', message: 'Ingreso actualizado correctamente' })
+      setToast({
+        variant: 'success',
+        message:
+          otros > 0
+            ? `Ingreso actualizado, también en ${otros === 1 ? 'el mes siguiente' : `${otros} meses siguientes`}`
+            : 'Ingreso actualizado correctamente',
+      })
       return true
     } catch (error) {
       console.error('Error al actualizar ingreso:', error)
@@ -290,13 +328,21 @@ export default function MesPage() {
               size="sm"
               onClick={handleSincronizarFondos}
               disabled={estaCerrado || sincronizarFondos.isPending}
-              title="Trae al mes los fondos y categorías nuevos de tu plantilla"
+              title={
+                sinFondos
+                  ? 'Trae al mes los tags, suscripciones y cuotas nuevas'
+                  : 'Trae al mes los fondos y categorías nuevos de tu plantilla'
+              }
               className="gap-2"
             >
               <RefreshCw
                 className={`w-4 h-4 ${sincronizarFondos.isPending ? 'animate-spin' : ''}`}
               />
-              {sincronizarFondos.isPending ? 'Sincronizando...' : 'Sincronizar Fondos'}
+              {sincronizarFondos.isPending
+                ? 'Sincronizando...'
+                : sinFondos
+                  ? 'Actualizar mes'
+                  : 'Sincronizar Fondos'}
             </Button>
             <Button
               size="sm"
@@ -319,15 +365,17 @@ export default function MesPage() {
                 Importar
               </Link>
             )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowHistorial(true)}
-              className="gap-2"
-            >
-              <History className="w-4 h-4" />
-              Historial
-            </Button>
+            {!sinFondos && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowHistorial(true)}
+                className="gap-2"
+              >
+                <History className="w-4 h-4" />
+                Historial
+              </Button>
+            )}
             <BotonCerrarPeriodo
               periodo={periodo}
               periodoEstado={periodoData?.estado}
@@ -355,11 +403,64 @@ export default function MesPage() {
           {/* Tarjetas de resumen */}
           <SummaryCards resumen={resumen} />
 
+          {sinFondos && !estaCerrado && frascos?.length > 0 && libre > 0 && (
+            <Button variant="outline" onClick={() => setGuardarEn({})}>
+              Guardar en un frasco
+            </Button>
+          )}
+
+          {!estaCerrado && porConvertir?.length > 0 && (
+            <p className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+              Ahora lo que ahorrás va en frascos, aparte de los fondos.{' '}
+              <Link to="/ahorro" className="font-semibold underline">
+                Revisá los saldos y pasá tus fondos de ahorro
+              </Link>
+            </p>
+          )}
+          {!estaCerrado && (
+            <AportesPendientes
+              periodoId={periodoData.id}
+              onGuardar={(frasco, monto) => setGuardarEn({ frascoId: frasco.id, monto })}
+            />
+          )}
+          {/* Primero los de ahorro: la conversion los separa. */}
+          {!estaCerrado && porConvertir?.length === 0 && inversionesPorConvertir?.length > 0 && (
+            <p className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+              Las inversiones ahora tienen su sección, con proyección y rendimiento real.{' '}
+              <Link to="/inversiones" className="font-semibold underline">
+                Revisá los saldos y pasá tus fondos de inversión
+              </Link>
+            </p>
+          )}
+          {!estaCerrado && deudasPorConvertir?.length > 0 && (
+            <p className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+              Las deudas ahora tienen su sección: las creás ahí y les vas abonando.{' '}
+              <Link to="/deudas" className="font-semibold underline">
+                Decí cuánto debés y pasá tus fondos de deuda
+              </Link>
+            </p>
+          )}
+          {!estaCerrado && (
+            <AportesPendientesInversion
+              periodoId={periodoData.id}
+              onInvertir={(inversion, monto) => setInvertirEn({ inversionId: inversion.id, monto })}
+            />
+          )}
+
           {/* Fondos al 80 % o pasados */}
-          {!estaCerrado && <AvisoPresupuesto fondos={fondos} />}
+          {!estaCerrado && !sinFondos && <AvisoPresupuesto fondos={fondos} />}
 
           {/* Ritmo de gasto y comparación con meses anteriores */}
-          <AnalisisMes periodo={periodo} fondos={fondos} />
+          <AnalisisMes periodo={periodo} fondos={fondos} resumen={resumen} />
+
+          {sinFondos && (
+            <div className="space-y-3">
+              <GastoPorTag fondos={fondos} onVer={setTagDetalle} />
+              <Button variant="outline" size="sm" onClick={() => setTagDetalle({})}>
+                Ver todos los gastos del mes
+              </Button>
+            </div>
+          )}
 
           {/* Panel de Ingresos (FASE 1 - Completado) */}
           <div>
@@ -387,24 +488,29 @@ export default function MesPage() {
           </div>
 
           {/* Widget Dinero Sin Asignar (FASE 3) */}
-          <DineroSinAsignarWidget
-            resumen={resumen}
-            periodoEstado={periodoData?.estado}
-            onPasarPlata={() => setPasarPlataA('')}
-          />
+          {!sinFondos && (
+            <DineroSinAsignarWidget
+              resumen={resumen}
+              periodoEstado={periodoData?.estado}
+              onPasarPlata={() => setPasarPlataA('')}
+              onGuardarEnFrasco={frascos?.length ? () => setGuardarEn({}) : undefined}
+            />
+          )}
 
           {/* Lista de fondos */}
-          <div>
-            <h2 className="mb-4 text-lg font-semibold text-slate-900">Fondos del Mes</h2>
-            <FondosList
-              fondos={fondos}
-              onUpdatePresupuesto={handleActualizarPresupuesto}
-              onVerGastos={(fondo) => setFondoDetalleId(fondo.id)}
-              onAgregarPlata={(fondo) => setPasarPlataA(fondo.id)}
-              isLocked={estaCerrado}
-              isSaving={actualizarFondo.isPending}
-            />
-          </div>
+          {!sinFondos && (
+            <div>
+              <h2 className="mb-4 text-lg font-semibold text-slate-900">Fondos del Mes</h2>
+              <FondosList
+                fondos={fondos}
+                onUpdatePresupuesto={handleActualizarPresupuesto}
+                onVerGastos={(fondo) => setFondoDetalleId(fondo.id)}
+                onAgregarPlata={(fondo) => setPasarPlataA(fondo.id)}
+                isLocked={estaCerrado}
+                isSaving={actualizarFondo.isPending}
+              />
+            </div>
+          )}
 
           {/* Modales y Drawers */}
           {pasarPlataA !== null && (
@@ -420,10 +526,50 @@ export default function MesPage() {
               }}
             />
           )}
-          {fondoDetalle && (
-            <DetalleGastosFondoModal
-              fondo={fondoDetalle}
-              onClose={() => setFondoDetalleId(null)}
+          {guardarEn && (
+            <Modal isOpen onClose={() => setGuardarEn(null)} title="Guardar en un frasco">
+              <MoverPlataFrasco
+                periodoId={periodoData.id}
+                sentido="guardar"
+                frascoId={guardarEn.frascoId}
+                montoInicial={guardarEn.monto}
+                onCancelar={() => setGuardarEn(null)}
+                onListo={(message) => {
+                  setGuardarEn(null)
+                  setToast({ variant: 'success', message })
+                }}
+              />
+            </Modal>
+          )}
+          {invertirEn && (
+            <Modal isOpen onClose={() => setInvertirEn(null)} title="Invertir">
+              <MoverPlataInversion
+                periodoId={periodoData.id}
+                sentido="invertir"
+                inversionId={invertirEn.inversionId}
+                montoInicial={invertirEn.monto}
+                onCancelar={() => setInvertirEn(null)}
+                onListo={(message) => {
+                  setInvertirEn(null)
+                  setToast({ variant: 'success', message })
+                }}
+              />
+            </Modal>
+          )}
+          {(fondoDetalle || tagDetalle) && (
+            <DetalleGastosModal
+              titulo={
+                fondoDetalle || tagDetalle.nombre
+                  ? `Gastos de ${(fondoDetalle ?? tagDetalle).nombre}`
+                  : 'Gastos del mes'
+              }
+              gastos={
+                fondoDetalle ? gastosDelMes([fondoDetalle]) : gastosDelMes(fondos, tagDetalle.clave)
+              }
+              onClose={() => {
+                setFondoDetalleId(null)
+                setTagDetalle(null)
+              }}
               onEdit={handleEditarGasto}
               onDelete={handleEliminarGasto}
               isLocked={estaCerrado}
@@ -438,7 +584,8 @@ export default function MesPage() {
               setEditingGasto(null)
             }}
             onSubmit={editingGasto ? handleActualizarGasto : handleCrearGasto}
-            fondos={fondos}
+            fondos={fondosVigentes(fondos, editingGasto?.fondo_id)}
+            periodoId={periodoData.id}
             isLoading={crearGasto.isPending || actualizarGasto.isPending}
             initialData={
               editingGasto
@@ -468,12 +615,18 @@ export default function MesPage() {
               setEditingIngreso(null)
             }}
             onSubmit={editingIngreso ? handleActualizarIngreso : handleCrearIngreso}
-            isLoading={crearIngreso.isPending || actualizarIngreso.isPending}
+            periodo={periodo}
+            isLoading={
+              crearIngreso.isPending || actualizarIngreso.isPending || editarIngresoFijo.isPending
+            }
             initialData={
               editingIngreso
                 ? {
                     descripcion: editingIngreso.descripcion,
-                    monto: String(editingIngreso.monto ?? ''),
+                    monto: String(editingIngreso.monto_original ?? editingIngreso.monto ?? ''),
+                    moneda: editingIngreso.moneda ?? 'ARS',
+                    cotizacion: String(editingIngreso.cotizacion ?? ''),
+                    tipo_cotizacion: editingIngreso.tipo_cotizacion ?? 'mep',
                     es_fijo: editingIngreso.es_fijo,
                     fecha: editingIngreso.fecha,
                     cuenta_id: editingIngreso.cuenta_id ?? '',

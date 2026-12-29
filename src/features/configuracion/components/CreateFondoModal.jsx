@@ -21,12 +21,13 @@ export default function CreateFondoModal({ isOpen, onClose, onSubmit, isLoading 
   const handleSubmit = async (e) => {
     e.preventDefault()
     try {
-      await onSubmit({
+      const fondo = {
         ...formData,
         // parseFloat('') es NaN y se serializa como null, lo que viola el
         // not null de monto_sugerido. Se normaliza a 0.
         monto_sugerido: Number.parseFloat(formData.monto_sugerido) || 0,
-      })
+      }
+      await onSubmit(fondo)
       // Solo se limpia si la mutacion fue exitosa, para no perder lo tipeado.
       setFormData({ nombre: '', monto_sugerido: '', tipo: 'gasto' })
     } catch {
@@ -60,23 +61,10 @@ export default function CreateFondoModal({ isOpen, onClose, onSubmit, isLoading 
           min="0"
         />
 
-        <div>
-          <label htmlFor="tipo" className="mb-1.5 block text-sm font-medium text-slate-900">
-            Tipo
-          </label>
-          <select
-            id="tipo"
-            name="tipo"
-            className="block w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-            value={formData.tipo}
-            onChange={handleChange}
-          >
-            <option value="gasto">Gasto</option>
-            <option value="ahorro">Ahorro</option>
-            <option value="inversion">Inversión</option>
-            <option value="deuda">Deuda</option>
-          </select>
-        </div>
+        <p className="text-xs text-slate-500">
+          Para juntar plata creá un frasco en Ahorro. Lo que invertís va en Inversiones y lo que
+          debés, en Deudas.
+        </p>
 
         <div className="flex gap-2 pt-2">
           <Button
