@@ -234,6 +234,13 @@ export default function PantallaAjustes() {
           />
           <Separador />
           <Enlace
+            icono="trending-up-outline"
+            {...tono('azul')}
+            titulo="Ingresos y salario"
+            onPress={() => router.push('/salario')}
+          />
+          <Separador />
+          <Enlace
             icono="bar-chart-outline"
             color={c.okTexto}
             fondo={c.okFondo}

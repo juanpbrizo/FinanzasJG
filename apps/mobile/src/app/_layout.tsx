@@ -147,6 +147,14 @@ function RootLayout() {
                   <Stack.Screen name="meta" options={{ ...modal, title: 'Meta' }} />
                   <Stack.Screen name="mover-plata" options={{ ...modal, title: 'Transferir' }} />
                   <Stack.Screen
+                    name="salario"
+                    options={{ headerShown: true, title: 'Ingresos y salario' }}
+                  />
+                  <Stack.Screen
+                    name="salario-anterior"
+                    options={{ ...modal, title: 'Salarios anteriores' }}
+                  />
+                  <Stack.Screen
                     name="anual"
                     options={{ headerShown: true, title: 'Evolución anual' }}
                   />

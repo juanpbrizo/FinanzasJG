@@ -347,6 +347,13 @@ export default function PantallaMes() {
             />
             <Separador />
             <FilaAccion
+              icono="trending-up-outline"
+              titulo="Ingresos y salario"
+              detalle="Contra la inflación, tus gastos y el dólar"
+              onPress={() => router.push('/salario')}
+            />
+            <Separador />
+            <FilaAccion
               icono="bar-chart-outline"
               titulo="Evolución anual"
               detalle="Ingresos, gastos y ahorro mes a mes"

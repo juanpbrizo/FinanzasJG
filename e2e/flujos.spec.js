@@ -466,3 +466,46 @@ test('un aporte pendiente se puede guardar desde el mes', async ({ page }) => {
   await page.getByRole('button', { name: 'Guardar en el frasco' }).click()
   await expect(page.getByText(/Guardaste \$\s?50\.000,00 en Mudanza/)).toBeVisible()
 })
+
+test('evolución del salario contra la inflación, los gastos y el dólar', async ({ page }) => {
+  await page.goto('#/ingresos')
+  await expect(page.getByRole('heading', { name: 'Ingresos y salario' })).toBeVisible()
+  // Los gastos suben 10 % por mes y el sueldo 5 %.
+  await expect(page.getByRole('heading', { name: /atrás de tus gastos/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Tu salario compra .* menos/ })).toBeVisible()
+  // 300.000 a 1.000 pesos por dólar.
+  await expect(page.getByText('USD 300,00').first()).toBeVisible()
+
+  // Un salario viejo se guarda aparte, sin crear un ingreso.
+  await page.getByLabel('Salario', { exact: true }).fill('150000')
+  await page.getByRole('button', { name: 'Agregar' }).click()
+  await expect(page.getByRole('button', { name: /Borrar el salario de/ })).toBeVisible()
+  expect(escrituras('/rest/v1/salarios_anteriores')[0].cuerpo).toMatchObject({
+    monto: 150000,
+    moneda: 'ARS',
+  })
+  expect(escrituras('/rest/v1/ingresos')).toHaveLength(0)
+})
+
+test('cargar un ingreso extra en dólares', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Agregar Ingreso' }).first().click()
+  await page.getByRole('radio', { name: 'Dólares' }).click()
+  await page.getByLabel('Dólar', { exact: true }).selectOption('oficial')
+  await page.getByLabel('Descripción').fill('Freelance')
+  await page.getByLabel('Monto en dólares').fill('100')
+  await expect(page.getByText(/Suma \$\s?145\.000,00 a la plata del mes/)).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar Ingreso' }).click()
+  await expect(page.getByText('Ingreso registrado correctamente')).toBeVisible()
+  expect(escrituras('/rest/v1/ingresos')[0].cuerpo).toMatchObject([
+    {
+      descripcion: 'Freelance',
+      monto: 145000,
+      moneda: 'USD',
+      monto_original: 100,
+      cotizacion: 1450,
+      tipo_cotizacion: 'oficial',
+      es_fijo: false,
+    },
+  ])
+})

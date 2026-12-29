@@ -5,7 +5,7 @@ import type { FilaExportada } from './csv'
 /** Supabase devuelve como mucho 1000 filas por pedido. */
 const PAGINA = 1000
 
-async function traerTodo<T>(
+export async function traerTodo<T>(
   pedir: (
     desde: number,
     hasta: number,
@@ -36,7 +36,11 @@ export async function obtenerFilasParaExportar(): Promise<FilaExportada[]> {
         .range(desde, hasta),
     ),
     traerTodo((desde, hasta) =>
-      supabase.from('ingresos').select('fecha, descripcion, monto').order('id').range(desde, hasta),
+      supabase
+        .from('ingresos')
+        .select('fecha, descripcion, monto, moneda, monto_original')
+        .order('id')
+        .range(desde, hasta),
     ),
   ])
   return [
@@ -59,7 +63,7 @@ export async function obtenerFilasParaExportar(): Promise<FilaExportada[]> {
       categoria: '',
       medioPago: '',
       monto: Number(i.monto),
-      montoDolares: null,
+      montoDolares: i.moneda === 'USD' ? Number(i.monto_original) : null,
       cuota: '',
     })),
   ]
@@ -75,6 +79,7 @@ const TABLAS: [Tabla, string][] = [
   ['fondos_mensuales', 'id'],
   ['categorias_mensuales', 'id'],
   ['ingresos', 'id'],
+  ['salarios_anteriores', 'periodo'],
   ['movimientos', 'id'],
   ['transferencias_fondos', 'id'],
   ['frascos', 'id'],
