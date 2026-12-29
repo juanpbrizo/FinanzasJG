@@ -12,6 +12,7 @@ Aplicacion web de finanzas personales con presupuesto mensual, fondos/categorias
 ## UX/UI Mobile-First
 
 La aplicación está optimizada para dispositivos móviles con:
+
 - **Bottom Navigation Bar** en móviles para acceso rápido con una mano
 - Formularios y modales con **full-screen en móviles** y botones táctiles (min-height 44px)
 - Inputs y selects con **text-base (16px)** para evitar zoom automático en iOS/Android
@@ -252,6 +253,15 @@ Las versiones siguientes se instalan encima y conservan la sesión.
 Hace falta una cuenta de Apple Developer (USD 99/año); con ella,
 `eas build --platform ios --profile production` y `eas submit --platform ios`
 la mandan a TestFlight. Mientras tanto, en iPhone se usa con Expo Go.
+
+### Datos guardados en el teléfono
+
+La sesión, la copia para usar la app sin conexión, los gastos pendientes de subir y el último
+gasto se guardan cifrados con AES-256-GCM (`apps/mobile/src/lib/almacen.ts`). La clave se crea en
+cada teléfono y queda en su almacén seguro (Keystore en Android, Keychain en iPhone). Lo que haya
+guardado una versión anterior se cifra solo al abrir la app. Las preferencias (avisos y bloqueo)
+no se cifran: no tienen datos personales. Si se pierde la clave, hay que ingresar de nuevo y se
+pierden los gastos que no se habían subido.
 
 ### Errores de la app en Sentry
 

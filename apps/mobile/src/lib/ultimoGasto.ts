@@ -1,11 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { UltimoGasto } from '@finanzasjg/core/ultimoGasto'
-
-const CLAVE = 'finanzasjg:ultimo-gasto'
+import { almacen, CLAVE_ULTIMO_GASTO } from './almacen'
 
 export async function leerUltimoGasto(): Promise<UltimoGasto | null> {
   try {
-    const valor = await AsyncStorage.getItem(CLAVE)
+    const valor = await almacen.getItem(CLAVE_ULTIMO_GASTO)
     return valor ? (JSON.parse(valor) as UltimoGasto) : null
   } catch {
     return null
@@ -14,7 +12,7 @@ export async function leerUltimoGasto(): Promise<UltimoGasto | null> {
 
 export async function guardarUltimoGasto(ultimo: UltimoGasto) {
   try {
-    await AsyncStorage.setItem(CLAVE, JSON.stringify(ultimo))
+    await almacen.setItem(CLAVE_ULTIMO_GASTO, JSON.stringify(ultimo))
   } catch {
     // No es grave si no se guarda.
   }

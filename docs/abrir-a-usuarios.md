@@ -41,9 +41,34 @@ Emails > Templates** reemplazar:
 En proyectos gratuitos creados desde el 3 de junio de 2026 las plantillas se pueden editar recién
 después de configurar el SMTP propio.
 
-## 5. Generar la app de nuevo
+## 5. Activar el ingreso con Google
 
-`expo-sharing` es un módulo nativo nuevo: hace falta otra compilación (`npm run build:android -w
+La app muestra "Continuar con Google" recién cuando el proveedor está activado en Supabase.
+
+1. En [Google Auth Platform](https://console.cloud.google.com/auth/overview) crear un proyecto y
+   completar **Branding** (nombre de la app y email de contacto) y **Audience**: tipo External.
+2. En **Data Access** agregar los permisos `openid`, `userinfo.email` y `userinfo.profile`.
+3. En **Clients**, crear uno de tipo **Web application** (también para la app del teléfono). En
+   **Authorized redirect URIs** pegar `https://<id-del-proyecto>.supabase.co/auth/v1/callback`.
+   Google muestra el Client ID y el Client Secret.
+4. En Supabase, **Authentication > Sign In / Providers > Google**: activar y pegar los dos datos.
+   El secreto va solo ahí, nunca en la app ni en el repositorio.
+5. En Supabase, **Authentication > URL Configuration > Redirect URLs** agregar `finanzasjg://**`.
+   Para probar con Expo Go agregar también `exp://**`, y sacarla antes de publicar.
+
+Mientras **Audience** diga "Testing" solo entran los emails cargados como test users. Para abrirla a
+todos hay que pasarla a producción con "Publish app".
+
+Quien ya tenía cuenta con el mismo email confirmado entra a esa misma cuenta. Esto solo es seguro
+con "Confirm email" activado (sección 3): sin eso, alguien podría crear antes una cuenta con
+el email de otra persona.
+
+Para publicar en el App Store con ingreso de Google, Apple pide ofrecer además otra forma de ingreso
+que respete la privacidad, como "Iniciar sesión con Apple" (regla 4.8). Falta hacerlo.
+
+## 6. Generar la app de nuevo
+
+`expo-sharing`, `expo-crypto` y `expo-web-browser` son módulos nativos nuevos: hace falta otra compilación (`npm run build:android -w
 @finanzasjg/mobile`).
 
 ## Lo que falta para publicar

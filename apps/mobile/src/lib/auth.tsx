@@ -9,24 +9,30 @@ import {
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import { almacen, CLAVE_ULTIMO_GASTO } from './almacen'
 import { eliminarMiCuenta } from '@finanzasjg/core/cuenta/api'
 import { CLAVE_PENDIENTES } from './cola'
 import { mensajeError } from './erroresAuth'
+import { pedirSesionGoogle } from './google'
 import { persister, queryClient } from './queryClient'
 
 interface EstadoAuth {
   session: Session | null
   cargando: boolean
   ingresar: (email: string, password: string) => Promise<void>
+  /** Crea la cuenta si no existe. Si la persona cancela no pasa nada. */
+  ingresarConGoogle: () => Promise<void>
   /** true si falta confirmar el email con el código que se mandó. */
   crearCuenta: (email: string, password: string) => Promise<boolean>
   confirmarEmail: (email: string, codigo: string) => Promise<void>
   reenviarCodigo: (email: string) => Promise<void>
   pedirCodigoClave: (email: string) => Promise<void>
   cambiarClave: (email: string, codigo: string, password: string) => Promise<void>
-  /** Pide la contraseña de nuevo, borra la cuenta y todo lo guardado en el teléfono. */
-  borrarCuenta: (password: string) => Promise<void>
+  /**
+   * Revisa la contraseña (null si la cuenta no tiene, porque entra con Google), borra la cuenta y
+   * todo lo guardado en el teléfono.
+   */
+  borrarCuenta: (password: string | null) => Promise<void>
   salir: () => Promise<void>
 }
 
@@ -40,11 +46,12 @@ function cliente() {
   return supabase
 }
 
-/** Nada del usuario queda en el telefono: datos guardados y gastos pendientes. */
+/** Nada del usuario queda en el telefono: datos guardados y gastos cargados. */
 async function limpiarTelefono() {
   queryClient.clear()
   await persister.removeClient()
-  await AsyncStorage.removeItem(CLAVE_PENDIENTES)
+  await almacen.removeItem(CLAVE_PENDIENTES)
+  await almacen.removeItem(CLAVE_ULTIMO_GASTO)
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -58,10 +65,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supabase) return undefined
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setCargando(false)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data }) => setSession(data.session))
+      // Si no se puede leer la sesion guardada, se pide ingresar de nuevo.
+      .catch(() => undefined)
+      .finally(() => setCargando(false))
     const { data } = supabase.auth.onAuthStateChange((_evento, nueva) => setSession(nueva))
     return () => data.subscription.unsubscribe()
   }, [])
@@ -73,6 +82,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async ingresar(email, password) {
         const { error } = await cliente().auth.signInWithPassword({ email, password })
         if (error?.code === 'email_not_confirmed') throw new EmailSinConfirmar(mensajeError(error))
+        if (error) throw new Error(mensajeError(error))
+        setCambiandoClave(false)
+      },
+      async ingresarConGoogle() {
+        const tokens = await pedirSesionGoogle()
+        if (!tokens) return
+        const { error } = await cliente().auth.setSession(tokens)
         if (error) throw new Error(mensajeError(error))
         setCambiandoClave(false)
       },
@@ -117,9 +133,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { auth } = cliente()
         const email = session?.user.email
         if (!email) throw new Error('Iniciá sesión de nuevo para borrar la cuenta.')
-        const { error } = await auth.signInWithPassword({ email, password })
-        if (error?.code === 'invalid_credentials') throw new Error('La contraseña no es correcta.')
-        if (error) throw new Error(mensajeError(error))
+        if (password !== null) {
+          const { error } = await auth.signInWithPassword({ email, password })
+          if (error?.code === 'invalid_credentials')
+            throw new Error('La contraseña no es correcta.')
+          if (error) throw new Error(mensajeError(error))
+        }
         await eliminarMiCuenta().catch((causa: Error) => {
           const aviso = mensajeError(causa, 'No se pudo borrar la cuenta. Probá de nuevo.')
           throw new Error(aviso, { cause: causa })
