@@ -14,6 +14,8 @@ import SummaryCards from './components/SummaryCards'
 import FondosList from './components/FondosList'
 import AportesPendientes from '../ahorro/components/AportesPendientes'
 import MoverPlataFrasco from '../ahorro/components/MoverPlataFrasco'
+import AportesPendientesInversion from '../inversiones/components/AportesPendientesInversion'
+import MoverPlataInversion from '../inversiones/components/MoverPlataInversion'
 import CreateGastoModal from './components/CreateGastoModal'
 import DetalleGastosFondoModal from './components/DetalleGastosFondoModal'
 import CreateIngresoModal from './components/CreateIngresoModal'
@@ -26,6 +28,7 @@ import AvisoCargosSinCategoria from './components/AvisoCargosSinCategoria'
 import AvisoPresupuesto from './components/AvisoPresupuesto'
 import AnalisisMes from './components/AnalisisMes'
 import { useFondosPorConvertir, useFrascos } from '@finanzasjg/core/frascos/hooks'
+import { useFondosInversionPorConvertir } from '@finanzasjg/core/inversiones/hooks'
 import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
   usePeriodo,
@@ -57,6 +60,8 @@ export default function MesPage() {
   const [pasarPlataA, setPasarPlataA] = useState(null)
   // null = cerrado; si no, { frascoId, monto } del frasco que recibe la plata.
   const [guardarEn, setGuardarEn] = useState(null)
+  // null = cerrado; si no, { inversionId, monto } del aporte pendiente.
+  const [invertirEn, setInvertirEn] = useState(null)
   const [toast, setToast] = useState(null)
 
   // Hooks SIEMPRE llamados, independientemente de validaciones.
@@ -66,6 +71,7 @@ export default function MesPage() {
   const { data: ingresos, isLoading: ingresosLoading } = useIngresos(periodoData?.id)
   const { data: frascos } = useFrascos()
   const { data: porConvertir } = useFondosPorConvertir()
+  const { data: inversionesPorConvertir } = useFondosInversionPorConvertir()
   const inicializar = useMutateInicializarPeriodo()
   const sincronizarFondos = useSincronizarFondos()
   const actualizarFondo = useActualizarFondoMensual()
@@ -378,6 +384,21 @@ export default function MesPage() {
               onGuardar={(frasco, monto) => setGuardarEn({ frascoId: frasco.id, monto })}
             />
           )}
+          {/* Primero los de ahorro: la conversion los separa. */}
+          {!estaCerrado && porConvertir?.length === 0 && inversionesPorConvertir?.length > 0 && (
+            <p className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+              Las inversiones ahora tienen su sección, con proyección y rendimiento real.{' '}
+              <Link to="/inversiones" className="font-semibold underline">
+                Revisá los saldos y pasá tus fondos de inversión
+              </Link>
+            </p>
+          )}
+          {!estaCerrado && (
+            <AportesPendientesInversion
+              periodoId={periodoData.id}
+              onInvertir={(inversion, monto) => setInvertirEn({ inversionId: inversion.id, monto })}
+            />
+          )}
 
           {/* Fondos al 80 % o pasados */}
           {!estaCerrado && <AvisoPresupuesto fondos={fondos} />}
@@ -455,6 +476,21 @@ export default function MesPage() {
                 onCancelar={() => setGuardarEn(null)}
                 onListo={(message) => {
                   setGuardarEn(null)
+                  setToast({ variant: 'success', message })
+                }}
+              />
+            </Modal>
+          )}
+          {invertirEn && (
+            <Modal isOpen onClose={() => setInvertirEn(null)} title="Invertir">
+              <MoverPlataInversion
+                periodoId={periodoData.id}
+                sentido="invertir"
+                inversionId={invertirEn.inversionId}
+                montoInicial={invertirEn.monto}
+                onCancelar={() => setInvertirEn(null)}
+                onListo={(message) => {
+                  setInvertirEn(null)
                   setToast({ variant: 'success', message })
                 }}
               />
