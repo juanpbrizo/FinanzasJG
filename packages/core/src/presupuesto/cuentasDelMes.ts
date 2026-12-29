@@ -4,7 +4,10 @@ export interface ResumenMes {
   total_ingresos?: number | string | null
   total_presupuestado?: number | string | null
   total_gastado?: number | string | null
+  /** Todo lo que se aparto: frascos y pagos de deudas. */
   total_apartado?: number | string | null
+  /** La parte de lo apartado que fue a pagar deudas. */
+  total_pagado_deudas?: number | string | null
   saldo_arrastrado?: number | string | null
   arrastre_desde?: string | null
 }
@@ -13,7 +16,8 @@ const centavos = (n: number) => Math.round(n * 100) / 100
 
 /**
  * La cuenta que muestra el resumen del mes, para que app y web digan lo mismo:
- *   disponible  = ingresos + lo que vino del mes anterior - lo guardado en frascos
+ *   disponible  = ingresos + lo que vino del mes anterior - lo apartado
+ *                 (guardado en frascos y pagado de deudas)
  *   sinAsignar  = disponible - lo repartido en fondos
  *   quedaGastar = lo repartido en fondos - lo gastado
  */
@@ -23,6 +27,7 @@ export function cuentasDelMes(resumen: ResumenMes | null | undefined) {
   const enFondos = Number(resumen?.total_presupuestado ?? 0)
   const gastado = Number(resumen?.total_gastado ?? 0)
   const apartado = Number(resumen?.total_apartado ?? 0)
+  const pagadoDeudas = Number(resumen?.total_pagado_deudas ?? 0)
   const disponible = centavos(ingresos + arrastre - apartado)
   return {
     ingresos,
@@ -32,7 +37,8 @@ export function cuentasDelMes(resumen: ResumenMes | null | undefined) {
       ? formatMonthLabel(resumen.arrastre_desde).split(' ')[0]
       : 'meses anteriores',
     /** Guardado en frascos este mes; negativo si se saco mas de lo que se guardo. */
-    apartado,
+    apartado: centavos(apartado - pagadoDeudas),
+    pagadoDeudas,
     disponible,
     enFondos,
     sinAsignar: centavos(disponible - enFondos),

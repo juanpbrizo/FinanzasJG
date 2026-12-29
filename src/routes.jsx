@@ -23,6 +23,7 @@ const MovimientosPage = lazy(() => import('./features/movimientos/MovimientosPag
 const ImportarPage = lazy(() => import('./features/importar/ImportarPage'))
 const CuentasPage = lazy(() => import('./features/cuentas/CuentasPage'))
 const AhorroPage = lazy(() => import('./features/ahorro/AhorroPage'))
+const DeudasPage = lazy(() => import('./features/deudas/DeudasPage'))
 const ConfiguracionPage = lazy(() => import('./features/configuracion/ConfiguracionPage'))
 
 function Pagina({ children }) {
@@ -104,6 +105,14 @@ export default function AppRoutes() {
             element={
               <Pagina>
                 <AhorroPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="deudas"
+            element={
+              <Pagina>
+                <DeudasPage />
               </Pagina>
             }
           />

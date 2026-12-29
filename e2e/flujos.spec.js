@@ -466,3 +466,142 @@ test('un aporte pendiente se puede guardar desde el mes', async ({ page }) => {
   await page.getByRole('button', { name: 'Guardar en el frasco' }).click()
   await expect(page.getByText(/Guardaste \$\s?50\.000,00 en Mudanza/)).toBeVisible()
 })
+
+const PRESTAMO = {
+  id: 'd-prestamo',
+  nombre: 'Préstamo',
+  moneda: 'ARS',
+  saldo: 80000,
+  pagado: 20000,
+  fondo_plantilla_id: null,
+  archivado_at: null,
+}
+
+test('cargar una deuda, pagarla con el botón + y borrar el pago', async ({ page }) => {
+  await page.goto('#/deudas')
+  // Sin deudas, el + no ofrece pagarlas.
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await expect(page.getByRole('radio', { name: 'Ingreso' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Pago de deuda' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+
+  await page.getByRole('button', { name: 'Nueva deuda' }).click()
+  await page.getByLabel('A quién o qué le debés').fill('Préstamo')
+  await page.getByLabel(/Cuánto debés hoy/).fill('80000')
+  await page.getByRole('button', { name: 'Cargar deuda' }).click()
+  await expect(page.getByText('Deuda cargada')).toBeVisible()
+  expect(escrituras('/rest/v1/deudas')[0].cuerpo).toMatchObject({
+    nombre: 'Préstamo',
+    moneda: 'ARS',
+    monto_inicial: 80000,
+  })
+
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByRole('radio', { name: 'Pago de deuda' }).click()
+  await page.getByLabel('Monto').fill('30000')
+  await page.getByRole('button', { name: 'Registrar pago' }).click()
+  await expect(page.getByText(/Pagaste .*30\.000,00 de Préstamo\. Te quedan/)).toBeVisible()
+  const [pago] = escrituras('/rest/v1/rpc/pagar_deuda')
+  expect(pago.cuerpo).toMatchObject({ p_periodo_id: 'p-1', p_monto: 30000 })
+  expect(pago.cuerpo.p_fondo_id).toBeUndefined()
+
+  const tarjeta = page.getByRole('article').filter({ hasText: 'Préstamo' })
+  await expect(tarjeta.getByText(/50\.000,00/)).toBeVisible()
+  await tarjeta.getByRole('button', { name: 'Movimientos' }).click()
+  await tarjeta.getByRole('button', { name: 'Borrar' }).click()
+  await page.getByRole('button', { name: 'Borrar' }).last().click()
+  await expect(tarjeta.getByText(/80\.000,00/)).toBeVisible()
+})
+
+test('pagar de más ofrece pagar solo lo que falta', async ({ page }) => {
+  backend.datos.deudas.push({ ...PRESTAMO })
+  await page.goto('#/deudas')
+  await page.getByRole('button', { name: 'Pagar', exact: true }).click()
+  await page.getByLabel('Monto').fill('90000')
+  await page.getByRole('button', { name: 'Registrar pago' }).click()
+  await expect(page.getByText(/Es más de lo que debés/)).toBeVisible()
+  expect(escrituras('/rest/v1/rpc/pagar_deuda')).toHaveLength(0)
+
+  await page.getByRole('button', { name: 'Pagar solo lo que falta' }).click()
+  await expect(page.getByText('¡Deuda saldada!')).toBeVisible()
+  expect(escrituras('/rest/v1/rpc/pagar_deuda')[0].cuerpo.p_monto).toBe(80000)
+})
+
+test('pagar en pesos una deuda en dólares desde un fondo', async ({ page }) => {
+  backend.datos.deudas.push({ ...PRESTAMO, moneda: 'USD', saldo: 100, pagado: 0 })
+  await page.goto('#/deudas')
+  await page.getByRole('button', { name: 'Pagar', exact: true }).click()
+  await page.getByLabel('Monto en dólares').fill('50')
+  await page.getByLabel('Cotización').fill('1500')
+  await expect(page.getByText(/Se descuentan .*75\.000,00/)).toBeVisible()
+  // En Casa quedan 60.000: no alcanza y no se registra.
+  await page.getByLabel('De dónde sale').selectOption('f-casa')
+  await page.getByRole('button', { name: 'Registrar pago' }).click()
+  await expect(page.getByText(/No alcanza: en Casa hay/)).toBeVisible()
+  expect(escrituras('/rest/v1/rpc/pagar_deuda')).toHaveLength(0)
+
+  await page.getByLabel('Monto en dólares').fill('20')
+  await page.getByRole('button', { name: 'Registrar pago' }).click()
+  await expect(page.getByText(/Te quedan .*80,00/)).toBeVisible()
+  expect(escrituras('/rest/v1/rpc/pagar_deuda')[0].cuerpo).toMatchObject({
+    p_monto: 20,
+    p_fondo_id: 'f-casa',
+    p_cotizacion: 1500,
+    p_tipo_cotizacion: 'manual',
+  })
+})
+
+test('corregir el saldo de una deuda por intereses', async ({ page }) => {
+  backend.datos.deudas.push({ ...PRESTAMO })
+  await page.goto('#/deudas')
+  await page.getByRole('button', { name: 'Corregir saldo' }).click()
+  await page.getByLabel(/Cuánto debés hoy/).fill('95000')
+  await page.getByLabel('Motivo (opcional)').fill('Intereses')
+  await page.getByRole('button', { name: 'Guardar saldo' }).click()
+  await expect(page.getByRole('article').getByText(/95\.000,00/)).toBeVisible()
+  expect(escrituras('/rest/v1/rpc/corregir_deuda')[0].cuerpo).toEqual({
+    p_deuda_id: 'd-prestamo',
+    p_saldo: 95000,
+    p_nota: 'Intereses',
+  })
+})
+
+test('crear un fondo de deuda pide cuánto se debe', async ({ page }) => {
+  await page.goto('#/configuracion')
+  await page.getByRole('button', { name: 'Crear fondo' }).click()
+  await page.getByLabel('Nombre del Fondo').fill('Auto')
+  await page.getByLabel('Tipo').selectOption('deuda')
+  await page.getByRole('button', { name: 'Crear Fondo', exact: true }).last().click()
+  await expect(page.getByText('Poné cuánto debés hoy.')).toBeVisible()
+  expect(escrituras('/rest/v1/fondos_plantilla')).toHaveLength(0)
+
+  await page.getByLabel(/Cuánto debés hoy/).fill('500000')
+  await page.getByRole('button', { name: 'Crear Fondo', exact: true }).last().click()
+  await expect(page.getByText('Fondo creado')).toBeVisible()
+  expect(escrituras('/rest/v1/deudas')[0].cuerpo).toMatchObject({
+    nombre: 'Auto',
+    monto_inicial: 500000,
+  })
+})
+
+test('el mes muestra lo que se debe en el fondo de la deuda y deja pagarla', async ({ page }) => {
+  backend.datos.fondos.push({
+    id: 'f-auto',
+    plantilla_id: 'fp-auto',
+    nombre: 'Auto',
+    tipo: 'deuda',
+    monto_presupuestado: 40000,
+    periodo_id: 'p-1',
+    categorias_mensuales: [],
+  })
+  backend.datos.deudas.push({ ...PRESTAMO, nombre: 'Auto', fondo_plantilla_id: 'fp-auto' })
+  await page.goto(`#/mes/${PERIODO}`)
+  await expect(page.getByText(/Debés .*80\.000,00/)).toBeVisible()
+  await page.getByRole('button', { name: 'Pagar Auto' }).click()
+  // Propone sacarla de lo que ese fondo ya tiene separado.
+  await expect(page.getByLabel('De dónde sale')).toHaveValue('f-auto')
+  await page.getByLabel('Monto').fill('40000')
+  await page.getByRole('button', { name: 'Registrar pago' }).click()
+  await expect(page.getByText(/− \$\s?40\.000,00 que pagaste de deudas/)).toBeVisible()
+  expect(escrituras('/rest/v1/rpc/pagar_deuda')[0].cuerpo.p_fondo_id).toBe('f-auto')
+})

@@ -65,6 +65,9 @@ export function ResumenDelMes({
         )}
         {m.apartado > 0 && <Renglon etiqueta="Guardado en frascos" valor={m.apartado} resta />}
         {m.apartado < 0 && <Renglon etiqueta="Sacaste de frascos" valor={-m.apartado} />}
+        {m.pagadoDeudas > 0 && (
+          <Renglon etiqueta="Pagaste de deudas" valor={m.pagadoDeudas} resta />
+        )}
         <Renglon etiqueta="Repartido en fondos" valor={m.enFondos} resta />
         {linea}
         <Renglon

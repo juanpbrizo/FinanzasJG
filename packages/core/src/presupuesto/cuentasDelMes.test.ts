@@ -34,6 +34,12 @@ describe('cuentasDelMes', () => {
     })
   })
 
+  it('separa lo pagado de deudas de lo guardado en frascos', () => {
+    expect(
+      cuentasDelMes({ total_ingresos: 1000, total_apartado: 300, total_pagado_deudas: 180 }),
+    ).toMatchObject({ disponible: 700, apartado: 120, pagadoDeudas: 180 })
+  })
+
   it('sin resumen da todo en cero', () => {
     expect(cuentasDelMes(null)).toMatchObject({ disponible: 0, sinAsignar: 0, quedaGastar: 0 })
   })

@@ -9,6 +9,8 @@ import {
   type TipoCotizacionGasto,
 } from '@finanzasjg/core/moneda/cotizaciones'
 import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
+import { deudaDelFondo } from '@finanzasjg/core/deudas/calcular'
+import { useDeudas } from '@finanzasjg/core/deudas/hooks'
 import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
 import {
   buscarRegla,
@@ -230,6 +232,13 @@ function FormularioGasto({
   const [fecha, setFecha] = useState(inicial.fecha)
   const [tarjetaId, setTarjetaId] = useState(inicial.tarjetaId)
   const { data: tarjetas } = useTarjetas()
+  const { data: deudas } = useDeudas()
+  const deuda = editando
+    ? undefined
+    : deudaDelFondo(
+        fondos.find((f) => f.id === fondoId),
+        deudas,
+      )
   const [error, setError] = useState<string | null>(null)
   // F1: gasto en dolares.
   const [moneda, setMoneda] = useState<Moneda>(inicial.moneda)
@@ -501,6 +510,11 @@ function FormularioGasto({
               setCategoriaId(suyas.length === 1 ? suyas[0].id : '')
             }}
           />
+        )}
+        {!!deuda && deuda.saldo > 0 && (
+          <Texto variante="chico" tenue>
+            Este gasto no baja lo que debés. Para eso usá «Pago de deuda» en el botón +.
+          </Texto>
         )}
       </Campo>
       {fondo && (

@@ -1,4 +1,6 @@
-import { detalleMoneda } from '@finanzasjg/core/moneda/cotizaciones'
+import { deudaDelFondo } from '@finanzasjg/core/deudas/calcular'
+import { useDeudas } from '@finanzasjg/core/deudas/hooks'
+import { detalleMoneda, formatEnMoneda } from '@finanzasjg/core/moneda/cotizaciones'
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
@@ -39,6 +41,7 @@ export default function PantallaFondo() {
   const { session } = useAuth()
   const { data: periodoData } = usePeriodo(periodo)
   const { data: fondos, isLoading } = useFondosMensuales(periodoData?.id)
+  const { data: deudas } = useDeudas()
   const actualizar = useActualizarFondoMensual()
   const [presupuesto, setPresupuesto] = useState<string | null>(null)
   const [editandoPresupuesto, setEditandoPresupuesto] = useState(false)
@@ -59,6 +62,9 @@ export default function PantallaFondo() {
   const e = estadoFondo(fondo)
   // Un fondo que ya es un frasco queda solo para ver los gastos que tuvo.
   const cerrado = periodoData?.estado === 'cerrado' || fondo.convertido
+  const deuda = deudaDelFondo(fondo, deudas)
+  // Un fondo de deuda pasado necesita plata; si no, lo que toca es pagarla.
+  const pagaDeuda = !!deuda && e.disponible >= 0
   const valorCampo = presupuesto ?? montoParaEditar(fondo.monto_presupuestado)
   const cambioPresupuesto =
     presupuesto !== null && leerMonto(presupuesto) !== Number(fondo.monto_presupuestado)
@@ -108,6 +114,13 @@ export default function PantallaFondo() {
         <Texto variante="chico" style={{ color: c.textoSuave }}>
           Gastaste {formatCurrency(e.gastado)} de {formatCurrency(e.presupuesto)}
         </Texto>
+        {deuda && (
+          <Texto variante="chico" style={{ color: c.textoSuave }}>
+            {deuda.saldo > 0
+              ? `De ${deuda.nombre} debés ${formatEnMoneda(deuda.moneda, deuda.saldo)}`
+              : 'Deuda saldada'}
+          </Texto>
+        )}
         {!cerrado && (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
@@ -120,20 +133,35 @@ export default function PantallaFondo() {
                 }
               />
             </View>
-            <View style={{ flex: 1 }}>
-              <Boton
-                titulo="Pasar plata"
-                icono="swap-horizontal"
-                variante="secundario"
-                compacto
-                onPress={() =>
-                  router.push({
-                    pathname: '/transferencia',
-                    params: { periodo, destino: fondo.id },
-                  })
-                }
-              />
-            </View>
+            {pagaDeuda ? (
+              deuda.saldo > 0 && (
+                <View style={{ flex: 1 }}>
+                  <Boton
+                    titulo="Pagar deuda"
+                    variante="secundario"
+                    compacto
+                    onPress={() =>
+                      router.push({ pathname: '/deuda/pagar', params: { id: deuda.id, periodo } })
+                    }
+                  />
+                </View>
+              )
+            ) : (
+              <View style={{ flex: 1 }}>
+                <Boton
+                  titulo="Pasar plata"
+                  icono="swap-horizontal"
+                  variante="secundario"
+                  compacto
+                  onPress={() =>
+                    router.push({
+                      pathname: '/transferencia',
+                      params: { periodo, destino: fondo.id },
+                    })
+                  }
+                />
+              </View>
+            )}
           </View>
         )}
       </View>

@@ -80,6 +80,8 @@ const TABLAS: [Tabla, string][] = [
   ['frascos', 'id'],
   ['plata_apartada', 'id'],
   ['aportes_pendientes', 'frasco_id'],
+  ['deudas', 'id'],
+  ['correcciones_deuda', 'id'],
   ['tarjetas_credito', 'id'],
   ['compras_cuotas', 'id'],
   ['resumenes_pagados', 'id'],
