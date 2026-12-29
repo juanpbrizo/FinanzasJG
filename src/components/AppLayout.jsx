@@ -24,6 +24,8 @@ function links() {
   return [
     { to: `/analytics/${periodo}`, label: 'Analítica', corto: 'Análisis', Icono: BarChart3 },
     { to: `/mes/${periodo}`, label: 'Mes', corto: 'Mes', Icono: CalendarDays },
+    // En el celular no entra otra pestaña: se llega desde Analítica y desde Mes.
+    { to: '/ingresos', label: 'Ingresos', Icono: TrendingUp, soloEscritorio: true },
     { to: '/movimientos', label: 'Movimientos', corto: 'Buscar', Icono: Search },
     { to: '/cuentas', label: 'Cuentas', corto: 'Cuentas', Icono: Wallet },
     { to: '/ahorro', label: 'Ahorro', corto: 'Ahorro', Icono: PiggyBank },
@@ -97,7 +99,7 @@ export default function AppLayout() {
         className="sm:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]"
       >
         <div className="flex overflow-x-auto px-0.5 py-1">
-          {LINKS.map(({ to, label, corto, Icono }) => (
+          {LINKS.filter((l) => !l.soloEscritorio).map(({ to, label, corto, Icono }) => (
             <NavLink key={to} to={to} className={linkClassMobile} aria-label={label}>
               <Icono className="h-5 w-5" aria-hidden="true" />
               <span className="w-full truncate text-center">{corto}</span>

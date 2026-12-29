@@ -120,7 +120,7 @@ export async function obtenerActividadCuenta(
       .limit(limite),
     supabase
       .from('ingresos')
-      .select('id, descripcion, monto, fecha')
+      .select('id, descripcion, monto, monto_original, fecha')
       .eq('cuenta_id', cuenta.id)
       .order('fecha', { ascending: false })
       .limit(limite),
@@ -154,7 +154,7 @@ export async function obtenerActividadCuenta(
       origen: 'ingreso' as const,
       fecha: i.fecha,
       descripcion: i.descripcion,
-      importe: Number(i.monto),
+      importe: Number(cuenta.moneda === 'USD' ? i.monto_original : i.monto),
     })),
     ...(propios.data ?? []).map((t) => {
       const entra = t.hacia_cuenta_id === cuenta.id

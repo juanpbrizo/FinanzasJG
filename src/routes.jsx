@@ -27,6 +27,7 @@ const DeudasPage = lazy(() => import('./features/deudas/DeudasPage'))
 const InversionesPage = lazy(() => import('./features/inversiones/InversionesPage'))
 const InversionPage = lazy(() => import('./features/inversiones/InversionPage'))
 const SimuladorPage = lazy(() => import('./features/inversiones/SimuladorPage'))
+const IngresosPage = lazy(() => import('./features/ingresos/IngresosPage'))
 const ConfiguracionPage = lazy(() => import('./features/configuracion/ConfiguracionPage'))
 
 function Pagina({ children }) {
@@ -68,6 +69,14 @@ export default function AppRoutes() {
             element={
               <Pagina>
                 <MovimientosPage />
+              </Pagina>
+            }
+          />
+          <Route
+            path="ingresos"
+            element={
+              <Pagina>
+                <IngresosPage />
               </Pagina>
             }
           />

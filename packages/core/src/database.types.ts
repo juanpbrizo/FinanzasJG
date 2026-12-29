@@ -584,35 +584,47 @@ export type Database = {
       }
       ingresos: {
         Row: {
+          cotizacion: number | null
           created_at: string
           cuenta_id: string | null
           descripcion: string
           es_fijo: boolean
           fecha: string
           id: string
+          moneda: string
           monto: number
+          monto_original: number | null
           periodo_id: string
+          tipo_cotizacion: string | null
         }
         ComputedFields: never
         Insert: {
+          cotizacion?: number | null
           created_at?: string
           cuenta_id?: string | null
           descripcion: string
           es_fijo?: boolean
           fecha?: string
           id?: string
+          moneda?: string
           monto: number
+          monto_original?: number | null
           periodo_id: string
+          tipo_cotizacion?: string | null
         }
         Update: {
+          cotizacion?: number | null
           created_at?: string
           cuenta_id?: string | null
           descripcion?: string
           es_fijo?: boolean
           fecha?: string
           id?: string
+          moneda?: string
           monto?: number
+          monto_original?: number | null
           periodo_id?: string
+          tipo_cotizacion?: string | null
         }
         Relationships: [
           {
@@ -1131,6 +1143,31 @@ export type Database = {
             referencedColumns: ['tarjeta_id']
           },
         ]
+      }
+      salarios_anteriores: {
+        Row: {
+          created_at: string
+          moneda: string
+          monto: number
+          periodo: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          moneda?: string
+          monto: number
+          periodo: string
+          usuario_id?: string
+        }
+        Update: {
+          created_at?: string
+          moneda?: string
+          monto?: number
+          periodo?: string
+          usuario_id?: string
+        }
+        Relationships: []
       }
       servicios_fijos: {
         Row: {
@@ -1688,6 +1725,20 @@ export type Database = {
           p_tipo_cotizacion?: string
         }
         Returns: undefined
+      }
+      editar_ingreso_fijo: {
+        Args: {
+          p_cotizacion?: number
+          p_cuenta_id?: string
+          p_descripcion: string
+          p_fecha: string
+          p_ingreso_id: string
+          p_moneda?: string
+          p_monto: number
+          p_monto_original?: number
+          p_tipo_cotizacion?: string
+        }
+        Returns: number
       }
       eliminar_mi_cuenta: { Args: never; Returns: undefined }
       es_categoria_mensual_propia: { Args: { p_id: string }; Returns: boolean }

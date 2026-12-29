@@ -1,4 +1,6 @@
 import { Trash2, Edit2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { detalleMoneda } from '@finanzasjg/core/moneda/cotizaciones'
 import { formatCurrency, formatDate } from '@finanzasjg/core/formatters'
 import Button from '../../../components/ui/Button'
 import { useConfirm } from '../../../components/ui/confirmContext'
@@ -23,11 +25,23 @@ export default function IngresosDelMesPanel({ ingresos, isLoading, onEdit, onDel
 
   // Calcular total de ingresos
   const totalIngresos = ingresos.reduce((sum, ing) => sum + (ing.monto || 0), 0)
+  const totalFijos = ingresos
+    .filter((ing) => ing.es_fijo)
+    .reduce((sum, ing) => sum + (ing.monto || 0), 0)
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-4 flex items-center justify-between">
-        <h4 className="font-medium text-slate-900">Ingresos del Período ({ingresos.length})</h4>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 className="font-medium text-slate-900">Ingresos del Período ({ingresos.length})</h4>
+          <p className="text-xs text-slate-500">
+            Fijos {formatCurrency(totalFijos)} · Extras {formatCurrency(totalIngresos - totalFijos)}{' '}
+            ·{' '}
+            <Link to="/ingresos" className="underline hover:text-slate-900">
+              Ver evolución
+            </Link>
+          </p>
+        </div>
         <span className="text-sm font-semibold text-slate-700">
           Total: {formatCurrency(totalIngresos)}
         </span>
@@ -48,7 +62,9 @@ export default function IngresosDelMesPanel({ ingresos, isLoading, onEdit, onDel
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500">{formatDate(ingreso.fecha)}</p>
+              <p className="text-xs text-slate-500">
+                {[formatDate(ingreso.fecha), detalleMoneda(ingreso)].filter(Boolean).join(' · ')}
+              </p>
             </div>
 
             <div className="flex items-center gap-3">
