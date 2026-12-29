@@ -88,6 +88,7 @@ const TABLAS: [Tabla, string][] = [
   ['movimientos_cuenta', 'id'],
   ['reglas_categoria', 'id'],
   ['cotizaciones_usuario', 'tipo'],
+  ['preferencias_usuario', 'usuario_id'],
 ]
 
 /** Copia completa de la cuenta, tabla por tabla. RLS limita a lo propio. */

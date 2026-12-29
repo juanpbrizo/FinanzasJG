@@ -28,6 +28,8 @@ const USUARIO = {
 
 function datosIniciales() {
   return {
+    // Con fondos, como cualquier cuenta que nunca tocó la preferencia.
+    usaFondos: true,
     periodo: { id: 'p-1', periodo: PERIODO, estado: 'activo', usuario_id: 'u-1' },
     fondos: [
       {
@@ -295,8 +297,55 @@ export async function instalarSupabaseFalso(context) {
     if (ruta === '/auth/v1/user') cuerpo = USUARIO
     else if (ruta === '/rest/v1/periodos_mes') cuerpo = [datos.periodo]
     else if (ruta === '/rest/v1/fondos_mensuales') cuerpo = datos.fondos
-    else if (ruta === '/rest/v1/v_resumen_periodo') cuerpo = [datos.resumen]
-    else if (ruta === '/rest/v1/tarjetas_credito') cuerpo = datos.tarjetas
+    else if (ruta === '/rest/v1/v_resumen_periodo') {
+      cuerpo = [{ ...datos.resumen, total_gastado: gastado(datos.fondos) }]
+    } else if (ruta === '/rest/v1/preferencias_usuario' && metodo === 'GET') {
+      cuerpo = [{ usa_fondos: datos.usaFondos }]
+    } else if (ruta === '/rest/v1/preferencias_usuario') {
+      datos.usaFondos = [req.postDataJSON()].flat()[0].usa_fondos
+      cuerpo = null
+      estado = 201
+    } else if (ruta === '/rest/v1/v_plata_sin_fondos') {
+      const r = datos.resumen
+      const enFondos = datos.fondos
+        .filter((f) => ['ahorro', 'inversion'].includes(f.tipo) && !f.convertido)
+        .reduce((s, f) => s + f.monto_presupuestado - gastado([f]), 0)
+      cuerpo = datos.usaFondos
+        ? []
+        : [
+            {
+              periodo_id: 'p-1',
+              guardado_en_fondos: enFondos,
+              libre:
+                r.total_ingresos +
+                r.saldo_arrastrado -
+                r.total_apartado -
+                gastado(datos.fondos) -
+                enFondos,
+            },
+          ]
+    } else if (ruta === '/rest/v1/rpc/crear_tag') {
+      const { p_nombre, p_periodo_id } = req.postDataJSON()
+      const id = `cp-${pedidos.length}`
+      agregarCategoria(datos.plantilla, 'fp-gastos', 'categorias_plantilla', {
+        id,
+        nombre: p_nombre,
+        activo: true,
+      })
+      if (p_periodo_id)
+        agregarCategoria(datos.fondos, 'f-gastos', 'categorias_mensuales', {
+          id: `c-${id}`,
+          plantilla_id: id,
+          nombre: p_nombre,
+          movimientos: [],
+        })
+      cuerpo = {
+        nombre: p_nombre,
+        categoria_plantilla_id: id,
+        fondo_mensual_id: p_periodo_id ? 'f-gastos' : null,
+        categoria_mensual_id: p_periodo_id ? `c-${id}` : null,
+      }
+    } else if (ruta === '/rest/v1/tarjetas_credito') cuerpo = datos.tarjetas
     else if (ruta === '/rest/v1/compras_cuotas' && metodo === 'DELETE') {
       const id = url.searchParams.get('id')?.replace('eq.', '')
       datos.compras = datos.compras.filter((c) => c.id !== id)
@@ -501,6 +550,25 @@ export async function instalarSupabaseFalso(context) {
   })
 
   return { pedidos, consultas, datos }
+}
+
+/** Lo gastado en una lista de fondos del mes. */
+function gastado(fondos) {
+  return fondos
+    .flatMap((f) => f.categorias_mensuales)
+    .flatMap((c) => c.movimientos)
+    .reduce((s, m) => s + Number(m.monto), 0)
+}
+
+/** crear_tag guarda los tags en un fondo propio, que aparece con el primero. */
+function agregarCategoria(fondos, id, lista, categoria) {
+  let fondo = fondos.find((f) => f.id === id)
+  if (!fondo) {
+    fondo = { id, nombre: 'Gastos', tipo: 'gasto', activo: true, monto_presupuestado: 0 }
+    fondo[lista] = []
+    fondos.push(fondo)
+  }
+  fondo[lista].push(categoria)
 }
 
 function cabeceras() {

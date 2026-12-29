@@ -82,6 +82,26 @@ export const FONDOS_SUGERIDOS: FondoSugerido[] = [
   },
 ]
 
+/**
+ * Primer uso sin fondos: un solo fondo, sin tope, que guarda los tags. Se llama
+ * como el que usa crear_tag() en la base, asi los tags nuevos van al mismo lugar.
+ */
+export const FONDO_DE_TAGS = {
+  nombre: 'Gastos',
+  tipo: 'gasto' as TipoFondo,
+  categorias: [
+    'Supermercado',
+    'Alquiler y expensas',
+    'Servicios',
+    'Transporte',
+    'Salud',
+    'Salidas',
+    'Ropa',
+    'Otros',
+  ],
+  monto: 0,
+}
+
 /** Monto propuesto para un fondo, redondeado hacia abajo a miles. */
 export function montoSugerido(ingreso: number, porcentaje: number): number {
   if (!Number.isFinite(ingreso) || ingreso <= 0) return 0

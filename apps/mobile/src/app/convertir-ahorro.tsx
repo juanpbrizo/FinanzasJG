@@ -8,6 +8,7 @@ import {
   useFondosPorConvertir,
   useSimularConversion,
 } from '@finanzasjg/core/frascos/hooks'
+import { useSinFondos } from '@finanzasjg/core/preferencias/hooks'
 import { useAviso } from '../componentes/Aviso'
 import { CampoMonto, Formulario, MensajeError } from '../componentes/Formulario'
 import { Boton, Cargando, Separador, Tarjeta, Texto } from '../componentes/ui'
@@ -48,6 +49,7 @@ function Renglon({ titulo, valor }: { titulo: string; valor: string }) {
 
 function FormularioConversion({ fondos }: { fondos: FondoPorConvertir[] }) {
   const simular = useSimularConversion()
+  const sinFondos = useSinFondos()
   const convertir = useConvertirFondos()
   const avisar = useAviso()
   const [valores, setValores] = useState(() =>
@@ -131,10 +133,12 @@ function FormularioConversion({ fondos }: { fondos: FondoPorConvertir[] }) {
             titulo="Dinero disponible"
             valor={`${formatCurrency(vista.disponible_antes)} → ${formatCurrency(vista.disponible_despues)}`}
           />
-          <Renglon
-            titulo="Sin asignar"
-            valor={`${formatCurrency(vista.sin_asignar_antes)} → ${formatCurrency(vista.sin_asignar_despues)}`}
-          />
+          {!sinFondos && (
+            <Renglon
+              titulo="Sin asignar"
+              valor={`${formatCurrency(vista.sin_asignar_antes)} → ${formatCurrency(vista.sin_asignar_despues)}`}
+            />
+          )}
           <Separador />
           {vista.fondos.map((f) => (
             <Renglon

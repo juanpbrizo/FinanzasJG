@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { View } from 'react-native'
 import { useComparacionMeses } from '@finanzasjg/core/analisis/hooks'
-import { ritmoDeFondosDeGasto } from '@finanzasjg/core/analisis/ritmo'
+import { gastoPorDia, ritmoDeFondosDeGasto } from '@finanzasjg/core/analisis/ritmo'
 import { periodoActual } from '@finanzasjg/core/formatters'
 import { useIdentidadFondo } from '../lib/identidad'
 import { sinCentavos } from '../lib/plata'
@@ -46,11 +46,44 @@ export function RitmoDelMes({ periodo, fondos }: { periodo: string; fondos: Fond
   )
 }
 
-/** A2: gasto de cada fondo comparado con los meses anteriores. */
-export function ComparacionMeses({ periodo }: { periodo: string }) {
+/** Sin fondos: cuánto se puede gastar por día con la plata que queda. */
+export function GastoPorDia({ periodo, libre }: { periodo: string; libre: number }) {
+  const c = useColores()
+  const ritmo = gastoPorDia(libre, periodo)
+  if (!ritmo || ritmo.diasRestantes <= 1) return null
+  const queda = ritmo.porDia > 0
+  return (
+    <Tarjeta style={{ flexDirection: 'row', gap: 12 }}>
+      <IconoTile
+        identidad={{
+          icono: 'speedometer-outline',
+          color: queda ? c.okTexto : c.errorTexto,
+          fondo: queda ? c.okFondo : c.errorFondo,
+        }}
+      />
+      <View style={{ flex: 1, gap: 3 }}>
+        <Texto variante="subtitulo">
+          {queda ? `Podés gastar ${sinCentavos(ritmo.porDia)} por día` : 'Ya no queda para gastar'}
+        </Texto>
+        <Texto variante="chico" tenue>
+          Quedan {ritmo.diasRestantes} días de este mes.
+        </Texto>
+      </View>
+    </Tarjeta>
+  )
+}
+
+/** A2: gasto de cada fondo (o tag, sin fondos) comparado con los meses anteriores. */
+export function ComparacionMeses({
+  periodo,
+  por,
+}: {
+  periodo: string
+  por?: 'fondo' | 'categoria'
+}) {
   const c = useColores()
   const identidad = useIdentidadFondo()
-  const { data: comparacion } = useComparacionMeses(periodo)
+  const { data: comparacion } = useComparacionMeses(periodo, por)
   if (!comparacion?.some((f) => f.anteriorTotal > 0 || f.promedio > 0)) return null
 
   return (

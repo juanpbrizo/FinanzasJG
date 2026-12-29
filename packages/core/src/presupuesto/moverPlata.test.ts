@@ -40,3 +40,11 @@ describe('moverPlata', () => {
     expect(errorAlMover(origenes, { ...mov, origenId: 'Casa' })).toMatch(/distintos/)
   })
 })
+
+it('sin fondos la plata sale de un solo lugar', () => {
+  expect(
+    origenesDePlata({ total_ingresos: 100, sinFondos: { libre: 60 } }, [
+      { id: 'f', nombre: 'Casa', monto_presupuestado: 40 },
+    ]),
+  ).toEqual([{ id: SIN_ASIGNAR, nombre: 'Plata disponible', disponible: 60 }])
+})

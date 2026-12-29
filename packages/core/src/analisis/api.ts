@@ -1,6 +1,9 @@
 import { getSupabase } from '../supabase'
 import type { GastoHistorico } from './comparacion'
 
+/** Que se compara: el fondo de cada gasto o su categoria (el tag, sin fondos). */
+export type AgruparPor = 'fondo' | 'categoria'
+
 /**
  * Gastos entre `desdePeriodo` y `hastaPeriodo` (inclusive), con su fondo y su
  * mes, para comparar meses entre si. Se corta arriba para no traer las cuotas
@@ -9,6 +12,7 @@ import type { GastoHistorico } from './comparacion'
 export async function obtenerGastosEntre(
   desdePeriodo: string,
   hastaPeriodo: string,
+  por: AgruparPor = 'fondo',
 ): Promise<GastoHistorico[]> {
   const supabase = getSupabase()
   const { data, error } = await supabase
@@ -16,6 +20,7 @@ export async function obtenerGastosEntre(
     .select(
       `monto, fecha_transaccion,
       categorias_mensuales!inner(
+        nombre,
         fondos_mensuales!inner(nombre, periodos_mes!inner(periodo))
       )`,
     )
@@ -25,7 +30,10 @@ export async function obtenerGastosEntre(
   if (error) throw error
   return (data ?? []).map((m) => ({
     periodo: m.categorias_mensuales.fondos_mensuales.periodos_mes.periodo,
-    fondo: m.categorias_mensuales.fondos_mensuales.nombre,
+    fondo:
+      por === 'categoria'
+        ? m.categorias_mensuales.nombre
+        : m.categorias_mensuales.fondos_mensuales.nombre,
     fecha: m.fecha_transaccion,
     monto: Number(m.monto),
   }))
