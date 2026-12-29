@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { fondosParaPasarPlata } from '@finanzasjg/core/deudas/calcular'
-import { useDeudas } from '@finanzasjg/core/deudas/hooks'
 import { formatCurrency, periodoActual } from '@finanzasjg/core/formatters'
 import {
   useFondosMensuales,
@@ -31,7 +30,6 @@ export default function PantallaTransferencia() {
   const { data: periodoData } = usePeriodo(periodo)
   const { data: resumen, isLoading: cargandoResumen } = useResumenPeriodo(periodoData?.id)
   const { data: fondos, isLoading } = useFondosMensuales(periodoData?.id)
-  const { data: deudas } = useDeudas()
   const transferir = useTransferirFondos()
   const avisar = useAviso()
   const identidad = useIdentidadFondo()
@@ -110,7 +108,7 @@ export default function PantallaTransferencia() {
       <Campo etiqueta="Pasar a">
         <Chips
           etiquetaAccesible="Hacia"
-          opciones={fondosParaPasarPlata(fondos, deudas)
+          opciones={fondosParaPasarPlata(fondos)
             .filter((f) => f.id !== origen)
             .map((f) => ({
               valor: f.id,

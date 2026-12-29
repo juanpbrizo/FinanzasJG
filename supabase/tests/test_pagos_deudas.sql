@@ -49,8 +49,7 @@ insert into ingresos (periodo_id, descripcion, monto, es_fijo, fecha)
   values (pg_temp.mes('2026-05-01'), 'Sueldo', 1500, true, '2026-05-01');
 
 -- 1. Pagar ----------------------------------------------------------------------
-insert into deudas (nombre, monto_inicial, fondo_plantilla_id)
-  select 'Prestamo', 1000, id from fondos_plantilla where nombre = 'Prestamo';
+insert into deudas (nombre, monto_inicial) values ('Prestamo', 1000);
 insert into deudas (nombre, moneda, monto_inicial) values ('Primo', 'USD', 100);
 select pg_temp.igual(pg_temp.sin_asignar('2026-05-01'), 1000, 'cargar una deuda no mueve plata');
 
@@ -122,16 +121,9 @@ select pg_temp.debe_fallar($$select borrar_pago_deuda((select id from plata_apar
 select pg_temp.debe_fallar($$select pagar_deuda(pg_temp.deuda('Primo'), pg_temp.mes('2026-05-01'), 1,
   p_cotizacion => 10)$$, '%cerrado%');
 
--- 6. Vinculo con el fondo y eliminar -----------------------------------------------------
-select pg_temp.debe_fallar($$insert into deudas (nombre, monto_inicial, fondo_plantilla_id)
-  select 'Otra', 5, id from fondos_plantilla where nombre = 'Prestamo'$$, '%deudas_fondo_uq%');
+-- 6. Eliminar --------------------------------------------------------------------
 select pg_temp.debe_fallar($$insert into deudas (nombre, monto_inicial) values (' prestamo ', 5)$$,
   '%deudas_usuario_nombre_uq%');
-update fondos_plantilla set tipo = 'gasto' where nombre = 'Prestamo';
-select pg_temp.igual((select count(fondo_plantilla_id) from v_deudas), 0, 'fondo que dejo de ser deuda');
-delete from fondos_plantilla where nombre = 'Prestamo';
-select pg_temp.igual(pg_temp.saldo('Prestamo'), 700, 'borrar el fondo no borra la deuda');
-
 insert into deudas (nombre, monto_inicial) values ('Error', 5);
 select eliminar_deuda(pg_temp.deuda('Error'));
 select pg_temp.igual((select count(*) from deudas where nombre = 'Error'), 0, 'sin pagos se borra');
@@ -148,7 +140,6 @@ select pg_temp.debe_fallar($$insert into correcciones_deuda (deuda_id, monto, fe
   values (pg_temp.deuda('Primo'), 1, '2026-06-01')$$, 'permission denied%');
 create temp table ajenos as select pg_temp.deuda('Primo') as deuda, pg_temp.mes('2026-06-01') as mes,
   (select id from plata_apartada where monto = 60) as pago,
-  (select id from fondos_plantilla where nombre = 'Casa') as fondo,
   (select id from cuentas where nombre = 'Banco') as cuenta;
 select set_config('request.jwt.claim.sub', 'd1d1d1d1-0000-4000-8000-000000000002', false);
 select pg_temp.igual((select count(*) from v_deudas), 0, 'no se ven deudas ajenas');
@@ -157,8 +148,6 @@ select pg_temp.debe_fallar('select borrar_pago_deuda(pago) from ajenos', 'No se 
 select pg_temp.debe_fallar('select corregir_deuda(deuda, 1) from ajenos', 'No se encontró la deuda.');
 select pg_temp.debe_fallar('select eliminar_deuda(deuda) from ajenos', 'No se encontró la deuda.');
 select pg_temp.debe_fallar('select pagar_deuda(deuda, mes, 1) from ajenos', '%no está armado%');
-select pg_temp.debe_fallar($$insert into deudas (nombre, monto_inicial, fondo_plantilla_id)
-  select 'X', 1, fondo from ajenos$$, '%row-level security%');
 select inicializar_periodo('2026-06-01');
 insert into ingresos (periodo_id, descripcion, monto, es_fijo, fecha)
   values (pg_temp.mes('2026-06-01'), 'Sueldo', 100, true, '2026-06-01');

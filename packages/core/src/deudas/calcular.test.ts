@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { SIN_ASIGNAR } from '../presupuesto/moverPlata'
 import {
+  armarConversion,
   cuentasParaPagar,
   errorDelPago,
   estadoDeuda,
   fondosParaPasarPlata,
-  fondosSinDeuda,
-  origenDelPago,
   pagaDeMas,
   totalDeudas,
   type Deuda,
@@ -18,14 +17,7 @@ const deuda = (cambios: Partial<Deuda> = {}): Deuda => ({
   moneda: 'ARS',
   saldo: 750,
   pagado: 250,
-  fondoPlantillaId: 'fp-1',
   ...cambios,
-})
-const fondo = (id: string, plantilla_id: string, presupuesto: number, gastado = 0) => ({
-  id,
-  plantilla_id,
-  monto_presupuestado: presupuesto,
-  categorias_mensuales: [{ movimientos: [{ monto: gastado }] }],
 })
 const origen = { id: SIN_ASIGNAR, nombre: 'Sin asignar', disponible: 500 }
 
@@ -56,28 +48,29 @@ describe('deudas', () => {
     expect(pagaDeMas(deuda(), 750.01)).toBe(true)
   })
 
-  it('propone pagar con lo separado en su fondo', () => {
-    expect(origenDelPago(deuda(), [fondo('f-1', 'fp-1', 100)])).toBe('f-1')
-    expect(origenDelPago(deuda(), [fondo('f-1', 'fp-1', 100, 100)])).toBe(SIN_ASIGNAR)
-    expect(origenDelPago(deuda({ fondoPlantillaId: null }), [fondo('f-1', 'fp-1', 9)])).toBe(
-      SIN_ASIGNAR,
-    )
-  })
-
-  it('no ofrece pasarle plata al fondo de una deuda, salvo que este pasado', () => {
-    const fondos = [fondo('f-1', 'fp-1', 100), fondo('f-2', 'fp-2', 100)]
-    expect(fondosParaPasarPlata(fondos, [deuda()]).map((f) => f.id)).toEqual(['f-2'])
-    expect(fondosParaPasarPlata([fondo('f-1', 'fp-1', 100, 150)], [deuda()])).toHaveLength(1)
-    expect(fondosParaPasarPlata(fondos, undefined)).toHaveLength(2)
-  })
-
-  it('encuentra los fondos de deuda sin monto y las cuentas que sirven', () => {
-    const plantilla = [
-      { id: 'fp-1', tipo: 'deuda' },
-      { id: 'fp-2', tipo: 'deuda' },
-      { id: 'fp-3', tipo: 'gasto' },
+  it('no ofrece pasarle plata a un fondo de deuda ni a uno convertido', () => {
+    const fondos = [
+      { id: 'f-1', tipo: 'deuda' },
+      { id: 'f-2', tipo: 'gasto' },
+      { id: 'f-3', tipo: 'gasto', convertido: true },
     ]
-    expect(fondosSinDeuda(plantilla, [deuda()]).map((f) => f.id)).toEqual(['fp-2'])
+    expect(fondosParaPasarPlata(fondos).map((f) => f.id)).toEqual(['f-2'])
+  })
+
+  it('arma una deuda por fondo o una sola con todos', () => {
+    const fondos = [{ plantilla_id: 'a' }, { plantilla_id: 'b' }]
+    const una = { nombre: 'Banco', moneda: 'ARS' as const, monto: 10 }
+    const otra = { nombre: 'Primo', moneda: 'USD' as const, monto: 5 }
+    expect(armarConversion(fondos, { a: una, b: otra }, null)).toEqual([
+      { ...una, fondos: ['a'] },
+      { ...otra, fondos: ['b'] },
+    ])
+    expect(armarConversion(fondos, { a: una, b: otra }, { ...una, monto: 99 })).toEqual([
+      { ...una, monto: 99, fondos: ['a', 'b'] },
+    ])
+  })
+
+  it('encuentra las cuentas que sirven', () => {
     const cuentas = [
       { id: 'a', activa: true, moneda: 'ARS' },
       { id: 'b', activa: true, moneda: 'USD' },

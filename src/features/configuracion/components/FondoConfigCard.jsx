@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
-import { formatEnMoneda } from '@finanzasjg/core/moneda/cotizaciones'
-import CamposDeuda from '../../deudas/components/CamposDeuda'
 import { useConfirm } from '../../../components/ui/confirmContext'
 
 /**
@@ -15,7 +13,6 @@ export default function FondoConfigCard({
   fondo,
   onDelete,
   onUpdate,
-  deuda,
   onCreateCategoria,
   onDeleteCategoria,
   isLoading,
@@ -29,8 +26,6 @@ export default function FondoConfigCard({
     monto_sugerido: String(fondo.monto_sugerido ?? ''),
     tipo: fondo.tipo,
   })
-
-  const [debe, setDebe] = useState({ moneda: 'ARS', monto: '' })
 
   const handleCrearCategoria = async (e) => {
     e.preventDefault()
@@ -48,7 +43,6 @@ export default function FondoConfigCard({
       monto_sugerido: String(fondo.monto_sugerido ?? ''),
       tipo: fondo.tipo,
     })
-    setDebe({ moneda: 'ARS', monto: '' })
     setIsEditing(true)
   }
 
@@ -56,18 +50,11 @@ export default function FondoConfigCard({
     e.preventDefault()
     const monto = Number(editData.monto_sugerido)
     if (!editData.nombre.trim() || !Number.isFinite(monto) || monto < 0) return
-    onUpdate(
-      fondo.id,
-      {
-        nombre: editData.nombre.trim(),
-        monto_sugerido: monto,
-        tipo: editData.tipo,
-      },
-      // Un fondo que ya era de deuda puede seguir sin decir cuanto se debe.
-      editData.tipo === 'deuda' && !deuda && debe.monto !== ''
-        ? { moneda: debe.moneda, monto: Number(debe.monto) }
-        : null,
-    )
+    onUpdate(fondo.id, {
+      nombre: editData.nombre.trim(),
+      monto_sugerido: monto,
+      tipo: editData.tipo,
+    })
     setIsEditing(false)
   }
 
@@ -78,7 +65,7 @@ export default function FondoConfigCard({
         : `¿Eliminar el fondo "${fondo.nombre}"?`
     const ok = await confirm({
       titulo: 'Eliminar fondo',
-      mensaje: deuda ? `${aviso} La deuda sigue en Deudas.` : aviso,
+      mensaje: aviso,
       textoConfirmar: 'Eliminar',
       peligro: true,
     })
@@ -141,12 +128,9 @@ export default function FondoConfigCard({
               <option value="gasto">Gasto</option>
               {fondo.tipo === 'ahorro' && <option value="ahorro">Ahorro</option>}
               {fondo.tipo === 'inversion' && <option value="inversion">Inversión</option>}
-              <option value="deuda">Deuda</option>
+              {fondo.tipo === 'deuda' && <option value="deuda">Deuda</option>}
             </select>
           </div>
-          {editData.tipo === 'deuda' && !deuda && (
-            <CamposDeuda valor={debe} onChange={setDebe} prefijo={`edit-${fondo.id}`} />
-          )}
           <div className="flex gap-2">
             <Button type="submit" disabled={isLoading} className="flex-1 text-sm">
               Guardar
@@ -206,13 +190,9 @@ export default function FondoConfigCard({
 
       {fondo.tipo === 'deuda' && (
         <p className="mb-4 text-sm text-slate-600">
-          {deuda ? (
-            <>Debés {formatEnMoneda(deuda.moneda, deuda.saldo)}. </>
-          ) : (
-            <>Falta cargar cuánto debés. </>
-          )}
+          Las deudas ahora tienen su sección.{' '}
           <Link to="/deudas" className="font-medium text-slate-900 underline">
-            Ver en Deudas
+            Pasar a Deudas
           </Link>
         </p>
       )}

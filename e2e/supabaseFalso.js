@@ -193,6 +193,7 @@ function datosIniciales() {
     ],
     // Por defecto no hay deudas: cada prueba agrega las suyas.
     deudas: [],
+    deudasPorConvertir: [],
     pagosDeuda: [],
     correccionesDeuda: [],
     aportesPendientes: [],
@@ -762,6 +763,30 @@ export async function instalarSupabaseFalso(context) {
         created_at: new Date().toISOString(),
       })
       cuerpo = 'aj-1'
+    } else if (ruta === '/rest/v1/rpc/fondos_deuda_por_convertir') {
+      cuerpo = datos.deudasPorConvertir
+    } else if (ruta === '/rest/v1/rpc/convertir_fondos_deuda') {
+      const { p_deudas, p_simular } = req.postDataJSON()
+      const vuelve = datos.deudasPorConvertir.reduce((t, f) => t + f.sin_gastar, 0)
+      cuerpo = {
+        periodo: PERIODO,
+        sin_asignar_antes: datos.resumen.dinero_sin_asignar,
+        sin_asignar_despues: datos.resumen.dinero_sin_asignar + vuelve,
+      }
+      if (!p_simular) {
+        datos.resumen.dinero_sin_asignar += vuelve
+        datos.deudasPorConvertir = []
+        for (const d of p_deudas)
+          if (d.monto > 0)
+            datos.deudas.push({
+              id: `d-${datos.deudas.length}`,
+              nombre: d.nombre,
+              moneda: d.moneda,
+              saldo: d.monto,
+              pagado: 0,
+              archivado_at: null,
+            })
+      }
     } else if (ruta === '/rest/v1/rpc/fondos_inversion_por_convertir') {
       cuerpo = datos.inversionesPorConvertir
     } else if (ruta === '/rest/v1/rpc/convertir_fondos_inversion') {

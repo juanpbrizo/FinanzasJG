@@ -6,8 +6,6 @@ import { useTarjetas } from '@finanzasjg/core/tarjetas/hooks'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { aPesos, NOMBRE_COTIZACION } from '@finanzasjg/core/moneda/cotizaciones'
 import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
-import { deudaDelFondo } from '@finanzasjg/core/deudas/calcular'
-import { useDeudas } from '@finanzasjg/core/deudas/hooks'
 import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
 import { buscarRegla, categoriaDelMes, patronSugerido } from '@finanzasjg/core/reglas/aplicar'
 import { useGuardarRegla, useReglas } from '@finanzasjg/core/reglas/hooks'
@@ -57,7 +55,6 @@ export default function CreateGastoModal({
   const [categoriaManual, setCategoriaManual] = useState(esEdicion)
   const [reglaAplicada, setReglaAplicada] = useState(null)
   const [recordar, setRecordar] = useState(false)
-  const { data: deudas } = useDeudas()
   const { data: cuentas } = useSaldosCuentas()
   // Una cuenta en dolares solo acepta gastos en dolares.
   const cuentasPosibles = (cuentas ?? []).filter(
@@ -95,10 +92,7 @@ export default function CreateGastoModal({
     return fondo?.categorias_mensuales ?? []
   }, [formData.fondo_id, fondos])
 
-  const deudaElegida = deudaDelFondo(
-    fondos?.find((f) => f.id === formData.fondo_id),
-    deudas,
-  )
+  const esDeuda = fondos?.find((f) => f.id === formData.fondo_id)?.tipo === 'deuda'
 
   const categoriaElegida = categoriasFiltradas.find((c) => c.id === formData.categoria_mensual_id)
   const puedeRecordar =
@@ -344,9 +338,9 @@ export default function CreateGastoModal({
                     </option>
                   ))}
                 </select>
-                {!esEdicion && deudaElegida?.saldo > 0 && (
+                {!esEdicion && esDeuda && (
                   <p className="mt-1 text-xs text-amber-800">
-                    Este gasto no baja lo que debés. Para eso usá «Pago de deuda» en el botón +.
+                    Este gasto no baja lo que debés. Para eso, abonala en Deudas.
                   </p>
                 )}
               </div>

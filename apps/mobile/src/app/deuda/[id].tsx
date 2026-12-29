@@ -46,14 +46,14 @@ export default function PantallaDeuda() {
 
   const deshacer = async (m: MovimientoDeuda) => {
     const ok = await confirmar(
-      'Borrar pago',
+      'Borrar abono',
       `La deuda sube ${enMoneda(-m.monto)} y la plata vuelve a donde estaba.`,
       'Borrar',
     )
     if (!ok) return
     try {
       await borrar.mutateAsync(m.id)
-      avisar('Pago borrado')
+      avisar('Abono borrado')
     } catch {
       // El motivo se muestra arriba de la lista.
     }
@@ -84,7 +84,7 @@ export default function PantallaDeuda() {
       </TarjetaDestacada>
       {!saldada && (
         <Boton
-          titulo="Pagar"
+          titulo="Abonar a la deuda"
           icono="checkmark-circle-outline"
           onPress={() => router.push({ pathname: '/deuda/pagar', params: { id: deuda.id } })}
         />
@@ -137,7 +137,7 @@ export default function PantallaDeuda() {
                   .join(' · ')}
                 monto={`${m.monto > 0 ? '+' : '−'} ${enMoneda(Math.abs(m.monto))}`}
                 colorMonto={m.monto < 0 ? c.okTexto : undefined}
-                accessibilityHint={m.sePuedeBorrar ? 'Borrar el pago' : undefined}
+                accessibilityHint={m.sePuedeBorrar ? 'Borrar el abono' : undefined}
                 onPress={m.sePuedeBorrar ? () => void deshacer(m) : undefined}
               />
             </View>
@@ -146,7 +146,7 @@ export default function PantallaDeuda() {
       </Tarjeta>
       {movimientos?.some((m) => m.sePuedeBorrar) && (
         <Texto variante="chico" tenue style={{ textAlign: 'center' }}>
-          Tocá un pago para borrarlo.
+          Tocá un abono para borrarlo.
         </Texto>
       )}
     </ScrollView>

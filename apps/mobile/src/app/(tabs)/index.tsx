@@ -25,6 +25,7 @@ import { gastosDelMes } from '@finanzasjg/core/tags/tags'
 import { useResumenesAPagar } from '@finanzasjg/core/tarjetas/hooks'
 import { resumenPendiente } from '@finanzasjg/core/tarjetas/resumenMes'
 import { ComparacionMeses, GastoPorDia, RitmoDelMes } from '../../componentes/AnalisisMes'
+import { AvisoConvertirDeudas } from '../../componentes/AvisoConvertirDeudas'
 import { AportesPendientes, AvisoConvertir } from '../../componentes/AvisosAhorro'
 import {
   AportesPendientesInversion,
@@ -241,6 +242,7 @@ export default function PantallaMes() {
           )}
           {!cerrado && <AvisoConvertir />}
           {!cerrado && <AvisoConvertirInversiones />}
+          {!cerrado && <AvisoConvertirDeudas />}
           {!cerrado && <AportesPendientes periodo={periodo} periodoId={periodoData.id} />}
           {!cerrado && <AportesPendientesInversion periodo={periodo} periodoId={periodoData.id} />}
 
@@ -378,6 +380,13 @@ export default function PantallaMes() {
 
           <Seccion titulo="Más del mes" />
           <Tarjeta style={{ paddingVertical: 4, gap: 0 }}>
+            <FilaAccion
+              icono="receipt-outline"
+              titulo="Deudas"
+              detalle="Cuánto debés y lo que vas abonando"
+              onPress={() => router.push({ pathname: '/cuentas', params: { seccion: 'deudas' } })}
+            />
+            <Separador />
             <FilaAccion
               icono="repeat-outline"
               titulo="Servicios y suscripciones"

@@ -73,13 +73,6 @@ export const FONDOS_SUGERIDOS: FondoSugerido[] = [
     porcentaje: 5,
     incluido: false,
   },
-  {
-    nombre: 'Deudas',
-    tipo: 'deuda',
-    categorias: ['Préstamos'],
-    porcentaje: 10,
-    incluido: false,
-  },
 ]
 
 /**

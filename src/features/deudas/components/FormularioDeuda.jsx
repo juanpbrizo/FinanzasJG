@@ -5,13 +5,13 @@ import { useConfirm } from '../../../components/ui/confirmContext'
 import Input from '../../../components/ui/Input'
 import CamposDeuda from './CamposDeuda'
 
-/** Alta de una deuda (sola o de un fondo que ya existe) y cambio de nombre. */
-export default function FormularioDeuda({ deuda, fondo, onListo }) {
+/** Alta de una deuda y cambio de nombre. */
+export default function FormularioDeuda({ deuda, onListo }) {
   const confirm = useConfirm()
   const crear = useCrearDeuda()
   const renombrar = useRenombrarDeuda()
   const eliminar = useEliminarDeuda()
-  const [nombre, setNombre] = useState(deuda?.nombre ?? fondo?.nombre ?? '')
+  const [nombre, setNombre] = useState(deuda?.nombre ?? '')
   const [debe, setDebe] = useState({ moneda: 'ARS', monto: '' })
   const [error, setError] = useState(null)
   const ocupado = crear.isPending || renombrar.isPending || eliminar.isPending
@@ -26,7 +26,6 @@ export default function FormularioDeuda({ deuda, fondo, onListo }) {
           nombre,
           moneda: debe.moneda,
           monto: Number(debe.monto),
-          fondoPlantillaId: fondo?.id,
         })
       onListo(deuda ? 'Deuda actualizada' : 'Deuda cargada')
     } catch (err) {
@@ -37,7 +36,7 @@ export default function FormularioDeuda({ deuda, fondo, onListo }) {
   const borrar = async () => {
     const ok = await confirm({
       titulo: 'Eliminar deuda',
-      mensaje: `¿Eliminar "${deuda.nombre}"? Los pagos que ya hiciste quedan en sus meses y no te devuelven plata.`,
+      mensaje: `¿Eliminar "${deuda.nombre}"? Lo que ya abonaste queda en sus meses y no te devuelve plata.`,
       textoConfirmar: 'Eliminar',
       peligro: true,
     })
@@ -55,16 +54,16 @@ export default function FormularioDeuda({ deuda, fondo, onListo }) {
       <Input
         id="deuda-nombre"
         label="A quién o qué le debés"
-        placeholder="Ej: Préstamo del banco"
+        placeholder="Ej: Préstamo del banco, o Todo lo que debo"
         value={nombre}
         onChange={(e) => setNombre(e.target.value)}
-        autoFocus={!fondo}
+        autoFocus
       />
       {!deuda && (
         <>
           <CamposDeuda valor={debe} onChange={setDebe} />
           <p className="text-xs text-slate-500">
-            Cargarla no descuenta plata del mes: solo la descuentan los pagos. Las cuotas de tus
+            Cargarla no descuenta plata del mes: solo la descuenta lo que abonás. Las cuotas de tus
             tarjetas no van acá, porque se contarían dos veces.
           </p>
         </>

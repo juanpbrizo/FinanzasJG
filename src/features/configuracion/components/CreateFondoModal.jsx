@@ -2,7 +2,6 @@ import { useState } from 'react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 import Modal from '../../../components/ui/Modal'
-import CamposDeuda from '../../deudas/components/CamposDeuda'
 
 /**
  * Modal para crear un nuevo fondo en la plantilla.
@@ -13,7 +12,6 @@ export default function CreateFondoModal({ isOpen, onClose, onSubmit, isLoading 
     monto_sugerido: '',
     tipo: 'gasto',
   })
-  const [debe, setDebe] = useState({ moneda: 'ARS', monto: '' })
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -29,13 +27,9 @@ export default function CreateFondoModal({ isOpen, onClose, onSubmit, isLoading 
         // not null de monto_sugerido. Se normaliza a 0.
         monto_sugerido: Number.parseFloat(formData.monto_sugerido) || 0,
       }
-      await onSubmit(
-        fondo,
-        fondo.tipo === 'deuda' ? { moneda: debe.moneda, monto: Number(debe.monto) } : null,
-      )
+      await onSubmit(fondo)
       // Solo se limpia si la mutacion fue exitosa, para no perder lo tipeado.
       setFormData({ nombre: '', monto_sugerido: '', tipo: 'gasto' })
-      setDebe({ moneda: 'ARS', monto: '' })
     } catch {
       // El error ya se muestra via toast en ConfiguracionPage.
     }
@@ -67,34 +61,10 @@ export default function CreateFondoModal({ isOpen, onClose, onSubmit, isLoading 
           min="0"
         />
 
-        <div>
-          <label htmlFor="tipo" className="mb-1.5 block text-sm font-medium text-slate-900">
-            Tipo
-          </label>
-          <select
-            id="tipo"
-            name="tipo"
-            className="block w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-            value={formData.tipo}
-            onChange={handleChange}
-          >
-            <option value="gasto">Gasto</option>
-            <option value="deuda">Deuda</option>
-          </select>
-          <p className="mt-1 text-xs text-slate-500">
-            Para juntar plata para algo, creá un frasco en Ahorro. Lo que invertís va en
-            Inversiones.
-          </p>
-        </div>
-
-        {formData.tipo === 'deuda' && (
-          <>
-            <CamposDeuda valor={debe} onChange={setDebe} prefijo="fondo" />
-            <p className="text-xs text-slate-500">
-              El monto sugerido es lo que separás cada mes. La deuda baja cuando la pagás.
-            </p>
-          </>
-        )}
+        <p className="text-xs text-slate-500">
+          Para juntar plata creá un frasco en Ahorro. Lo que invertís va en Inversiones y lo que
+          debés, en Deudas.
+        </p>
 
         <div className="flex gap-2 pt-2">
           <Button

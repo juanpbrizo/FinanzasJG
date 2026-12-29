@@ -14,8 +14,7 @@ import SummaryCards from './components/SummaryCards'
 import FondosList from './components/FondosList'
 import AportesPendientes from '../ahorro/components/AportesPendientes'
 import MoverPlataFrasco from '../ahorro/components/MoverPlataFrasco'
-import PagarDeuda from '../deudas/components/PagarDeuda'
-import { useDeudas } from '@finanzasjg/core/deudas/hooks'
+import { useFondosDeudaPorConvertir } from '@finanzasjg/core/deudas/hooks'
 import AportesPendientesInversion from '../inversiones/components/AportesPendientesInversion'
 import MoverPlataInversion from '../inversiones/components/MoverPlataInversion'
 import CreateGastoModal from './components/CreateGastoModal'
@@ -70,8 +69,6 @@ export default function MesPage() {
   const [pasarPlataA, setPasarPlataA] = useState(null)
   // null = cerrado; si no, { frascoId, monto } del frasco que recibe la plata.
   const [guardarEn, setGuardarEn] = useState(null)
-  const [deudaAPagar, setDeudaAPagar] = useState(null)
-  const { data: deudas } = useDeudas()
   // null = cerrado; si no, { inversionId, monto } del aporte pendiente.
   const [invertirEn, setInvertirEn] = useState(null)
   const [toast, setToast] = useState(null)
@@ -84,6 +81,7 @@ export default function MesPage() {
   const { data: frascos } = useFrascos()
   const { data: porConvertir } = useFondosPorConvertir()
   const { data: inversionesPorConvertir } = useFondosInversionPorConvertir()
+  const { data: deudasPorConvertir } = useFondosDeudaPorConvertir()
   const inicializar = useMutateInicializarPeriodo()
   const sincronizarFondos = useSincronizarFondos()
   const actualizarFondo = useActualizarFondoMensual()
@@ -434,6 +432,14 @@ export default function MesPage() {
               </Link>
             </p>
           )}
+          {!estaCerrado && deudasPorConvertir?.length > 0 && (
+            <p className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+              Las deudas ahora tienen su sección: las creás ahí y les vas abonando.{' '}
+              <Link to="/deudas" className="font-semibold underline">
+                Decí cuánto debés y pasá tus fondos de deuda
+              </Link>
+            </p>
+          )}
           {!estaCerrado && (
             <AportesPendientesInversion
               periodoId={periodoData.id}
@@ -497,11 +503,9 @@ export default function MesPage() {
               <h2 className="mb-4 text-lg font-semibold text-slate-900">Fondos del Mes</h2>
               <FondosList
                 fondos={fondos}
-                deudas={deudas}
                 onUpdatePresupuesto={handleActualizarPresupuesto}
                 onVerGastos={(fondo) => setFondoDetalleId(fondo.id)}
                 onAgregarPlata={(fondo) => setPasarPlataA(fondo.id)}
-                onPagarDeuda={(deuda) => setDeudaAPagar(deuda.id)}
                 isLocked={estaCerrado}
                 isSaving={actualizarFondo.isPending}
               />
@@ -532,19 +536,6 @@ export default function MesPage() {
                 onCancelar={() => setGuardarEn(null)}
                 onListo={(message) => {
                   setGuardarEn(null)
-                  setToast({ variant: 'success', message })
-                }}
-              />
-            </Modal>
-          )}
-          {deudaAPagar && (
-            <Modal isOpen onClose={() => setDeudaAPagar(null)} title="Pagar una deuda">
-              <PagarDeuda
-                periodoId={periodoData.id}
-                deudaId={deudaAPagar}
-                onCancelar={() => setDeudaAPagar(null)}
-                onListo={(message) => {
-                  setDeudaAPagar(null)
                   setToast({ variant: 'success', message })
                 }}
               />

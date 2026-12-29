@@ -7,7 +7,6 @@ import {
   useEliminarDeuda,
   useRenombrarDeuda,
 } from '@finanzasjg/core/deudas/hooks'
-import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
 import { useAviso } from '../../componentes/Aviso'
 import { CamposDeuda, type DebeHoy } from '../../componentes/CamposDeuda'
 import { CampoTexto, Formulario, MensajeError } from '../../componentes/Formulario'
@@ -19,33 +18,26 @@ import { volver } from '../../lib/volver'
 
 /** Nueva deuda (sola o de un fondo que ya existe) o cambio de nombre. */
 export default function PantallaEditarDeuda() {
-  const params = useLocalSearchParams<{ id?: string; fondo?: string }>()
+  const params = useLocalSearchParams<{ id?: string }>()
   const { session } = useAuth()
   const { data: deudas, isLoading } = useDeudas()
-  const { data: plantilla, isLoading: cargandoPlantilla } = useFondosPlantilla()
   if (!session) return <Redirect href="/login" />
-  if (isLoading || cargandoPlantilla) return <Cargando />
+  if (isLoading) return <Cargando />
   const original = params.id ? deudas?.find((d) => d.id === params.id) : undefined
   return (
     <>
       <Stack.Screen options={{ title: original ? 'Editar deuda' : 'Nueva deuda' }} />
-      <FormularioDeuda original={original} fondo={plantilla?.find((f) => f.id === params.fondo)} />
+      <FormularioDeuda original={original} />
     </>
   )
 }
 
-function FormularioDeuda({
-  original,
-  fondo,
-}: {
-  original?: Deuda
-  fondo?: { id: string; nombre: string }
-}) {
+function FormularioDeuda({ original }: { original?: Deuda }) {
   const crear = useCrearDeuda()
   const renombrar = useRenombrarDeuda()
   const eliminar = useEliminarDeuda()
   const avisar = useAviso()
-  const [nombre, setNombre] = useState(original?.nombre ?? fondo?.nombre ?? '')
+  const [nombre, setNombre] = useState(original?.nombre ?? '')
   const [debe, setDebe] = useState<DebeHoy>({ moneda: 'ARS', monto: '' })
   const [error, setError] = useState<string | null>(null)
   const ocupado = crear.isPending || renombrar.isPending || eliminar.isPending
@@ -59,7 +51,6 @@ function FormularioDeuda({
           nombre,
           moneda: debe.moneda,
           monto: leerMonto(debe.monto),
-          fondoPlantillaId: fondo?.id,
         })
       volver()
       avisar(original ? 'Cambios guardados' : 'Deuda cargada')
@@ -72,7 +63,7 @@ function FormularioDeuda({
     if (!original) return
     const ok = await confirmar(
       'Eliminar deuda',
-      `¿Eliminar "${original.nombre}"? Los pagos que ya hiciste quedan en sus meses y no te devuelven plata.`,
+      `¿Eliminar "${original.nombre}"? Lo que ya abonaste queda en sus meses y no te devuelve plata.`,
       'Eliminar',
     )
     if (!ok) return
@@ -115,7 +106,7 @@ function FormularioDeuda({
         <>
           <CamposDeuda valor={debe} onCambio={setDebe} />
           <Texto variante="chico" tenue>
-            Cargarla no descuenta plata del mes: solo la descuentan los pagos. Las cuotas de tus
+            Cargarla no descuenta plata del mes: solo la descuenta lo que abonás. Las cuotas de tus
             tarjetas no van acá, porque se contarían dos veces.
           </Texto>
         </>

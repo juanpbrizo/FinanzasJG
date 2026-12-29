@@ -382,7 +382,6 @@ export type Database = {
         Row: {
           archivado_at: string | null
           created_at: string
-          fondo_plantilla_id: string | null
           id: string
           moneda: string
           monto_inicial: number
@@ -393,7 +392,6 @@ export type Database = {
         Insert: {
           archivado_at?: string | null
           created_at?: string
-          fondo_plantilla_id?: string | null
           id?: string
           moneda?: string
           monto_inicial: number
@@ -403,22 +401,13 @@ export type Database = {
         Update: {
           archivado_at?: string | null
           created_at?: string
-          fondo_plantilla_id?: string | null
           id?: string
           moneda?: string
           monto_inicial?: number
           nombre?: string
           usuario_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: 'deudas_fondo_plantilla_id_fkey'
-            columns: ['fondo_plantilla_id']
-            isOneToOne: false
-            referencedRelation: 'fondos_plantilla'
-            referencedColumns: ['id']
-          },
-        ]
+        Relationships: []
       }
       fondos_mensuales: {
         Row: {
@@ -1547,7 +1536,6 @@ export type Database = {
         Row: {
           archivado_at: string | null
           created_at: string
-          fondo_plantilla_id: string | null
           id: string
           moneda: string
           monto_inicial: number
@@ -1734,6 +1722,10 @@ export type Database = {
         Args: { p_fondos: Json; p_simular?: boolean }
         Returns: Json
       }
+      convertir_fondos_deuda: {
+        Args: { p_deudas: Json; p_simular?: boolean }
+        Returns: Json
+      }
       convertir_fondos_inversion: {
         Args: { p_fondos: Json; p_simular?: boolean }
         Returns: Json
@@ -1788,6 +1780,15 @@ export type Database = {
       estado_de_periodo: {
         Args: { p_periodo_id: string }
         Returns: Database['public']['Enums']['estado_periodo']
+      }
+      fondos_deuda_por_convertir: {
+        Args: never
+        Returns: {
+          cargos: string[]
+          nombre: string
+          plantilla_id: string
+          sin_gastar: number
+        }[]
       }
       fondos_inversion_por_convertir: {
         Args: never

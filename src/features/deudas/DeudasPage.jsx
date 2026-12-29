@@ -1,8 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react'
-import { estadoDeuda, fondosSinDeuda, totalDeudas } from '@finanzasjg/core/deudas/calcular'
-import { useBorrarPagoDeuda, useDeudas, useMovimientosDeuda } from '@finanzasjg/core/deudas/hooks'
+import { estadoDeuda, totalDeudas } from '@finanzasjg/core/deudas/calcular'
+import {
+  useBorrarPagoDeuda,
+  useDeudas,
+  useFondosDeudaPorConvertir,
+  useMovimientosDeuda,
+} from '@finanzasjg/core/deudas/hooks'
 import {
   formatCurrency,
   formatDate,
@@ -10,12 +15,13 @@ import {
   periodoActual,
 } from '@finanzasjg/core/formatters'
 import { formatEnMoneda, formatUsd } from '@finanzasjg/core/moneda/cotizaciones'
-import { useFondosPlantilla, usePeriodo } from '@finanzasjg/core/presupuesto/hooks'
+import { usePeriodo } from '@finanzasjg/core/presupuesto/hooks'
 import Button from '../../components/ui/Button'
 import { useConfirm } from '../../components/ui/confirmContext'
 import Modal from '../../components/ui/Modal'
 import Spinner from '../../components/ui/Spinner'
 import Toast from '../../components/ui/Toast'
+import ConvertirFondosDeuda from './components/ConvertirFondosDeuda'
 import CorregirSaldo from './components/CorregirSaldo'
 import FormularioDeuda from './components/FormularioDeuda'
 import PagarDeuda from './components/PagarDeuda'
@@ -30,7 +36,7 @@ function Movimientos({ deuda, onError }) {
 
   const deshacer = async (m) => {
     const ok = await confirm({
-      titulo: 'Borrar pago',
+      titulo: 'Borrar abono',
       mensaje: `La deuda sube ${formatEnMoneda(deuda.moneda, -m.monto)} y la plata vuelve a donde estaba.`,
       textoConfirmar: 'Borrar',
       peligro: true,
@@ -114,7 +120,7 @@ function TarjetaDeuda({ deuda, puedePagar, onPagar, onCorregir, onEditar, onErro
       <div className="flex flex-wrap gap-2">
         {!saldada && (
           <Button size="sm" onClick={onPagar} disabled={!puedePagar}>
-            Pagar
+            Abonar a la deuda
           </Button>
         )}
         <Button size="sm" variant="secondary" onClick={onCorregir}>
@@ -139,14 +145,14 @@ const TITULOS = {
   nueva: 'Nueva deuda',
   editar: 'Editar deuda',
   corregir: 'Corregir saldo',
-  pagar: 'Pagar una deuda',
+  pagar: 'Abonar a la deuda',
 }
 
 /** Deudas: cuánto se debe y cuánto se pagó. */
 export default function DeudasPage() {
   const periodo = periodoActual()
   const { data: deudas, isLoading, error } = useDeudas()
-  const { data: plantilla } = useFondosPlantilla()
+  const { data: porConvertir } = useFondosDeudaPorConvertir()
   const { data: periodoData, isLoading: cargandoPeriodo } = usePeriodo(periodo)
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState(null)
@@ -168,7 +174,6 @@ export default function DeudasPage() {
   const puedePagar = Boolean(periodoData) && periodoData.estado !== 'cerrado'
   const total = totalDeudas(deudas)
   const hayDolares = deudas.some((d) => d.moneda === 'USD')
-  const sinMonto = fondosSinDeuda(plantilla, deudas)
 
   return (
     <div className="space-y-6">
@@ -180,25 +185,19 @@ export default function DeudasPage() {
         </Button>
       </div>
 
-      {sinMonto.map((f) => (
-        <div
-          key={f.id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900"
-        >
-          <p>
-            Tenés el fondo de deuda «{f.nombre}». Decí cuánto debés para que baje con cada pago.
-          </p>
-          <Button size="sm" onClick={() => setModal({ tipo: 'nueva', fondo: f })}>
-            Cargar cuánto debo
-          </Button>
-        </div>
-      ))}
+      {porConvertir?.length > 0 && (
+        <ConvertirFondosDeuda
+          key={porConvertir.map((f) => `${f.plantilla_id}:${f.sin_gastar}`).join()}
+          fondos={porConvertir}
+          onListo={listo}
+        />
+      )}
 
       {deudas.length > 0 && !cargandoPeriodo && !puedePagar && (
         <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
           {periodoData
-            ? `${formatMonthLabel(periodo)} está cerrado: reabrilo para registrar pagos.`
-            : `Todavía no armaste ${formatMonthLabel(periodo)}: hacelo para registrar pagos.`}{' '}
+            ? `${formatMonthLabel(periodo)} está cerrado: reabrilo para poder abonar.`
+            : `Todavía no armaste ${formatMonthLabel(periodo)}: hacelo para poder abonar.`}{' '}
           <Link to={`/mes/${periodo}`} className="font-medium underline">
             Ir al mes
           </Link>
@@ -208,8 +207,9 @@ export default function DeudasPage() {
       {deudas.length === 0 ? (
         <div className="rounded-lg bg-slate-50 p-6 text-sm text-slate-600">
           Cargá lo que debés, en pesos o en dólares, por ejemplo un préstamo o plata que te
-          prestaron. Cada pago baja la deuda y se descuenta de lo disponible del mes. Las cuotas de
-          tus tarjetas ya están en Tarjetas.
+          prestaron. Podés cargar una por cada cosa o una sola con todo. Cada vez que abonás, baja
+          lo que debés y se descuenta de lo disponible del mes. Las cuotas de tus tarjetas ya están
+          en Tarjetas.
         </div>
       ) : (
         <>
@@ -253,7 +253,7 @@ export default function DeudasPage() {
           ) : modal.tipo === 'corregir' ? (
             <CorregirSaldo deuda={modal.deuda} onListo={listo} />
           ) : (
-            <FormularioDeuda deuda={modal.deuda} fondo={modal.fondo} onListo={listo} />
+            <FormularioDeuda deuda={modal.deuda} onListo={listo} />
           )}
         </Modal>
       )}

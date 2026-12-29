@@ -17,14 +17,14 @@ const TIPOS: { valor: Tipo; etiqueta: string }[] = [
   { valor: 'gasto', etiqueta: 'Gasto' },
   { valor: 'ingreso', etiqueta: 'Ingreso' },
   { valor: 'cuotas', etiqueta: 'En cuotas' },
-  { valor: 'deuda', etiqueta: 'Pago de deuda' },
+  { valor: 'deuda', etiqueta: 'Abonar deuda' },
   { valor: 'ahorro', etiqueta: 'Ahorro' },
   { valor: 'inversion', etiqueta: 'Invertir' },
 ]
 
 /**
  * Lo que abre el + central: cargar un gasto, un ingreso o una compra en cuotas y,
- * si hay deudas, frascos o inversiones, pagar una deuda o poner plata en ellos.
+ * si hay deudas, frascos o inversiones, abonar a una deuda o poner plata en ellos.
  */
 export default function PantallaCargar() {
   const params = useLocalSearchParams<{ tipo?: Tipo }>()

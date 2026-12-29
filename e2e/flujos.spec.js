@@ -473,7 +473,6 @@ const PRESTAMO = {
   moneda: 'ARS',
   saldo: 80000,
   pagado: 20000,
-  fondo_plantilla_id: null,
   archivado_at: null,
 }
 
@@ -482,7 +481,7 @@ test('cargar una deuda, pagarla con el botón + y borrar el pago', async ({ page
   // Sin deudas, el + no ofrece pagarlas.
   await page.getByRole('button', { name: 'Cargar gasto' }).click()
   await expect(page.getByRole('radio', { name: 'Ingreso' })).toBeVisible()
-  await expect(page.getByRole('radio', { name: 'Pago de deuda' })).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: 'Abonar deuda' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Cancelar' }).click()
 
   await page.getByRole('button', { name: 'Nueva deuda' }).click()
@@ -497,10 +496,10 @@ test('cargar una deuda, pagarla con el botón + y borrar el pago', async ({ page
   })
 
   await page.getByRole('button', { name: 'Cargar gasto' }).click()
-  await page.getByRole('radio', { name: 'Pago de deuda' }).click()
+  await page.getByRole('radio', { name: 'Abonar deuda' }).click()
   await page.getByLabel('Monto').fill('30000')
-  await page.getByRole('button', { name: 'Registrar pago' }).click()
-  await expect(page.getByText(/Pagaste .*30\.000,00 de Préstamo\. Te quedan/)).toBeVisible()
+  await page.getByRole('button', { name: 'Abonar', exact: true }).click()
+  await expect(page.getByText(/Abonaste .*30\.000,00 a Préstamo\. Te quedan/)).toBeVisible()
   const [pago] = escrituras('/rest/v1/rpc/pagar_deuda')
   expect(pago.cuerpo).toMatchObject({ p_periodo_id: 'p-1', p_monto: 30000 })
   expect(pago.cuerpo.p_fondo_id).toBeUndefined()
@@ -516,13 +515,13 @@ test('cargar una deuda, pagarla con el botón + y borrar el pago', async ({ page
 test('pagar de más ofrece pagar solo lo que falta', async ({ page }) => {
   backend.datos.deudas.push({ ...PRESTAMO })
   await page.goto('#/deudas')
-  await page.getByRole('button', { name: 'Pagar', exact: true }).click()
+  await page.getByRole('button', { name: 'Abonar a la deuda' }).click()
   await page.getByLabel('Monto').fill('90000')
-  await page.getByRole('button', { name: 'Registrar pago' }).click()
+  await page.getByRole('button', { name: 'Abonar', exact: true }).click()
   await expect(page.getByText(/Es más de lo que debés/)).toBeVisible()
   expect(escrituras('/rest/v1/rpc/pagar_deuda')).toHaveLength(0)
 
-  await page.getByRole('button', { name: 'Pagar solo lo que falta' }).click()
+  await page.getByRole('button', { name: 'Abonar solo lo que falta' }).click()
   await expect(page.getByText('¡Deuda saldada!')).toBeVisible()
   expect(escrituras('/rest/v1/rpc/pagar_deuda')[0].cuerpo.p_monto).toBe(80000)
 })
@@ -530,18 +529,18 @@ test('pagar de más ofrece pagar solo lo que falta', async ({ page }) => {
 test('pagar en pesos una deuda en dólares desde un fondo', async ({ page }) => {
   backend.datos.deudas.push({ ...PRESTAMO, moneda: 'USD', saldo: 100, pagado: 0 })
   await page.goto('#/deudas')
-  await page.getByRole('button', { name: 'Pagar', exact: true }).click()
+  await page.getByRole('button', { name: 'Abonar a la deuda' }).click()
   await page.getByLabel('Monto en dólares').fill('50')
   await page.getByLabel('Cotización').fill('1500')
   await expect(page.getByText(/Se descuentan .*75\.000,00/)).toBeVisible()
   // En Casa quedan 60.000: no alcanza y no se registra.
   await page.getByLabel('De dónde sale').selectOption('f-casa')
-  await page.getByRole('button', { name: 'Registrar pago' }).click()
+  await page.getByRole('button', { name: 'Abonar', exact: true }).click()
   await expect(page.getByText(/No alcanza: en Casa hay/)).toBeVisible()
   expect(escrituras('/rest/v1/rpc/pagar_deuda')).toHaveLength(0)
 
   await page.getByLabel('Monto en dólares').fill('20')
-  await page.getByRole('button', { name: 'Registrar pago' }).click()
+  await page.getByRole('button', { name: 'Abonar', exact: true }).click()
   await expect(page.getByText(/Te quedan .*80,00/)).toBeVisible()
   expect(escrituras('/rest/v1/rpc/pagar_deuda')[0].cuerpo).toMatchObject({
     p_monto: 20,
@@ -566,44 +565,58 @@ test('corregir el saldo de una deuda por intereses', async ({ page }) => {
   })
 })
 
-test('crear un fondo de deuda pide cuánto se debe', async ({ page }) => {
+test('deuda ya no es un tipo de fondo', async ({ page }) => {
   await page.goto('#/configuracion')
   await page.getByRole('button', { name: 'Crear fondo' }).click()
+  await expect(page.getByLabel('Nombre del Fondo')).toBeVisible()
+  await expect(page.getByLabel('Tipo')).toHaveCount(0)
   await page.getByLabel('Nombre del Fondo').fill('Auto')
-  await page.getByLabel('Tipo').selectOption('deuda')
-  await page.getByRole('button', { name: 'Crear Fondo', exact: true }).last().click()
-  await expect(page.getByText('Poné cuánto debés hoy.')).toBeVisible()
-  expect(escrituras('/rest/v1/fondos_plantilla')).toHaveLength(0)
-
-  await page.getByLabel(/Cuánto debés hoy/).fill('500000')
   await page.getByRole('button', { name: 'Crear Fondo', exact: true }).last().click()
   await expect(page.getByText('Fondo creado')).toBeVisible()
-  expect(escrituras('/rest/v1/deudas')[0].cuerpo).toMatchObject({
+  expect([escrituras('/rest/v1/fondos_plantilla')[0].cuerpo].flat()[0]).toMatchObject({
     nombre: 'Auto',
-    monto_inicial: 500000,
+    tipo: 'gasto',
   })
 })
 
-test('el mes muestra lo que se debe en el fondo de la deuda y deja pagarla', async ({ page }) => {
+test('un fondo de deuda no recibe plata y lleva a la sección Deudas', async ({ page }) => {
   backend.datos.fondos.push({
-    id: 'f-auto',
-    plantilla_id: 'fp-auto',
-    nombre: 'Auto',
+    id: 'f-banco',
+    plantilla_id: 'fp-banco',
+    nombre: 'Banco',
     tipo: 'deuda',
     monto_presupuestado: 40000,
     periodo_id: 'p-1',
     categorias_mensuales: [],
   })
-  backend.datos.deudas.push({ ...PRESTAMO, nombre: 'Auto', fondo_plantilla_id: 'fp-auto' })
+  backend.datos.deudasPorConvertir = [
+    { plantilla_id: 'fp-banco', nombre: 'Banco', sin_gastar: 40000, cargos: [] },
+    { plantilla_id: 'fp-primo', nombre: 'Primo', sin_gastar: 10000, cargos: [] },
+  ]
   await page.goto(`#/mes/${PERIODO}`)
-  await expect(page.getByText(/Debés .*80\.000,00/)).toBeVisible()
-  await page.getByRole('button', { name: 'Pagar Auto' }).click()
-  // Propone sacarla de lo que ese fondo ya tiene separado.
-  await expect(page.getByLabel('De dónde sale')).toHaveValue('f-auto')
-  await page.getByLabel('Monto').fill('40000')
-  await page.getByRole('button', { name: 'Registrar pago' }).click()
-  await expect(page.getByText(/− \$\s?40\.000,00 que pagaste de deudas/)).toBeVisible()
-  expect(escrituras('/rest/v1/rpc/pagar_deuda')[0].cuerpo.p_fondo_id).toBe('f-auto')
+  await expect(page.getByRole('link', { name: 'Pasar a Deudas' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Agregar plata a Casa' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Agregar plata a Banco' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Agregar plata a Casa' }).click()
+  await expect(page.locator('#transferencia-fondo-destino option[value="f-casa"]')).toHaveCount(1)
+  await expect(page.locator('#transferencia-fondo-destino option[value="f-banco"]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  await page.goto('#/deudas')
+  await page.getByRole('button', { name: 'Ver cómo queda' }).click()
+  await expect(page.getByText(/Poné cuánto debés hoy\. Si ya está paga/)).toBeVisible()
+  await page.getByRole('radio', { name: 'Una sola con todo' }).check()
+  await page.getByLabel(/Cuánto debés hoy/).fill('300000')
+  await page.getByRole('button', { name: 'Ver cómo queda' }).click()
+  await expect(page.getByText('Así queda')).toBeVisible()
+  await page.getByRole('button', { name: 'Pasar a Deudas' }).click()
+  await expect(page.getByText('Listo, tus deudas ya están en su sección')).toBeVisible()
+  await expect(page.getByRole('article').getByText(/300\.000,00/)).toBeVisible()
+  const pedidos = escrituras('/rest/v1/rpc/convertir_fondos_deuda')
+  expect(pedidos.map((p) => p.cuerpo.p_simular)).toEqual([true, false])
+  expect(pedidos[1].cuerpo.p_deudas).toEqual([
+    { nombre: 'Mis deudas', moneda: 'ARS', monto: 300000, fondos: ['fp-banco', 'fp-primo'] },
+  ])
 })
 
 test('ajustar el capital muestra la TNA real y descuenta la inflación', async ({ page }) => {

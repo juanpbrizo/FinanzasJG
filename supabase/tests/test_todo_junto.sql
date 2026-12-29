@@ -54,8 +54,7 @@ select pg_temp.igual(pg_temp.sin_asignar(pg_temp.este()), 400, 'sueldo menos fon
 
 insert into frascos (nombre, aporte_automatico) values ('Viaje', 50);
 insert into inversiones (nombre, moneda, tna_estimada, aporte_automatico) values ('Bono', 'USD', 8, 1);
-insert into deudas (nombre, monto_inicial, fondo_plantilla_id)
-  select 'Banco', 500, id from fondos_plantilla where nombre = 'Préstamo';
+insert into deudas (nombre, monto_inicial) values ('Banco', 500);
 select mover_plata_frasco(id, pg_temp.mes(pg_temp.este()), 100) from frascos;
 select mover_plata_inversion(id, pg_temp.mes(pg_temp.este()), 1, null, 100, 'mep') from inversiones;
 select pg_temp.igual(pg_temp.sin_asignar(pg_temp.este()), 200, 'menos frasco e inversion');

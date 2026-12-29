@@ -27,7 +27,6 @@ export function useMovimientosDeuda(deudaId: string | undefined) {
 }
 
 export const useCrearDeuda = () => useMutacionDeuda(api.crearDeuda)
-export const useGuardarFondoConDeuda = () => useMutacionDeuda(api.guardarFondoConDeuda)
 export const useRenombrarDeuda = () =>
   useMutacionDeuda(({ id, nombre }: { id: string; nombre: string }) =>
     api.renombrarDeuda(id, nombre),
@@ -39,3 +38,20 @@ export const useCorregirDeuda = () =>
 export const useEliminarDeuda = () => useMutacionDeuda(api.eliminarDeuda)
 export const usePagarDeuda = () => useMutacionDeuda(api.pagarDeuda)
 export const useBorrarPagoDeuda = () => useMutacionDeuda(api.borrarPagoDeuda)
+
+export function useFondosDeudaPorConvertir() {
+  return useQuery({
+    queryKey: ['deudas', 'por_convertir'],
+    queryFn: api.obtenerFondosDeudaPorConvertir,
+  })
+}
+
+/** Cómo quedaría el mes al pasar los fondos. No guarda nada. */
+export function useSimularConversionDeuda() {
+  return useMutation({
+    mutationFn: (deudas: api.Conversion) => api.convertirFondosDeuda(deudas, true),
+  })
+}
+
+export const useConvertirFondosDeuda = () =>
+  useMutacionDeuda((deudas: api.Conversion) => api.convertirFondosDeuda(deudas, false))

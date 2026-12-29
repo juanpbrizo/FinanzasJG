@@ -1,15 +1,14 @@
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
-import { estadoDeuda, fondosSinDeuda, totalDeudas } from '@finanzasjg/core/deudas/calcular'
+import { estadoDeuda, totalDeudas } from '@finanzasjg/core/deudas/calcular'
 import { useDeudas } from '@finanzasjg/core/deudas/hooks'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { formatEnMoneda, formatUsd } from '@finanzasjg/core/moneda/cotizaciones'
-import { useFondosPlantilla } from '@finanzasjg/core/presupuesto/hooks'
 import { useIdentidadFondo } from '../lib/identidad'
 import { useColores } from '../lib/tema'
+import { AvisoConvertirDeudas } from './AvisoConvertirDeudas'
 import {
   BarraConsumo,
-  Boton,
   Cargando,
   IconoTile,
   Monto,
@@ -24,7 +23,6 @@ export function MisDeudas() {
   const c = useColores()
   const identidad = useIdentidadFondo()
   const { data: deudas, isLoading, error, refetch, isRefetching } = useDeudas()
-  const { data: plantilla } = useFondosPlantilla()
 
   if (isLoading) return <Cargando />
   if (error) return <Texto style={{ color: c.peligro }}>{(error as Error).message}</Texto>
@@ -37,24 +35,12 @@ export function MisDeudas() {
       contentContainerStyle={{ gap: 14, paddingBottom: 32 }}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
     >
-      {fondosSinDeuda(plantilla, deudas).map((f) => (
-        <Tarjeta key={f.id}>
-          <Texto>
-            Tenés el fondo de deuda «{f.nombre}». Decí cuánto debés para que baje con cada pago.
-          </Texto>
-          <Boton
-            titulo="Cargar cuánto debo"
-            variante="suave"
-            compacto
-            onPress={() => router.push({ pathname: '/deuda/editar', params: { fondo: f.id } })}
-          />
-        </Tarjeta>
-      ))}
+      <AvisoConvertirDeudas />
       {lista.length === 0 ? (
         <Vacio
           icono="receipt-outline"
           titulo="¿Debés plata?"
-          detalle="Cargá un préstamo o lo que te prestaron, en pesos o en dólares. Cada pago baja la deuda y se descuenta del mes. Las cuotas de tus tarjetas ya están en Tarjetas."
+          detalle="Cargá un préstamo o lo que te prestaron, en pesos o en dólares. Podés cargar una por cada cosa o una sola con todo. Lo que abonás baja la deuda y se descuenta del mes. Las cuotas de tus tarjetas ya están en Tarjetas."
           accion="Cargar una deuda"
           onAccion={() => router.push('/deuda/editar')}
         />
@@ -84,7 +70,7 @@ export function MisDeudas() {
               <Pressable
                 key={d.id}
                 accessibilityRole="button"
-                accessibilityHint="Pagar o ver los movimientos"
+                accessibilityHint="Abonar o ver los movimientos"
                 onPress={() => router.push({ pathname: '/deuda/[id]', params: { id: d.id } })}
                 style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
               >

@@ -1,23 +1,18 @@
 import { useState } from 'react'
 import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
-import {
-  cuentasParaPagar,
-  errorDelPago,
-  origenDelPago,
-  pagaDeMas,
-} from '@finanzasjg/core/deudas/calcular'
+import { cuentasParaPagar, errorDelPago, pagaDeMas } from '@finanzasjg/core/deudas/calcular'
 import { useDeudas, usePagarDeuda } from '@finanzasjg/core/deudas/hooks'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { pesosDelPase } from '@finanzasjg/core/frascos/calcular'
 import { formatEnMoneda, NOMBRE_COTIZACION } from '@finanzasjg/core/moneda/cotizaciones'
 import { useCotizaciones } from '@finanzasjg/core/moneda/hooks'
 import { useFondosMensuales, useResumenPeriodo } from '@finanzasjg/core/presupuesto/hooks'
-import { origenesDePlata } from '@finanzasjg/core/presupuesto/moverPlata'
+import { origenesDePlata, SIN_ASIGNAR } from '@finanzasjg/core/presupuesto/moverPlata'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 import Selector from '../../ahorro/components/Selector'
 
-/** Paga una deuda desde "sin asignar" o un fondo. Baja lo que se debe. */
+/** Abona a una deuda desde "sin asignar" o un fondo. Baja lo que se debe. */
 export default function PagarDeuda({ periodoId, deudaId = '', onListo, onCancelar }) {
   const { data: todas } = useDeudas()
   const { data: resumen } = useResumenPeriodo(periodoId)
@@ -28,8 +23,7 @@ export default function PagarDeuda({ periodoId, deudaId = '', onListo, onCancela
 
   const [elegida, setElegida] = useState(deudaId)
   const [monto, setMonto] = useState('')
-  // null = todavia no lo toco: se usa la sugerencia.
-  const [origenElegido, setOrigenElegido] = useState(null)
+  const [origenId, setOrigenId] = useState(SIN_ASIGNAR)
   const [tipoCotizacion, setTipoCotizacion] = useState('mep')
   const [cotizacionManual, setCotizacionManual] = useState('')
   const [cuentaId, setCuentaId] = useState('')
@@ -47,7 +41,6 @@ export default function PagarDeuda({ periodoId, deudaId = '', onListo, onCancela
   )
   const pesos = enDolares ? pesosDelPase('USD', Number(monto), cotizacion) : null
   const origenes = origenesDePlata(resumen, fondos)
-  const origenId = origenElegido ?? origenDelPago(deuda, fondos)
   const cuentasPosibles = cuentasParaPagar(cuentas, deuda?.moneda)
 
   const cambiar = (poner) => (e) => {
@@ -84,11 +77,11 @@ export default function PagarDeuda({ periodoId, deudaId = '', onListo, onCancela
       const queda = Math.round((deuda.saldo - valor) * 100) / 100
       onListo(
         queda > 0
-          ? `Pagaste ${formatEnMoneda(deuda.moneda, valor)} de ${deuda.nombre}. Te quedan ${formatEnMoneda(deuda.moneda, queda)}`
+          ? `Abonaste ${formatEnMoneda(deuda.moneda, valor)} a ${deuda.nombre}. Te quedan ${formatEnMoneda(deuda.moneda, queda)}`
           : `Terminaste de pagar ${deuda.nombre}`,
       )
     } catch (err) {
-      setError(err?.message ?? 'No se pudo registrar el pago')
+      setError(err?.message ?? 'No se pudo registrar el abono')
     }
   }
 
@@ -109,10 +102,7 @@ export default function PagarDeuda({ periodoId, deudaId = '', onListo, onCancela
         id="deuda"
         label="Deuda"
         value={deuda?.id ?? ''}
-        onChange={(e) => {
-          setOrigenElegido(null)
-          cambiar(setElegida)(e)
-        }}
+        onChange={cambiar(setElegida)}
         disabled={Boolean(deudaId)}
       >
         <option value="">Elegí una deuda</option>
@@ -177,7 +167,7 @@ export default function PagarDeuda({ periodoId, deudaId = '', onListo, onCancela
         id="deuda-origen"
         label="De dónde sale"
         value={origenId}
-        onChange={cambiar(setOrigenElegido)}
+        onChange={cambiar(setOrigenId)}
       >
         {origenes.map((o) => (
           <option key={o.id} value={o.id} disabled={o.disponible <= 0}>
@@ -189,7 +179,7 @@ export default function PagarDeuda({ periodoId, deudaId = '', onListo, onCancela
       {cuentasPosibles.length > 0 && (
         <Selector
           id="deuda-cuenta"
-          label="Cuenta con la que pagás (opcional)"
+          label="Cuenta de la que sale (opcional)"
           value={cuentaId}
           onChange={cambiar(setCuentaId)}
         >
@@ -224,7 +214,7 @@ export default function PagarDeuda({ periodoId, deudaId = '', onListo, onCancela
             {formatEnMoneda(deuda.moneda, deuda.saldo)}.
           </p>
           <Button size="sm" onClick={() => enviar(deuda.saldo)} isLoading={pagar.isPending}>
-            Pagar solo lo que falta
+            Abonar solo lo que falta
           </Button>
         </div>
       ) : (
@@ -233,7 +223,7 @@ export default function PagarDeuda({ periodoId, deudaId = '', onListo, onCancela
             Cancelar
           </Button>
           <Button type="submit" isLoading={pagar.isPending}>
-            Registrar pago
+            Abonar
           </Button>
         </div>
       )}

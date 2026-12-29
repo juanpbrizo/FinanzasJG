@@ -101,7 +101,7 @@ test('con fondos, Análisis también muestra el gasto por categoría', async ({ 
   await expect(grafico.getByText('100 %')).toBeVisible()
 })
 
-test('sin fondos, pagar una deuda baja la plata disponible', async ({ page }) => {
+test('sin fondos, abonar a una deuda baja la plata disponible', async ({ page }) => {
   backend.datos.usaFondos = false
   await page.goto('#/deudas')
   await page.getByRole('button', { name: 'Nueva deuda' }).click()
@@ -109,10 +109,10 @@ test('sin fondos, pagar una deuda baja la plata disponible', async ({ page }) =>
   await page.getByLabel(/Cuánto debés hoy/).fill('80000')
   await page.getByRole('button', { name: 'Cargar deuda' }).click()
   await page.getByRole('button', { name: 'Cargar gasto' }).click()
-  await page.getByRole('radio', { name: 'Pago de deuda' }).click()
+  await page.getByRole('radio', { name: 'Abonar deuda' }).click()
   await page.getByLabel('Monto').fill('30000')
-  await page.getByRole('button', { name: 'Registrar pago' }).click()
-  await expect(page.getByText(/Pagaste .*30\.000,00 de Préstamo/)).toBeVisible()
+  await page.getByRole('button', { name: 'Abonar', exact: true }).click()
+  await expect(page.getByText(/Abonaste .*30\.000,00 a Préstamo/)).toBeVisible()
 
   await page.goto(`#/mes/${PERIODO}`)
   // Eran 260.000: baja el pago y se dice a dónde fue.

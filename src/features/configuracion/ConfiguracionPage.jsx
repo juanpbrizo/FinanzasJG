@@ -21,7 +21,6 @@ import {
   useEliminarFondoPlantilla,
   useFondosPlantilla,
 } from '@finanzasjg/core/presupuesto/hooks'
-import { useDeudas, useGuardarFondoConDeuda } from '@finanzasjg/core/deudas/hooks'
 import {
   useTarjetas,
   useCrearTarjeta,
@@ -42,8 +41,6 @@ export default function ConfiguracionPage() {
   const { data: fondos, isLoading: fondosLoading, error: fondosError } = useFondosPlantilla()
   const crearFondo = useCrearFondoPlantilla()
   const actualizarFondo = useActualizarFondoPlantilla()
-  const guardarFondoConDeuda = useGuardarFondoConDeuda()
-  const { data: deudas } = useDeudas()
   const crearCategoria = useCrearCategoriaPlantilla()
   const eliminarFondo = useEliminarFondoPlantilla()
   const eliminarCategoria = useEliminarCategoriaPlantilla()
@@ -100,13 +97,10 @@ export default function ConfiguracionPage() {
       <CreateFondoModal
         isOpen={showCreateFondoModal}
         onClose={() => setShowCreateFondoModal(false)}
-        onSubmit={(fondo, deuda) => {
-          const opciones = mutationOptions('Fondo creado', { closeModal: true })
-          return deuda
-            ? guardarFondoConDeuda.mutateAsync({ fondo, deuda }, opciones)
-            : crearFondo.mutateAsync(fondo, opciones)
-        }}
-        isLoading={crearFondo.isPending || guardarFondoConDeuda.isPending}
+        onSubmit={(fondo) =>
+          crearFondo.mutateAsync(fondo, mutationOptions('Fondo creado', { closeModal: true }))
+        }
+        isLoading={crearFondo.isPending}
       />
 
       {/* Listado */}
@@ -116,14 +110,13 @@ export default function ConfiguracionPage() {
             <FondoConfigCard
               key={fondo.id}
               fondo={fondo}
-              deuda={deudas?.find((d) => d.fondoPlantillaId === fondo.id)}
               onDelete={(id) => eliminarFondo.mutate(id, mutationOptions('Fondo eliminado'))}
-              onUpdate={(id, payload, deuda) => {
-                const opciones = mutationOptions('Fondo actualizado')
-                if (deuda)
-                  guardarFondoConDeuda.mutate({ fondoId: id, fondo: payload, deuda }, opciones)
-                else actualizarFondo.mutate({ fondoId: id, payload }, opciones)
-              }}
+              onUpdate={(id, payload) =>
+                actualizarFondo.mutate(
+                  { fondoId: id, payload },
+                  mutationOptions('Fondo actualizado'),
+                )
+              }
               onCreateCategoria={(data) =>
                 crearCategoria.mutate(data, mutationOptions('Categoría creada'))
               }
@@ -133,7 +126,6 @@ export default function ConfiguracionPage() {
               isLoading={
                 crearFondo.isPending ||
                 actualizarFondo.isPending ||
-                guardarFondoConDeuda.isPending ||
                 crearCategoria.isPending ||
                 eliminarFondo.isPending ||
                 eliminarCategoria.isPending

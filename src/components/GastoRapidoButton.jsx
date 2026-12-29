@@ -124,7 +124,7 @@ export default function GastoRapidoButton() {
         ['gasto', 'Gasto'],
         ['ingreso', 'Ingreso'],
         ['cuotas', 'En cuotas'],
-        ...(deudas?.some((d) => d.saldo > 0) ? [['deuda', 'Pago de deuda']] : []),
+        ...(deudas?.some((d) => d.saldo > 0) ? [['deuda', 'Abonar deuda']] : []),
         ...(frascos?.length ? [['frasco', 'Ahorro']] : []),
         ...(inversiones?.length ? [['inversion', 'Invertir']] : []),
       ]}
@@ -141,7 +141,7 @@ export default function GastoRapidoButton() {
         title={
           cerrado
             ? 'El mes está cerrado'
-            : 'Cargar gasto, ingreso, cuotas, pago de deuda, ahorro o inversión'
+            : 'Cargar gasto, ingreso, cuotas, abono a una deuda, ahorro o inversión'
         }
         className="fixed bottom-24 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-50 sm:bottom-6 sm:right-6"
       >
@@ -201,7 +201,7 @@ export default function GastoRapidoButton() {
             {selector}
             <CompraEnCuotas onListo={listo} />
           </Modal>
-          <Modal isOpen={tipo === 'deuda'} onClose={cerrar} title="Pagar una deuda">
+          <Modal isOpen={tipo === 'deuda'} onClose={cerrar} title="Abonar a una deuda">
             {selector}
             <PagarDeuda periodoId={periodoData.id} onListo={listo} onCancelar={cerrar} />
           </Modal>

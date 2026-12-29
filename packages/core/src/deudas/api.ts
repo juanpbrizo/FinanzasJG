@@ -1,13 +1,8 @@
 import type { Moneda, TipoCotizacionGasto } from '../moneda/cotizaciones'
-import {
-  actualizarFondoPlantilla,
-  crearFondoPlantilla,
-  eliminarFondoPlantilla,
-} from '../presupuesto/api'
 import { SIN_ASIGNAR } from '../presupuesto/moverPlata'
 import { getSupabase } from '../supabase'
-import type { NuevaFila } from '../tipos'
-import type { Deuda } from './calcular'
+import type { Json } from '../database.types'
+import type { armarConversion, Deuda } from './calcular'
 
 /** Deudas en uso, en el orden en que se cargaron. */
 export async function obtenerDeudas(): Promise<Deuda[]> {
@@ -23,7 +18,6 @@ export async function obtenerDeudas(): Promise<Deuda[]> {
     moneda: d.moneda === 'USD' ? 'USD' : 'ARS',
     saldo: Number(d.saldo),
     pagado: Number(d.pagado),
-    fondoPlantillaId: d.fondo_plantilla_id,
   }))
 }
 
@@ -32,7 +26,6 @@ export interface DatosDeuda {
   moneda: Moneda
   /** Lo que se debe hoy, en la moneda de la deuda. */
   monto: number
-  fondoPlantillaId?: string | null
 }
 
 function validarDeuda(datos: Pick<DatosDeuda, 'nombre' | 'monto'>) {
@@ -43,48 +36,17 @@ function validarDeuda(datos: Pick<DatosDeuda, 'nombre' | 'monto'>) {
 /** El nombre repetido llega como un error de la base que no se entiende. */
 function errorAlGuardar(error: { code?: string; message: string }) {
   if (error.code !== '23505') return error
-  return new Error(
-    error.message.includes('deudas_fondo_uq')
-      ? 'Ese fondo ya tiene una deuda cargada.'
-      : 'Ya tenés una deuda con ese nombre.',
-  )
+  return new Error('Ya tenés una deuda con ese nombre.')
 }
 
 export async function crearDeuda(datos: DatosDeuda) {
   validarDeuda(datos)
-  const { error } = await getSupabase()
-    .from('deudas')
-    .insert({
-      nombre: datos.nombre.trim(),
-      moneda: datos.moneda,
-      monto_inicial: datos.monto,
-      fondo_plantilla_id: datos.fondoPlantillaId ?? null,
-    })
+  const { error } = await getSupabase().from('deudas').insert({
+    nombre: datos.nombre.trim(),
+    moneda: datos.moneda,
+    monto_inicial: datos.monto,
+  })
   if (error) throw errorAlGuardar(error)
-}
-
-/** Guarda un fondo de deuda de la plantilla junto con lo que se debe. */
-export async function guardarFondoConDeuda({
-  fondoId,
-  fondo,
-  deuda,
-}: {
-  /** Sin id se crea un fondo nuevo. */
-  fondoId?: string
-  fondo: NuevaFila<'fondos_plantilla'>
-  deuda: Pick<DatosDeuda, 'moneda' | 'monto'>
-}) {
-  validarDeuda({ nombre: fondo.nombre, monto: deuda.monto })
-  const guardado = fondoId
-    ? await actualizarFondoPlantilla(fondoId, fondo)
-    : await crearFondoPlantilla(fondo)
-  try {
-    await crearDeuda({ ...deuda, nombre: fondo.nombre, fondoPlantillaId: guardado.id })
-  } catch (e) {
-    // Que no quede un fondo nuevo sin su deuda: al reintentar se repetiria.
-    if (!fondoId) await eliminarFondoPlantilla(guardado.id)
-    throw e
-  }
 }
 
 export async function renombrarDeuda(id: string, nombre: string) {
@@ -182,7 +144,7 @@ export async function obtenerMovimientosDeuda(deudaId: string): Promise<Movimien
       creado: p.created_at,
       monto: -Number(p.monto_original ?? p.monto),
       pesos: p.moneda === 'USD' ? Number(p.monto) : null,
-      titulo: p.fondos_mensuales ? `Pagaste desde ${p.fondos_mensuales.nombre}` : 'Pagaste',
+      titulo: p.fondos_mensuales ? `Abonaste desde ${p.fondos_mensuales.nombre}` : 'Abonaste',
       nota: p.nota,
       sePuedeBorrar: p.periodos_mes?.estado !== 'cerrado',
     })),
@@ -205,4 +167,37 @@ export async function obtenerMovimientosDeuda(deudaId: string): Promise<Movimien
 export async function borrarPagoDeuda(id: string) {
   const { error } = await getSupabase().rpc('borrar_pago_deuda', { p_id: id })
   if (error) throw error
+}
+
+/** Fondos de deuda que todavía no se pasaron a la sección Deudas. */
+export async function obtenerFondosDeudaPorConvertir() {
+  const { data, error } = await getSupabase().rpc('fondos_deuda_por_convertir')
+  if (error) throw error
+  return (data ?? []).map((f) => ({
+    ...f,
+    sin_gastar: Number(f.sin_gastar),
+    cargos: f.cargos ?? [],
+  }))
+}
+export type FondoDeudaPorConvertir = Awaited<
+  ReturnType<typeof obtenerFondosDeudaPorConvertir>
+>[number]
+
+export type Conversion = ReturnType<typeof armarConversion>
+
+/** Pasa los fondos a deudas. Con `simular` devuelve los números sin guardar. */
+export async function convertirFondosDeuda(deudas: Conversion, simular: boolean) {
+  if (deudas.some((d) => !(d.monto >= 0))) {
+    throw new Error('Poné cuánto debés hoy. Si ya está paga o ya la cargaste, poné 0.')
+  }
+  const { data, error } = await getSupabase().rpc('convertir_fondos_deuda', {
+    p_deudas: deudas as unknown as Json,
+    p_simular: simular,
+  })
+  if (error) throw error
+  return data as unknown as {
+    periodo: string | null
+    sin_asignar_antes: number
+    sin_asignar_despues: number
+  }
 }

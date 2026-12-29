@@ -156,7 +156,7 @@ function RootLayout() {
                   />
                   <Stack.Screen
                     name="deuda/pagar"
-                    options={{ ...modal, title: 'Pagar una deuda' }}
+                    options={{ ...modal, title: 'Abonar a la deuda' }}
                   />
                   <Stack.Screen
                     name="convertir-ahorro"
@@ -178,6 +178,10 @@ function RootLayout() {
                   <Stack.Screen
                     name="simulador"
                     options={{ headerShown: true, title: 'Simulador' }}
+                  />
+                  <Stack.Screen
+                    name="convertir-deudas"
+                    options={{ ...modal, title: 'Pasar fondos a Deudas' }}
                   />
                   <Stack.Screen
                     name="convertir-inversiones"

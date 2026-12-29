@@ -1,6 +1,4 @@
-import { deudaDelFondo } from '@finanzasjg/core/deudas/calcular'
-import { useDeudas } from '@finanzasjg/core/deudas/hooks'
-import { detalleMoneda, formatEnMoneda } from '@finanzasjg/core/moneda/cotizaciones'
+import { detalleMoneda } from '@finanzasjg/core/moneda/cotizaciones'
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router'
@@ -11,6 +9,7 @@ import {
   useFondosMensuales,
   usePeriodo,
 } from '@finanzasjg/core/presupuesto/hooks'
+import { AvisoConvertirDeudas } from '../../componentes/AvisoConvertirDeudas'
 import { useAviso } from '../../componentes/Aviso'
 import { CampoMonto, MensajeError } from '../../componentes/Formulario'
 import {
@@ -41,7 +40,6 @@ export default function PantallaFondo() {
   const { session } = useAuth()
   const { data: periodoData } = usePeriodo(periodo)
   const { data: fondos, isLoading } = useFondosMensuales(periodoData?.id)
-  const { data: deudas } = useDeudas()
   const actualizar = useActualizarFondoMensual()
   const [presupuesto, setPresupuesto] = useState<string | null>(null)
   const [editandoPresupuesto, setEditandoPresupuesto] = useState(false)
@@ -63,9 +61,7 @@ export default function PantallaFondo() {
   // Un fondo ya convertido queda solo para ver los gastos que tuvo.
   // La línea de servicios sigue sola a lo que se cobra.
   const cerrado = periodoData?.estado === 'cerrado' || fondo.convertido || fondo.de_servicios
-  const deuda = deudaDelFondo(fondo, deudas)
-  // Un fondo de deuda pasado necesita plata; si no, lo que toca es pagarla.
-  const pagaDeuda = !!deuda && e.disponible >= 0
+  const esDeuda = fondo.tipo === 'deuda'
   const valorCampo = presupuesto ?? montoParaEditar(fondo.monto_presupuestado)
   const cambioPresupuesto =
     presupuesto !== null && leerMonto(presupuesto) !== Number(fondo.monto_presupuestado)
@@ -115,13 +111,6 @@ export default function PantallaFondo() {
         <Texto variante="chico" style={{ color: c.textoSuave }}>
           Gastaste {formatCurrency(e.gastado)} de {formatCurrency(e.presupuesto)}
         </Texto>
-        {deuda && (
-          <Texto variante="chico" style={{ color: c.textoSuave }}>
-            {deuda.saldo > 0
-              ? `De ${deuda.nombre} debés ${formatEnMoneda(deuda.moneda, deuda.saldo)}`
-              : 'Deuda saldada'}
-          </Texto>
-        )}
         {!cerrado && (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
@@ -134,20 +123,7 @@ export default function PantallaFondo() {
                 }
               />
             </View>
-            {pagaDeuda ? (
-              deuda.saldo > 0 && (
-                <View style={{ flex: 1 }}>
-                  <Boton
-                    titulo="Pagar deuda"
-                    variante="secundario"
-                    compacto
-                    onPress={() =>
-                      router.push({ pathname: '/deuda/pagar', params: { id: deuda.id, periodo } })
-                    }
-                  />
-                </View>
-              )
-            ) : (
+            {!esDeuda && (
               <View style={{ flex: 1 }}>
                 <Boton
                   titulo="Pasar plata"
@@ -167,6 +143,7 @@ export default function PantallaFondo() {
         )}
       </View>
 
+      {esDeuda && !fondo.convertido && <AvisoConvertirDeudas />}
       {fondo.de_servicios && (
         <Tarjeta style={{ paddingVertical: 4 }}>
           <FilaAccion
@@ -181,12 +158,14 @@ export default function PantallaFondo() {
         <Texto tenue>
           {fondo.tipo === 'inversion'
             ? 'Ahora lo ves en Mi plata › Inversiones.'
-            : 'Ahora es un frasco: lo ves en Mi plata › Ahorro.'}
+            : esDeuda
+              ? 'Ahora la deuda se ve en Mi plata › Deudas.'
+              : 'Ahora es un frasco: lo ves en Mi plata › Ahorro.'}
         </Texto>
       )}
 
       <Tarjeta style={{ paddingVertical: 4 }}>
-        {cerrado ? (
+        {cerrado || esDeuda ? (
           <View style={{ minHeight: 56, justifyContent: 'center' }}>
             <Texto variante="subtitulo" style={{ fontSize: 15 }}>
               Presupuesto del mes: {formatCurrency(e.presupuesto)}

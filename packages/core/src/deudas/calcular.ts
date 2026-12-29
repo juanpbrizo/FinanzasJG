@@ -1,7 +1,7 @@
 import { pesosDelPase } from '../frascos/calcular'
 import { formatEnMoneda, type Moneda } from '../moneda/cotizaciones'
-import { estadoFondo, fondosVigentes, type FondoConMovimientos } from '../presupuesto/estadoFondo'
-import { faltanteDelFondo, SIN_ASIGNAR, type OrigenPlata } from '../presupuesto/moverPlata'
+import { fondosVigentes, type FondoConMovimientos } from '../presupuesto/estadoFondo'
+import type { OrigenPlata } from '../presupuesto/moverPlata'
 
 export interface Deuda {
   id: string
@@ -10,8 +10,6 @@ export interface Deuda {
   /** Lo que falta pagar, en la moneda de la deuda. */
   saldo: number
   pagado: number
-  /** Fondo de la plantilla que le separa plata cada mes. */
-  fondoPlantillaId: string | null
 }
 
 const centavos = (n: number) => Math.round(n * 100) / 100
@@ -27,7 +25,7 @@ export function estadoDeuda(deuda: Pick<Deuda, 'saldo' | 'pagado' | 'moneda'>) {
       ? '¡Deuda saldada!'
       : deuda.pagado > 0
         ? `Ya pagaste ${formatEnMoneda(deuda.moneda, deuda.pagado)}.`
-        : 'Todavía no registraste pagos.',
+        : 'Todavía no abonaste nada.',
   }
 }
 
@@ -60,47 +58,29 @@ export function errorDelPago(deuda: Deuda | undefined, pago: Pago): string | nul
 /** Se quiere pagar mas de lo que se debe. */
 export const pagaDeMas = (deuda: Deuda | undefined, monto: number) => !!deuda && monto > deuda.saldo
 
-type FondoDelMes = FondoConMovimientos & { id: string; plantilla_id?: string | null }
-
-/** La deuda a la que un fondo del mes le separa plata. */
-export function deudaDelFondo(
-  fondo: { plantilla_id?: string | null } | null | undefined,
-  deudas: Deuda[] | null | undefined,
-): Deuda | undefined {
-  if (!fondo?.plantilla_id) return undefined
-  return deudas?.find((d) => d.fondoPlantillaId === fondo.plantilla_id)
-}
-
-/** De donde conviene que salga el pago: de lo separado en su fondo, si tiene. */
-export function origenDelPago(
-  deuda: Deuda | undefined,
-  fondos: FondoDelMes[] | null | undefined,
-): string {
-  const fondo = deuda?.fondoPlantillaId
-    ? fondosVigentes(fondos).find((f) => f.plantilla_id === deuda.fondoPlantillaId)
-    : undefined
-  return fondo && estadoFondo(fondo).disponible > 0 ? fondo.id : SIN_ASIGNAR
-}
-
-/**
- * Fondos a los que tiene sentido pasarles plata. A una deuda se le paga, que ademas
- * la baja; su fondo solo recibe plata si esta pasado.
- */
-export function fondosParaPasarPlata<F extends FondoDelMes>(
+/** Fondos a los que se les puede pasar plata. A uno de deuda no: las deudas se abonan. */
+export function fondosParaPasarPlata<F extends FondoConMovimientos & { tipo?: string }>(
   fondos: F[] | null | undefined,
-  deudas: Deuda[] | null | undefined,
 ): F[] {
-  return fondosVigentes(fondos).filter((f) => !deudaDelFondo(f, deudas) || faltanteDelFondo(f) > 0)
+  return fondosVigentes(fondos).filter((f) => f.tipo !== 'deuda')
 }
 
-/** Fondos de deuda de la plantilla que todavia no dicen cuanto se debe. */
-export function fondosSinDeuda<F extends { id: string; tipo: string }>(
-  plantilla: F[] | null | undefined,
-  deudas: Deuda[] | null | undefined,
-): F[] {
-  return (plantilla ?? []).filter(
-    (f) => f.tipo === 'deuda' && !deudas?.some((d) => d.fondoPlantillaId === f.id),
-  )
+/** Lo que la persona escribe al pasar sus fondos de deuda a la seccion. */
+export interface DeudaAPasar {
+  nombre: string
+  moneda: Moneda
+  monto: number
+}
+
+/** Una deuda por fondo o, con `unida`, una sola que junta todos. */
+export function armarConversion(
+  fondos: { plantilla_id: string }[],
+  porFondo: Record<string, DeudaAPasar>,
+  unida: DeudaAPasar | null,
+) {
+  return unida
+    ? [{ ...unida, fondos: fondos.map((f) => f.plantilla_id) }]
+    : fondos.map((f) => ({ ...porFondo[f.plantilla_id], fondos: [f.plantilla_id] }))
 }
 
 /** Cuentas desde las que se puede pagar: una en dolares solo paga dolares. */

@@ -1,12 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
 import { useSaldosCuentas } from '@finanzasjg/core/cuentas/hooks'
-import {
-  cuentasParaPagar,
-  errorDelPago,
-  origenDelPago,
-  pagaDeMas,
-} from '@finanzasjg/core/deudas/calcular'
+import { cuentasParaPagar, errorDelPago, pagaDeMas } from '@finanzasjg/core/deudas/calcular'
 import { useDeudas, usePagarDeuda } from '@finanzasjg/core/deudas/hooks'
 import { formatCurrency, formatMonthLabel, periodoActual } from '@finanzasjg/core/formatters'
 import { pesosDelPase } from '@finanzasjg/core/frascos/calcular'
@@ -37,7 +32,7 @@ import { useIdentidadFondo } from '../../lib/identidad'
 import { leerMonto, montoParaEditar } from '../../lib/monto'
 import { volver } from '../../lib/volver'
 
-/** Paga una deuda desde "sin asignar" o un fondo. Baja lo que se debe. */
+/** Abona a una deuda desde "sin asignar" o un fondo. Baja lo que se debe. */
 export default function PantallaPagarDeuda({ cabecera }: { cabecera?: ReactNode }) {
   const params = useLocalSearchParams<{ id?: string; periodo?: string }>()
   const periodo = params.periodo ?? periodoActual()
@@ -54,8 +49,7 @@ export default function PantallaPagarDeuda({ cabecera }: { cabecera?: ReactNode 
 
   const [elegida, setElegida] = useState(params.id ?? '')
   const [monto, setMonto] = useState('')
-  // null = todavia no lo toco: se usa la sugerencia.
-  const [origenElegido, setOrigenElegido] = useState<string | null>(null)
+  const [origenId, setOrigenId] = useState<string>(SIN_ASIGNAR)
   const [tipoCotizacion, setTipoCotizacion] = useState<TipoCotizacionGasto>('mep')
   const [cotizacionManual, setCotizacionManual] = useState('')
   const [cuentaId, setCuentaId] = useState('')
@@ -66,7 +60,7 @@ export default function PantallaPagarDeuda({ cabecera }: { cabecera?: ReactNode 
   if (!session) return <Redirect href="/login" />
   if (isLoading || cargandoPeriodo) return <Cargando />
 
-  const titulo = <Stack.Screen options={{ title: 'Pagar una deuda' }} />
+  const titulo = <Stack.Screen options={{ title: 'Abonar a la deuda' }} />
   const deudas = (todas ?? []).filter((d) => d.saldo > 0 || d.id === params.id)
   if (!periodoData || periodoData.estado === 'cerrado' || deudas.length === 0) {
     return (
@@ -77,8 +71,8 @@ export default function PantallaPagarDeuda({ cabecera }: { cabecera?: ReactNode 
           {deudas.length === 0
             ? 'No te queda ninguna deuda por pagar.'
             : periodoData
-              ? `${formatMonthLabel(periodo)} está cerrado: reabrilo para registrar pagos.`
-              : `Todavía no armaste ${formatMonthLabel(periodo)}: hacelo para registrar pagos.`}
+              ? `${formatMonthLabel(periodo)} está cerrado: reabrilo para poder abonar.`
+              : `Todavía no armaste ${formatMonthLabel(periodo)}: hacelo para poder abonar.`}
         </Texto>
       </Formulario>
     )
@@ -94,7 +88,6 @@ export default function PantallaPagarDeuda({ cabecera }: { cabecera?: ReactNode 
       : (cotizaciones?.[tipoCotizacion]?.valor ?? NaN)
   const pesos = enDolares ? pesosDelPase('USD', leerMonto(monto), cotizacion) : null
   const origenes = origenesDePlata(resumen, fondos)
-  const origenId = origenElegido ?? origenDelPago(deuda, fondos)
   const origen = origenes.find((o) => o.id === origenId)
   const cuentasPosibles = cuentasParaPagar(cuentas, deuda?.moneda)
 
@@ -127,7 +120,7 @@ export default function PantallaPagarDeuda({ cabecera }: { cabecera?: ReactNode 
       const queda = Math.round((deuda.saldo - valor) * 100) / 100
       avisar(
         queda > 0
-          ? `Pagaste ${formatEnMoneda(deuda.moneda, valor)}. Te quedan ${formatEnMoneda(deuda.moneda, queda)}`
+          ? `Abonaste ${formatEnMoneda(deuda.moneda, valor)}. Te quedan ${formatEnMoneda(deuda.moneda, queda)}`
           : `Terminaste de pagar ${deuda.nombre}`,
       )
     } catch (e) {
@@ -145,14 +138,14 @@ export default function PantallaPagarDeuda({ cabecera }: { cabecera?: ReactNode 
             {formatEnMoneda(deuda.moneda, deuda.saldo)}.
           </Texto>
           <Boton
-            titulo="Pagar solo lo que falta"
+            titulo="Abonar solo lo que falta"
             desactivado={pagar.isPending}
             onPress={() => void enviar(deuda.saldo)}
           />
         </>
       ) : (
         <Boton
-          titulo={pagar.isPending ? 'Guardando…' : 'Registrar pago'}
+          titulo={pagar.isPending ? 'Guardando…' : 'Abonar'}
           desactivado={pagar.isPending}
           onPress={() => void enviar(leerMonto(monto))}
         />
@@ -185,10 +178,7 @@ export default function PantallaPagarDeuda({ cabecera }: { cabecera?: ReactNode 
               identidad: identidad(d.nombre),
             }))}
             valor={deuda?.id ?? ''}
-            onCambio={(v) => {
-              setOrigenElegido(null)
-              alCambiar(setElegida)(v)
-            }}
+            onCambio={alCambiar(setElegida)}
           />
           {deuda && (
             <Texto variante="chico" tenue>
@@ -234,7 +224,7 @@ export default function PantallaPagarDeuda({ cabecera }: { cabecera?: ReactNode 
             identidad: o.id === SIN_ASIGNAR ? undefined : identidad(o.nombre),
           }))}
           valor={origenId}
-          onCambio={alCambiar(setOrigenElegido)}
+          onCambio={alCambiar(setOrigenId)}
         />
         {origen && (
           <Texto variante="chico" tenue>
@@ -243,7 +233,7 @@ export default function PantallaPagarDeuda({ cabecera }: { cabecera?: ReactNode 
         )}
       </Campo>
       {cuentasPosibles.length > 0 && (
-        <Campo etiqueta="Cuenta con la que pagás (opcional)">
+        <Campo etiqueta="Cuenta de la que sale (opcional)">
           <Chips
             etiquetaAccesible="Cuenta"
             opciones={[

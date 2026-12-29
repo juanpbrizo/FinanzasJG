@@ -1,8 +1,7 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Check, Pencil, Plus, X } from 'lucide-react'
 import { formatCurrency } from '@finanzasjg/core/formatters'
-import { deudaDelFondo } from '@finanzasjg/core/deudas/calcular'
-import { formatEnMoneda } from '@finanzasjg/core/moneda/cotizaciones'
 import { estadoFondo } from '@finanzasjg/core/presupuesto/estadoFondo'
 
 const COLOR_BARRA = {
@@ -11,13 +10,17 @@ const COLOR_BARRA = {
   excedido: 'bg-red-500',
 }
 
+const AHORA_ES = {
+  ahorro: 'Ahora es un frasco: lo ves en Ahorro.',
+  inversion: 'Ahora lo ves en Inversiones.',
+  deuda: 'Ahora la deuda se ve en Deudas.',
+}
+
 function FondoCard({
   fondo,
-  deuda,
   onUpdatePresupuesto,
   onVerGastos,
   onAgregarPlata,
-  onPagarDeuda,
   isLocked: mesCerrado,
   isSaving,
 }) {
@@ -29,8 +32,7 @@ function FondoCard({
 
   const { gastado: gastoTotal, presupuesto, disponible, porcentaje, nivel } = estadoFondo(fondo)
 
-  // Un fondo de deuda pasado necesita plata; si no, lo que toca es pagarla.
-  const pagaDeuda = Boolean(deuda) && disponible >= 0
+  const esDeuda = fondo.tipo === 'deuda'
 
   const abrirEdicion = () => {
     setValor(String(presupuesto))
@@ -50,15 +52,14 @@ function FondoCard({
         <div className="min-w-0 flex-1">
           <h4 className="font-semibold text-slate-900">{fondo.nombre}</h4>
           {fondo.convertido && (
-            <p className="text-xs text-slate-500">{fondo.tipo === 'inversion'
-                ? 'Ahora lo ves en Inversiones.'
-                : 'Ahora es un frasco: lo ves en Ahorro.'}</p>
+            <p className="text-xs text-slate-500">{AHORA_ES[fondo.tipo] ?? AHORA_ES.ahorro}</p>
           )}
-          {deuda && (
+          {esDeuda && !fondo.convertido && (
             <p className="text-xs text-slate-500">
-              {deuda.saldo > 0
-                ? `Debés ${formatEnMoneda(deuda.moneda, deuda.saldo)}`
-                : 'Deuda saldada'}
+              Las deudas ahora tienen su sección.{' '}
+              <Link to="/deudas" className="font-medium underline">
+                Pasar a Deudas
+              </Link>
             </p>
           )}
           {fondo.de_servicios && (
@@ -87,17 +88,7 @@ function FondoCard({
           >
             {fondo.tipo}
           </button>
-          {!isLocked && pagaDeuda && deuda.saldo > 0 && (
-            <button
-              type="button"
-              onClick={() => onPagarDeuda?.(deuda)}
-              aria-label={`Pagar ${deuda.nombre}`}
-              className="rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white hover:bg-slate-700"
-            >
-              Pagar deuda
-            </button>
-          )}
-          {!isLocked && !pagaDeuda && (
+          {!isLocked && !esDeuda && (
             <button
               type="button"
               onClick={() => onAgregarPlata?.(fondo)}
@@ -108,7 +99,7 @@ function FondoCard({
               Agregar plata
             </button>
           )}
-          {!isLocked && !isEditing && (
+          {!isLocked && !esDeuda && !isEditing && (
             <button
               type="button"
               onClick={abrirEdicion}
@@ -205,11 +196,9 @@ function FondoCard({
 
 export default function FondosList({
   fondos,
-  deudas,
   onUpdatePresupuesto,
   onVerGastos,
   onAgregarPlata,
-  onPagarDeuda,
   isLocked,
   isSaving,
 }) {
@@ -228,11 +217,9 @@ export default function FondosList({
         <FondoCard
           key={fondo.id}
           fondo={fondo}
-          deuda={deudaDelFondo(fondo, deudas)}
           onUpdatePresupuesto={onUpdatePresupuesto}
           onVerGastos={onVerGastos}
           onAgregarPlata={onAgregarPlata}
-          onPagarDeuda={onPagarDeuda}
           isLocked={isLocked}
           isSaving={isSaving}
         />
