@@ -230,6 +230,7 @@ export type Database = {
       }
       fondos_mensuales: {
         Row: {
+          ahorro_arrastrado: number
           created_at: string
           id: string
           monto_presupuestado: number
@@ -241,6 +242,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ahorro_arrastrado?: number
           created_at?: string
           id?: string
           monto_presupuestado?: number
@@ -251,6 +253,7 @@ export type Database = {
           tipo?: Database['public']['Enums']['tipo_fondo']
         }
         Update: {
+          ahorro_arrastrado?: number
           created_at?: string
           id?: string
           monto_presupuestado?: number
