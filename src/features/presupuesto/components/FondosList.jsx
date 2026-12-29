@@ -14,9 +14,11 @@ function FondoCard({
   onUpdatePresupuesto,
   onVerGastos,
   onAgregarPlata,
-  isLocked,
+  isLocked: mesCerrado,
   isSaving,
 }) {
+  // Un fondo que ya es un frasco queda solo para ver los gastos que tuvo.
+  const isLocked = mesCerrado || fondo.convertido
   const [isEditing, setIsEditing] = useState(false)
   const [valor, setValor] = useState('')
 
@@ -39,6 +41,9 @@ function FondoCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h4 className="font-semibold text-slate-900">{fondo.nombre}</h4>
+          {fondo.convertido && (
+            <p className="text-xs text-slate-500">Ahora es un frasco: lo ves en Ahorro.</p>
+          )}
           <p className="mt-2 text-sm">
             <span className="text-slate-900 font-medium">{formatCurrency(presupuesto)}</span>
             <span className="text-slate-600"> - </span>

@@ -9,6 +9,7 @@ import {
   formatMonthLabel,
   periodoActual,
 } from '@finanzasjg/core/formatters'
+import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import { useFondosMensuales, useIngresos, usePeriodo } from '@finanzasjg/core/presupuesto/hooks'
 import { useReglas } from '@finanzasjg/core/reglas/hooks'
 import { buscarRegla, categoriaDelMes } from '@finanzasjg/core/reglas/aplicar'
@@ -406,7 +407,10 @@ export default function PantallaImportar() {
                 <>
                   <Chips
                     etiquetaAccesible="Fondo"
-                    opciones={(fondos ?? []).map((fo) => ({ valor: fo.id, etiqueta: fo.nombre }))}
+                    opciones={fondosVigentes(fondos).map((fo) => ({
+                      valor: fo.id,
+                      etiqueta: fo.nombre,
+                    }))}
                     valor={
                       fondoEditando ??
                       (fondos ?? []).find((fo) =>

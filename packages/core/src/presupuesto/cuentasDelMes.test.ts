@@ -22,6 +22,18 @@ describe('cuentasDelMes', () => {
     expect(c.origenArrastre).toBe('meses anteriores')
   })
 
+  it('lo guardado en frascos no esta disponible, y lo que se saca vuelve', () => {
+    const mes = { total_ingresos: 1000, saldo_arrastrado: 200, total_presupuestado: 500 }
+    expect(cuentasDelMes({ ...mes, total_apartado: '300.00' })).toMatchObject({
+      disponible: 900,
+      sinAsignar: 400,
+    })
+    expect(cuentasDelMes({ ...mes, total_apartado: -100 })).toMatchObject({
+      disponible: 1300,
+      sinAsignar: 800,
+    })
+  })
+
   it('sin resumen da todo en cero', () => {
     expect(cuentasDelMes(null)).toMatchObject({ disponible: 0, sinAsignar: 0, quedaGastar: 0 })
   })

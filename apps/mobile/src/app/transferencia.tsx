@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { formatCurrency, periodoActual } from '@finanzasjg/core/formatters'
+import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
   useFondosMensuales,
   usePeriodo,
@@ -107,7 +108,7 @@ export default function PantallaTransferencia() {
       <Campo etiqueta="Pasar a">
         <Chips
           etiquetaAccesible="Hacia"
-          opciones={(fondos ?? [])
+          opciones={fondosVigentes(fondos)
             .filter((f) => f.id !== origen)
             .map((f) => ({
               valor: f.id,

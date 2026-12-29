@@ -130,6 +130,19 @@ function RootLayout() {
                     options={{ headerShown: true, title: 'Cuenta' }}
                   />
                   <Stack.Screen name="cuenta/editar" options={{ ...modal, title: 'Cuenta' }} />
+                  <Stack.Screen
+                    name="frasco/[id]"
+                    options={{ headerShown: true, title: 'Frasco' }}
+                  />
+                  <Stack.Screen name="frasco/editar" options={{ ...modal, title: 'Frasco' }} />
+                  <Stack.Screen
+                    name="frasco/mover"
+                    options={{ ...modal, title: 'Guardar en un frasco' }}
+                  />
+                  <Stack.Screen
+                    name="convertir-ahorro"
+                    options={{ ...modal, title: 'Pasar ahorros a frascos' }}
+                  />
                   <Stack.Screen name="reglas" options={{ headerShown: true, title: 'Reglas' }} />
                   <Stack.Screen name="meta" options={{ ...modal, title: 'Meta' }} />
                   <Stack.Screen name="mover-plata" options={{ ...modal, title: 'Transferir' }} />

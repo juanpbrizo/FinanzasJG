@@ -107,9 +107,7 @@ export default function FondoConfigCard({
             type="number"
             label="Monto sugerido"
             value={editData.monto_sugerido}
-            onChange={(e) =>
-              setEditData((prev) => ({ ...prev, monto_sugerido: e.target.value }))
-            }
+            onChange={(e) => setEditData((prev) => ({ ...prev, monto_sugerido: e.target.value }))}
             step="0.01"
             min="0"
           />
@@ -127,7 +125,7 @@ export default function FondoConfigCard({
               onChange={(e) => setEditData((prev) => ({ ...prev, tipo: e.target.value }))}
             >
               <option value="gasto">Gasto</option>
-              <option value="ahorro">Ahorro</option>
+              {fondo.tipo === 'ahorro' && <option value="ahorro">Ahorro</option>}
               <option value="inversion">Inversión</option>
               <option value="deuda">Deuda</option>
             </select>
@@ -234,11 +232,7 @@ export default function FondoConfigCard({
             autoFocus
           />
           <div className="flex gap-2">
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="flex-1 text-sm"
-            >
+            <Button type="submit" disabled={isLoading} className="flex-1 text-sm">
               Guardar
             </Button>
             <Button

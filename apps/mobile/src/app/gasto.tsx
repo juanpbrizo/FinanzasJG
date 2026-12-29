@@ -18,6 +18,7 @@ import {
 } from '@finanzasjg/core/reglas/aplicar'
 import { useGuardarRegla, useReglas } from '@finanzasjg/core/reglas/hooks'
 import { validarGasto, type DatosGasto } from '@finanzasjg/core/presupuesto/api'
+import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
   useActualizarGasto,
   useCrearGasto,
@@ -88,7 +89,7 @@ export default function PantallaGasto({ cabecera }: { cabecera?: ReactNode }) {
   const periodo = params.periodo ?? periodoActual()
   const { session } = useAuth()
   const { data: periodoData } = usePeriodo(periodo)
-  const { data: fondos, isLoading } = useFondosMensuales(periodoData?.id)
+  const { data: todos, isLoading } = useFondosMensuales(periodoData?.id)
   // undefined: todavia leyendo; null: no hay ultimo gasto guardado.
   const [ultimo, setUltimo] = useState<UltimoGasto | null | undefined>(undefined)
 
@@ -100,10 +101,11 @@ export default function PantallaGasto({ cabecera }: { cabecera?: ReactNode }) {
   if (isLoading || ultimo === undefined) return <Cargando />
 
   const editando = !!params.id
-  const original = buscarGasto(fondos, params.id)
+  const original = buscarGasto(todos, params.id)
+  const fondos = fondosVigentes(todos, original?.fondo.id)
   const titulo = <Stack.Screen options={{ title: editando ? 'Editar gasto' : 'Cargar gasto' }} />
 
-  if (!fondos?.length) {
+  if (!fondos.length) {
     return (
       <Formulario>
         {titulo}

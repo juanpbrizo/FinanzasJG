@@ -9,6 +9,7 @@ import {
   formatDate,
   formatMonthLabel,
 } from '@finanzasjg/core/formatters'
+import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import { useFondosMensuales, useIngresos, usePeriodo } from '@finanzasjg/core/presupuesto/hooks'
 import { useReglas } from '@finanzasjg/core/reglas/hooks'
 import { buscarRegla, categoriaDelMes } from '@finanzasjg/core/reglas/aplicar'
@@ -447,7 +448,7 @@ export default function ImportarPage() {
                           aria-label={`Categoría de ${f.descripcion}`}
                         >
                           <option value="">Elegí…</option>
-                          {(fondos ?? []).map((fondo) => (
+                          {fondosVigentes(fondos).map((fondo) => (
                             <optgroup key={fondo.id} label={fondo.nombre}>
                               {(fondo.categorias_mensuales ?? []).map((c) => (
                                 <option key={c.id} value={c.id}>

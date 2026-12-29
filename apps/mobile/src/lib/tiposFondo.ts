@@ -1,3 +1,4 @@
+/** Ahorro solo queda para los fondos viejos: ahora se ahorra en frascos. */
 export const TIPOS_FONDO = [
   { valor: 'gasto', etiqueta: 'Gasto' },
   { valor: 'ahorro', etiqueta: 'Ahorro' },

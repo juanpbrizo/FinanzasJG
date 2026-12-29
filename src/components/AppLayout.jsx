@@ -1,5 +1,14 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { BarChart3, CalendarDays, CreditCard, Repeat, Search, Settings, Wallet } from 'lucide-react'
+import {
+  BarChart3,
+  CalendarDays,
+  CreditCard,
+  PiggyBank,
+  Repeat,
+  Search,
+  Settings,
+  Wallet,
+} from 'lucide-react'
 import Button from './ui/Button'
 import BotonTema from './BotonTema'
 import GastoRapidoButton from './GastoRapidoButton'
@@ -15,6 +24,7 @@ function links() {
     { to: `/mes/${periodo}`, label: 'Mes', corto: 'Mes', Icono: CalendarDays },
     { to: '/movimientos', label: 'Movimientos', corto: 'Buscar', Icono: Search },
     { to: '/cuentas', label: 'Cuentas', corto: 'Cuentas', Icono: Wallet },
+    { to: '/ahorro', label: 'Ahorro', corto: 'Ahorro', Icono: PiggyBank },
     { to: '/tarjetas', label: 'Tarjetas', corto: 'Tarjetas', Icono: CreditCard },
     { to: '/suscripciones', label: 'Suscripciones', corto: 'Suscrip.', Icono: Repeat },
     { to: '/configuracion', label: 'Configuración', corto: 'Ajustes', Icono: Settings },
@@ -28,7 +38,7 @@ function linkClass({ isActive }) {
 }
 
 function linkClassMobile({ isActive }) {
-  return `flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors ${
+  return `flex flex-col items-center gap-0.5 rounded-md py-1.5 text-[10px] font-medium transition-colors ${
     isActive ? 'text-slate-900' : 'text-slate-500'
   }`
 }
@@ -82,7 +92,7 @@ export default function AppLayout() {
         aria-label="Navegación principal"
         className="sm:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-7 gap-0.5 px-1 py-1">
+        <div className="grid grid-cols-8 px-0.5 py-1">
           {LINKS.map(({ to, label, corto, Icono }) => (
             <NavLink key={to} to={to} className={linkClassMobile} aria-label={label}>
               <Icono className="h-5 w-5" aria-hidden="true" />

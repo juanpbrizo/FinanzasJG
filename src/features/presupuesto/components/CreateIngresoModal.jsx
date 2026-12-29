@@ -10,6 +10,7 @@ export default function CreateIngresoModal({
   onSubmit,
   isLoading,
   initialData = null,
+  cabecera = null,
 }) {
   const [formData, setFormData] = useState(
     initialData || {
@@ -83,6 +84,8 @@ export default function CreateIngresoModal({
         <h3 className="text-lg font-semibold text-slate-900">
           {isEditing ? 'Editar Ingreso' : 'Agregar Ingreso'}
         </h3>
+
+        {cabecera && <div className="mt-4">{cabecera}</div>}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <Input

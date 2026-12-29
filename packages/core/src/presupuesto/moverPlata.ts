@@ -1,6 +1,6 @@
 import { formatCurrency } from '../formatters'
 import { cuentasDelMes, type ResumenMes } from './cuentasDelMes'
-import { estadoFondo, type FondoConMovimientos } from './estadoFondo'
+import { estadoFondo, fondosVigentes, type FondoConMovimientos } from './estadoFondo'
 
 /** Valor que se usa como "origen" cuando la plata sale del dinero sin asignar. */
 export const SIN_ASIGNAR = 'sin-asignar'
@@ -20,7 +20,7 @@ export function origenesDePlata(
 ): OrigenPlata[] {
   return [
     { id: SIN_ASIGNAR, nombre: 'Sin asignar', disponible: cuentasDelMes(resumen).sinAsignar },
-    ...(fondos ?? []).map((f) => ({
+    ...fondosVigentes(fondos).map((f) => ({
       id: f.id,
       nombre: f.nombre,
       disponible: centavos(estadoFondo(f).disponible),

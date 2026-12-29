@@ -6,7 +6,20 @@ export type NivelFondo = 'ok' | 'alerta' | 'excedido'
 /** Lo minimo de un fondo mensual que hace falta para calcular su consumo. */
 export interface FondoConMovimientos {
   monto_presupuestado?: number | string | null
+  /** Era un fondo de ahorro y ahora es un frasco: queda solo como historial. */
+  convertido?: boolean | null
   categorias_mensuales?: { movimientos?: { monto: number | string | null }[] | null }[] | null
+}
+
+/**
+ * Fondos que siguen recibiendo plata y gastos (sin los que pasaron a ser frascos).
+ * `conservarId` deja uno igual: el del gasto que se esta editando.
+ */
+export function fondosVigentes<F extends { id?: string; convertido?: boolean | null }>(
+  fondos: F[] | null | undefined,
+  conservarId?: string | null,
+): F[] {
+  return (fondos ?? []).filter((f) => !f.convertido || f.id === conservarId)
 }
 
 /** Suma lo gastado en un fondo a partir de sus categorias y movimientos. */
@@ -35,7 +48,7 @@ export function estadoFondo(fondo: FondoConMovimientos | null | undefined) {
 
 /** Fondos en alerta o excedidos, primero los mas pasados. */
 export function fondosEnAlerta<F extends FondoConMovimientos>(fondos: F[] | null | undefined) {
-  return (fondos ?? [])
+  return fondosVigentes(fondos)
     .map((fondo) => ({ fondo, ...estadoFondo(fondo) }))
     .filter((e) => e.nivel !== 'ok')
     .sort((a, b) => b.porcentaje - a.porcentaje)

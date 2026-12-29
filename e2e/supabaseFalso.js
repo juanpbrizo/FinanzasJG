@@ -78,6 +78,7 @@ function datosIniciales() {
       total_gastado: 40000,
       dinero_sin_asignar: 200000,
       saldo_arrastrado: 50000,
+      total_apartado: 0,
       arrastre_desde: MES_ANTERIOR,
     },
     ingresos: [
@@ -118,6 +119,34 @@ function datosIniciales() {
         deuda_tc_comprometida: 20000,
       },
     ],
+    frascos: [
+      {
+        id: 'fr-mudanza',
+        nombre: 'Mudanza',
+        moneda: 'ARS',
+        tope: 1000000,
+        fecha_objetivo: null,
+        saldo: 400000,
+        aporte_automatico: 50000,
+        archivado_at: null,
+        movimientos: 1,
+      },
+    ],
+    movimientosFrasco: [
+      {
+        id: 'pa-1',
+        frasco_id: 'fr-mudanza',
+        fecha: DIA(1),
+        monto: 50000,
+        monto_original: null,
+        origen: 'automatico',
+        nota: null,
+        fondos_mensuales: null,
+        periodos_mes: { estado: 'activo' },
+      },
+    ],
+    aportesPendientes: [],
+    porConvertir: [],
     metas: [
       {
         plantilla_id: 'fp-ahorro',
@@ -388,6 +417,55 @@ export async function instalarSupabaseFalso(context) {
       datos.resumen.total_presupuestado += p_monto
       datos.resumen.dinero_sin_asignar -= p_monto
       cuerpo = 't-2'
+    } else if (ruta === '/rest/v1/v_frascos') cuerpo = datos.frascos
+    else if (ruta === '/rest/v1/frascos' && metodo === 'POST') {
+      const [nuevo] = [req.postDataJSON()].flat()
+      datos.frascos.push({
+        id: `fr-${pedidos.length}`,
+        archivado_at: null,
+        movimientos: 0,
+        saldo: nuevo.saldo_inicial,
+        ...nuevo,
+      })
+      cuerpo = null
+      estado = 201
+    } else if (ruta === '/rest/v1/frascos' && metodo === 'PATCH') {
+      const id = url.searchParams.get('id')?.replace('eq.', '')
+      Object.assign(
+        datos.frascos.find((f) => f.id === id),
+        req.postDataJSON(),
+      )
+      estado = 204
+    } else if (ruta === '/rest/v1/plata_apartada') cuerpo = datos.movimientosFrasco
+    else if (ruta === '/rest/v1/aportes_pendientes' && metodo === 'DELETE') {
+      datos.aportesPendientes = []
+      estado = 204
+    } else if (ruta === '/rest/v1/aportes_pendientes') cuerpo = datos.aportesPendientes
+    else if (ruta === '/rest/v1/rpc/mover_plata_frasco') {
+      const { p_frasco_id, p_monto, p_fondo_id } = req.postDataJSON()
+      datos.frascos.find((f) => f.id === p_frasco_id).saldo += p_monto
+      datos.resumen.total_apartado += p_monto
+      const fondo = datos.fondos.find((f) => f.id === p_fondo_id)
+      if (fondo) fondo.monto_presupuestado -= p_monto
+      else datos.resumen.dinero_sin_asignar -= p_monto
+      cuerpo = 'pa-2'
+    } else if (ruta === '/rest/v1/rpc/fondos_por_convertir') cuerpo = datos.porConvertir
+    else if (ruta === '/rest/v1/rpc/convertir_fondos_ahorro') {
+      const { p_fondos, p_simular } = req.postDataJSON()
+      cuerpo = {
+        periodo: PERIODO,
+        disponible_antes: 350000,
+        disponible_despues: 300000,
+        sin_asignar_antes: 200000,
+        sin_asignar_despues: 200000,
+        fondos: p_fondos.map((f) => ({
+          plantilla_id: f.plantilla_id,
+          nombre: 'Ahorro',
+          saldo: f.saldo,
+          descontado: 50000,
+        })),
+      }
+      if (!p_simular) datos.porConvertir = []
     } else if (ruta === '/rest/v1/rpc/transferir_entre_fondos') {
       const { p_origen_id, p_destino_id, p_monto } = req.postDataJSON()
       for (const f of datos.fondos) {

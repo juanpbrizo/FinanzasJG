@@ -111,10 +111,13 @@ function FormularioFondo({ original }: { original?: Fondo }) {
       <Campo etiqueta="Tipo">
         <Chips
           etiquetaAccesible="Tipo"
-          opciones={[...TIPOS_FONDO]}
+          opciones={TIPOS_FONDO.filter((t) => t.valor !== 'ahorro' || original?.tipo === 'ahorro')}
           valor={tipo}
           onCambio={(v) => setTipo(v as TipoFondo)}
         />
+        <Texto variante="chico" tenue>
+          Para juntar plata para algo, creá un frasco en Mi plata › Ahorro.
+        </Texto>
       </Campo>
       {original && (
         <Boton

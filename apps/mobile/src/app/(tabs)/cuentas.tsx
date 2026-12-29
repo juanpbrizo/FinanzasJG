@@ -1,5 +1,5 @@
 import { RefreshControl, ScrollView, View, useColorScheme } from 'react-native'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { formatCurrency } from '@finanzasjg/core/formatters'
 import { formatUsd } from '@finanzasjg/core/moneda/cotizaciones'
 import { totalesPorMoneda } from '@finanzasjg/core/cuentas/conciliar'
@@ -19,12 +19,49 @@ import {
   Texto,
   Vacio,
 } from '../../componentes/ui'
+import { MisFrascos } from '../../componentes/MisFrascos'
+import { Segmentado } from '../../componentes/Segmentado'
 import { identidadFondo } from '../../lib/identidad'
 import { enMoneda, nombreTipoCuenta } from '../../lib/cuentas'
 import { useColores } from '../../lib/tema'
 
+type Vista = 'cuentas' | 'ahorro'
+
+/** Mi plata: dónde está (cuentas) y para qué se guarda (frascos). No se suman. */
+export default function PantallaMiPlata() {
+  const params = useLocalSearchParams<{ seccion?: Vista }>()
+  const seccion = params.seccion ?? 'cuentas'
+  const enCuentas = seccion === 'cuentas'
+
+  return (
+    <Pantalla>
+      <Encabezado
+        titulo="Mi plata"
+        accion={
+          <BotonPildora
+            titulo={enCuentas ? 'Cuenta' : 'Frasco'}
+            onPress={() => router.push(enCuentas ? '/cuenta/editar' : '/frasco/editar')}
+          />
+        }
+      />
+      <View style={{ paddingBottom: 14 }}>
+        <Segmentado
+          etiquetaAccesible="Qué querés ver"
+          opciones={[
+            { valor: 'cuentas', etiqueta: 'Cuentas' },
+            { valor: 'ahorro', etiqueta: 'Ahorro' },
+          ]}
+          valor={seccion}
+          onCambio={(v) => router.setParams({ seccion: v })}
+        />
+      </View>
+      {enCuentas ? <MisCuentas /> : <MisFrascos />}
+    </Pantalla>
+  )
+}
+
 /** F2: cuentas y billeteras con su saldo real. */
-export default function PantallaCuentas() {
+function MisCuentas() {
   const c = useColores()
   const oscuro = useColorScheme() === 'dark'
   const { data: cuentas, isLoading, error, refetch, isRefetching } = useSaldosCuentas()
@@ -32,11 +69,7 @@ export default function PantallaCuentas() {
   const hayDolares = (cuentas ?? []).some((x) => x.moneda === 'USD')
 
   return (
-    <Pantalla>
-      <Encabezado
-        titulo="Cuentas"
-        accion={<BotonPildora titulo="Cuenta" onPress={() => router.push('/cuenta/editar')} />}
-      />
+    <>
       {isLoading ? (
         <Cargando />
       ) : error ? (
@@ -109,6 +142,6 @@ export default function PantallaCuentas() {
           )}
         </ScrollView>
       )}
-    </Pantalla>
+    </>
   )
 }

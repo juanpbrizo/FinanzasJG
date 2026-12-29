@@ -4,6 +4,7 @@ import { History, Plus, RefreshCw, Upload } from 'lucide-react'
 import { esPeriodoValido, periodoActual } from '@finanzasjg/core/formatters'
 import Spinner from '../../components/ui/Spinner'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import Toast from '../../components/ui/Toast'
 import { useConfirm } from '../../components/ui/confirmContext'
 import PeriodSelector from './components/PeriodSelector'
@@ -11,6 +12,8 @@ import EmptyState from './components/EmptyState'
 import InitializeModal from './components/InitializeModal'
 import SummaryCards from './components/SummaryCards'
 import FondosList from './components/FondosList'
+import AportesPendientes from '../ahorro/components/AportesPendientes'
+import MoverPlataFrasco from '../ahorro/components/MoverPlataFrasco'
 import CreateGastoModal from './components/CreateGastoModal'
 import DetalleGastosFondoModal from './components/DetalleGastosFondoModal'
 import CreateIngresoModal from './components/CreateIngresoModal'
@@ -22,6 +25,8 @@ import BotonCerrarPeriodo from './components/BotonCerrarPeriodo'
 import AvisoCargosSinCategoria from './components/AvisoCargosSinCategoria'
 import AvisoPresupuesto from './components/AvisoPresupuesto'
 import AnalisisMes from './components/AnalisisMes'
+import { useFondosPorConvertir, useFrascos } from '@finanzasjg/core/frascos/hooks'
+import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
   usePeriodo,
   useResumenPeriodo,
@@ -50,6 +55,8 @@ export default function MesPage() {
   const [fondoDetalleId, setFondoDetalleId] = useState(null)
   // null = cerrado; si no, el fondo que recibe la plata ('' para elegirlo).
   const [pasarPlataA, setPasarPlataA] = useState(null)
+  // null = cerrado; si no, { frascoId, monto } del frasco que recibe la plata.
+  const [guardarEn, setGuardarEn] = useState(null)
   const [toast, setToast] = useState(null)
 
   // Hooks SIEMPRE llamados, independientemente de validaciones.
@@ -57,6 +64,8 @@ export default function MesPage() {
   const { data: resumen } = useResumenPeriodo(periodoData?.id)
   const { data: fondos, isLoading: fondosLoading } = useFondosMensuales(periodoData?.id)
   const { data: ingresos, isLoading: ingresosLoading } = useIngresos(periodoData?.id)
+  const { data: frascos } = useFrascos()
+  const { data: porConvertir } = useFondosPorConvertir()
   const inicializar = useMutateInicializarPeriodo()
   const sincronizarFondos = useSincronizarFondos()
   const actualizarFondo = useActualizarFondoMensual()
@@ -355,6 +364,21 @@ export default function MesPage() {
           {/* Tarjetas de resumen */}
           <SummaryCards resumen={resumen} />
 
+          {!estaCerrado && porConvertir?.length > 0 && (
+            <p className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+              Ahora lo que ahorrás va en frascos, aparte de los fondos.{' '}
+              <Link to="/ahorro" className="font-semibold underline">
+                Revisá los saldos y pasá tus fondos de ahorro
+              </Link>
+            </p>
+          )}
+          {!estaCerrado && (
+            <AportesPendientes
+              periodoId={periodoData.id}
+              onGuardar={(frasco, monto) => setGuardarEn({ frascoId: frasco.id, monto })}
+            />
+          )}
+
           {/* Fondos al 80 % o pasados */}
           {!estaCerrado && <AvisoPresupuesto fondos={fondos} />}
 
@@ -391,6 +415,7 @@ export default function MesPage() {
             resumen={resumen}
             periodoEstado={periodoData?.estado}
             onPasarPlata={() => setPasarPlataA('')}
+            onGuardarEnFrasco={frascos?.length ? () => setGuardarEn({}) : undefined}
           />
 
           {/* Lista de fondos */}
@@ -420,6 +445,21 @@ export default function MesPage() {
               }}
             />
           )}
+          {guardarEn && (
+            <Modal isOpen onClose={() => setGuardarEn(null)} title="Guardar en un frasco">
+              <MoverPlataFrasco
+                periodoId={periodoData.id}
+                sentido="guardar"
+                frascoId={guardarEn.frascoId}
+                montoInicial={guardarEn.monto}
+                onCancelar={() => setGuardarEn(null)}
+                onListo={(message) => {
+                  setGuardarEn(null)
+                  setToast({ variant: 'success', message })
+                }}
+              />
+            </Modal>
+          )}
           {fondoDetalle && (
             <DetalleGastosFondoModal
               fondo={fondoDetalle}
@@ -438,7 +478,7 @@ export default function MesPage() {
               setEditingGasto(null)
             }}
             onSubmit={editingGasto ? handleActualizarGasto : handleCrearGasto}
-            fondos={fondos}
+            fondos={fondosVigentes(fondos, editingGasto?.fondo_id)}
             isLoading={crearGasto.isPending || actualizarGasto.isPending}
             initialData={
               editingGasto

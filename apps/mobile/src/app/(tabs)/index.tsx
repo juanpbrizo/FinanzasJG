@@ -10,6 +10,8 @@ import {
   parseLocalDate,
   periodoActual,
 } from '@finanzasjg/core/formatters'
+import { useFrascos } from '@finanzasjg/core/frascos/hooks'
+import { cuentasDelMes } from '@finanzasjg/core/presupuesto/cuentasDelMes'
 import { fondosEnAlerta } from '@finanzasjg/core/presupuesto/estadoFondo'
 import {
   useFondosMensuales,
@@ -21,6 +23,7 @@ import {
 import { useResumenesAPagar } from '@finanzasjg/core/tarjetas/hooks'
 import { resumenPendiente } from '@finanzasjg/core/tarjetas/resumenMes'
 import { ComparacionMeses, RitmoDelMes } from '../../componentes/AnalisisMes'
+import { AportesPendientes, AvisoConvertir } from '../../componentes/AvisosAhorro'
 import { ListaFondos } from '../../componentes/ListaFondos'
 import { MetasAhorro } from '../../componentes/MetasAhorro'
 import { CierreMes } from '../../componentes/CierreMes'
@@ -97,6 +100,7 @@ export default function PantallaMes() {
   const { data: fondos, isLoading: cargandoFondos } = useFondosMensuales(periodoData?.id)
   const { data: aPagar } = useResumenesAPagar()
   const { data: plantilla, isLoading: cargandoPlantilla } = useFondosPlantilla()
+  const { data: frascos } = useFrascos()
   const inicializar = useMutateInicializarPeriodo()
 
   // Cuenta nueva: sin plantilla no hay con qué armar el mes.
@@ -215,6 +219,18 @@ export default function PantallaMes() {
           <Pendientes />
 
           <ResumenDelMes resumen={resumen} cerrado={cerrado} dias={diasAlCierre(periodo)} />
+
+          {!cerrado && !!frascos?.length && cuentasDelMes(resumen).sinAsignar > 0 && (
+            <Boton
+              titulo="Guardar lo que sobra en un frasco"
+              icono="leaf-outline"
+              variante="suave"
+              compacto
+              onPress={() => router.push({ pathname: '/frasco/mover', params: { periodo } })}
+            />
+          )}
+          {!cerrado && <AvisoConvertir />}
+          {!cerrado && <AportesPendientes periodo={periodo} periodoId={periodoData.id} />}
 
           {proximoVencimiento && (
             <Pressable

@@ -18,6 +18,17 @@ function SummaryCard({ label, value, variant = 'default', detalle }) {
   )
 }
 
+/** De dónde sale lo disponible. */
+function detalleDisponible(m) {
+  if (m.arrastre <= 0 && !m.apartado) return 'Tus ingresos del mes'
+  let detalle = `${formatCurrency(m.ingresos)} de ingresos`
+  if (m.arrastre > 0)
+    detalle += ` + ${formatCurrency(m.arrastre)} que te quedó de ${m.origenArrastre}`
+  if (m.apartado > 0) detalle += ` − ${formatCurrency(m.apartado)} guardados en frascos`
+  if (m.apartado < 0) detalle += ` + ${formatCurrency(-m.apartado)} que sacaste de frascos`
+  return detalle
+}
+
 export default function SummaryCards({ resumen }) {
   if (!resumen) return null
 
@@ -26,15 +37,7 @@ export default function SummaryCards({ resumen }) {
 
   return (
     <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-      <SummaryCard
-        label="Dinero disponible"
-        value={m.disponible}
-        detalle={
-          m.arrastre > 0
-            ? `${formatCurrency(m.ingresos)} de ingresos + ${formatCurrency(m.arrastre)} que te quedó de ${m.origenArrastre}`
-            : 'Tus ingresos del mes'
-        }
-      />
+      <SummaryCard label="Dinero disponible" value={m.disponible} detalle={detalleDisponible(m)} />
       <SummaryCard
         label="Repartido en fondos"
         value={m.enFondos}

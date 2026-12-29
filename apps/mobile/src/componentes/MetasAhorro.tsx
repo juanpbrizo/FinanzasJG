@@ -15,7 +15,7 @@ export function MetasAhorro() {
 
   return (
     <Tarjeta>
-      <Texto variante="subtitulo">Metas de ahorro</Texto>
+      <Texto variante="subtitulo">Metas de tus fondos</Texto>
       {metas.map((m) => {
         const abrir = () => router.push({ pathname: '/meta', params: { id: m.plantillaId } })
         if (!m.objetivo) {

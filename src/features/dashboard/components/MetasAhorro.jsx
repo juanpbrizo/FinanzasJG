@@ -159,7 +159,7 @@ export default function MetasAhorro() {
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-      <h3 className="text-lg font-semibold text-slate-900">Metas de ahorro</h3>
+      <h3 className="text-lg font-semibold text-slate-900">Metas de tus fondos</h3>
       <ul className="divide-y divide-slate-100">
         {metas.map((m) => (
           <Meta key={m.plantillaId} meta={m} onEditar={() => setEditando(m)} />

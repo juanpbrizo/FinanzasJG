@@ -24,6 +24,7 @@ export default function CreateGastoModal({
   isLoading,
   initialData = null,
   defaults = null,
+  cabecera = null,
 }) {
   const esEdicion = Boolean(initialData)
   const enDolares = initialData?.moneda === 'USD'
@@ -182,6 +183,8 @@ export default function CreateGastoModal({
         <h3 className="text-lg font-semibold text-slate-900">
           {esEdicion ? 'Editar Gasto' : 'Registrar Gasto'}
         </h3>
+
+        {cabecera && <div className="mt-4">{cabecera}</div>}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div role="radiogroup" aria-label="Moneda" className="flex gap-2">
@@ -370,7 +373,7 @@ export default function CreateGastoModal({
               <option value="credito">Crédito en un pago</option>
             </select>
             <p className="mt-1 text-xs text-slate-500">
-              Para compras en cuotas usá Tarjetas › Nueva compra en cuotas.
+              Para compras en cuotas usá {cabecera ? '«En cuotas», acá arriba' : 'el botón +'}.
             </p>
           </div>
 

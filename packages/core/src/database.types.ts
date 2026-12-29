@@ -3,6 +3,31 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      aportes_pendientes: {
+        Row: {
+          created_at: string
+          frasco_id: string
+          monto: number
+          motivo: string
+          periodo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          frasco_id: string
+          monto: number
+          motivo: string
+          periodo_id: string
+        }
+        Update: {
+          created_at?: string
+          frasco_id?: string
+          monto?: number
+          motivo?: string
+          periodo_id?: string
+        }
+        Relationships: []
+      }
       categorias_mensuales: {
         Row: {
           created_at: string
@@ -231,6 +256,7 @@ export type Database = {
       fondos_mensuales: {
         Row: {
           ahorro_arrastrado: number
+          convertido: boolean
           created_at: string
           id: string
           monto_presupuestado: number
@@ -243,6 +269,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ahorro_arrastrado?: number
+          convertido?: boolean
           created_at?: string
           id?: string
           monto_presupuestado?: number
@@ -254,6 +281,7 @@ export type Database = {
         }
         Update: {
           ahorro_arrastrado?: number
+          convertido?: boolean
           created_at?: string
           id?: string
           monto_presupuestado?: number
@@ -340,6 +368,46 @@ export type Database = {
           nombre?: string
           prioridad?: number
           tipo?: Database['public']['Enums']['tipo_fondo']
+          usuario_id?: string
+        }
+        Relationships: []
+      }
+      frascos: {
+        Row: {
+          aporte_automatico: number | null
+          archivado_at: string | null
+          created_at: string
+          fecha_objetivo: string | null
+          id: string
+          moneda: string
+          nombre: string
+          saldo_inicial: number
+          tope: number | null
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aporte_automatico?: number | null
+          archivado_at?: string | null
+          created_at?: string
+          fecha_objetivo?: string | null
+          id?: string
+          moneda?: string
+          nombre: string
+          saldo_inicial?: number
+          tope?: number | null
+          usuario_id?: string
+        }
+        Update: {
+          aporte_automatico?: number | null
+          archivado_at?: string | null
+          created_at?: string
+          fecha_objetivo?: string | null
+          id?: string
+          moneda?: string
+          nombre?: string
+          saldo_inicial?: number
+          tope?: number | null
           usuario_id?: string
         }
         Relationships: []
@@ -653,6 +721,80 @@ export type Database = {
           usuario_id?: string
         }
         Relationships: []
+      }
+      plata_apartada: {
+        Row: {
+          cotizacion: number | null
+          created_at: string
+          fecha: string
+          fondo_origen_id: string | null
+          frasco_id: string
+          id: string
+          moneda: string
+          monto: number
+          monto_original: number | null
+          nota: string | null
+          origen: string
+          periodo_id: string
+          tipo_cotizacion: string | null
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cotizacion?: number | null
+          created_at?: string
+          fecha: string
+          fondo_origen_id?: string | null
+          frasco_id: string
+          id?: string
+          moneda?: string
+          monto: number
+          monto_original?: number | null
+          nota?: string | null
+          origen?: string
+          periodo_id: string
+          tipo_cotizacion?: string | null
+          usuario_id?: string
+        }
+        Update: {
+          cotizacion?: number | null
+          created_at?: string
+          fecha?: string
+          fondo_origen_id?: string | null
+          frasco_id?: string
+          id?: string
+          moneda?: string
+          monto?: number
+          monto_original?: number | null
+          nota?: string | null
+          origen?: string
+          periodo_id?: string
+          tipo_cotizacion?: string | null
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'plata_apartada_fondo_origen_id_fkey'
+            columns: ['fondo_origen_id']
+            isOneToOne: false
+            referencedRelation: 'fondos_mensuales'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_frasco_id_fkey'
+            columns: ['frasco_id']
+            isOneToOne: false
+            referencedRelation: 'frascos'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_periodo_id_fkey'
+            columns: ['periodo_id']
+            isOneToOne: false
+            referencedRelation: 'periodos_mes'
+            referencedColumns: ['id']
+          },
+        ]
       }
       reglas_categoria: {
         Row: {
@@ -992,6 +1134,24 @@ export type Database = {
           },
         ]
       }
+      v_frascos: {
+        Row: {
+          aporte_automatico: number | null
+          archivado_at: string | null
+          created_at: string
+          fecha_objetivo: string | null
+          id: string
+          moneda: string
+          movimientos: number
+          nombre: string
+          saldo: number
+          saldo_inicial: number
+          tope: number | null
+          usuario_id: string
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_metas_ahorro: {
         Row: {
           acumulado: number | null
@@ -1014,6 +1174,7 @@ export type Database = {
           periodo: string
           periodo_id: string
           saldo_arrastrado: number
+          total_apartado: number
           total_gastado: number
           total_ingresos: number
           total_presupuestado: number
@@ -1077,6 +1238,7 @@ export type Database = {
         Args: { p_destino_id: string; p_monto: number; p_motivo?: string; p_periodo_id: string }
         Returns: string
       }
+      borrar_movimiento_frasco: { Args: { p_id: string }; Returns: undefined }
       calcular_primer_periodo_impacto: {
         Args: { p_dia_cierre: number; p_fecha_compra: string; p_mes_impacto_offset?: number }
         Returns: string
@@ -1085,6 +1247,10 @@ export type Database = {
       configurar_inicio: {
         Args: { p_fecha: string; p_fondos: Json; p_ingreso: number; p_periodo: string }
         Returns: string
+      }
+      convertir_fondos_ahorro: {
+        Args: { p_fondos: Json; p_simular?: boolean }
+        Returns: Json
       }
       editar_compra_cuotas: {
         Args: {
@@ -1113,9 +1279,22 @@ export type Database = {
       es_fondo_plantilla_propio: { Args: { p_id: string }; Returns: boolean }
       es_periodo_propio: { Args: { p_id: string }; Returns: boolean }
       es_tarjeta_propia: { Args: { p_id: string }; Returns: boolean }
+      eliminar_frasco: { Args: { p_id: string }; Returns: undefined }
       estado_de_periodo: {
         Args: { p_periodo_id: string }
         Returns: Database['public']['Enums']['estado_periodo']
+      }
+      fondos_por_convertir: {
+        Args: never
+        Returns: {
+          aporte: number | null
+          cargos: string[]
+          fecha: string | null
+          nombre: string
+          plantilla_id: string
+          saldo: number
+          tope: number | null
+        }[]
       }
       inicializar_periodo: {
         Args: { p_arrastrar_saldos?: boolean; p_periodo: string }
@@ -1139,6 +1318,18 @@ export type Database = {
         Returns: number
       }
       reabrir_periodo: { Args: { p_periodo: string }; Returns: undefined }
+      mover_plata_frasco: {
+        Args: {
+          p_cotizacion?: number
+          p_fondo_id?: string
+          p_frasco_id: string
+          p_monto: number
+          p_nota?: string
+          p_periodo_id: string
+          p_tipo_cotizacion?: string
+        }
+        Returns: string
+      }
       recalcular_cuotas_pendientes: {
         Args: { p_compra_cuota_id: string; p_nuevo_saldo: number }
         Returns: undefined

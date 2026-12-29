@@ -21,7 +21,7 @@ test('cargar un gasto con el botón +', async ({ page }) => {
   await page.getByLabel('Descripción').fill('Panadería')
   await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
   await page.getByLabel('Categoría').selectOption({ label: 'Super' })
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
 
   await expect(page.getByText('Gasto registrado')).toBeVisible()
   const [alta] = escrituras('/rest/v1/movimientos')
@@ -45,7 +45,7 @@ test('cargar un gasto en dólares', async ({ page }) => {
   await page.getByLabel('Descripción').fill('Libro')
   await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
   await page.getByLabel('Categoría').selectOption({ label: 'Super' })
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
 
   await expect(page.getByText('Gasto registrado')).toBeVisible()
   const [alta] = escrituras('/rest/v1/movimientos')
@@ -72,7 +72,7 @@ test('cargar un gasto desde una cuenta', async ({ page }) => {
     'Banco',
   ])
   await page.getByLabel('Cuenta', { exact: true }).selectOption({ label: 'Banco' })
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
 
   await expect(page.getByText('Gasto registrado')).toBeVisible()
   const [alta] = escrituras('/rest/v1/movimientos')
@@ -102,7 +102,7 @@ test('ponerle una meta a un fondo de ahorro', async ({ page }) => {
   await page.getByRole('button', { name: 'Ponerle meta' }).click()
   await page.getByLabel('Objetivo').fill('500000')
   await page.getByLabel('Para cuándo (opcional)').fill('2027-12')
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
 
   await expect(page.getByRole('dialog')).toBeHidden()
   const [cambio] = escrituras('/rest/v1/fondos_plantilla')
@@ -128,7 +128,7 @@ test('las reglas eligen la categoría y se pueden crear al cargar', async ({ pag
   await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
   await page.getByLabel('Categoría').selectOption({ label: 'Super' })
   await page.getByLabel('Usar siempre esta categoría para «carrefour express»').check()
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
 
   await expect(page.getByText('Gasto registrado')).toBeVisible()
   await expect.poll(() => escrituras('/rest/v1/reglas_categoria').length).toBe(1)
@@ -145,7 +145,7 @@ test('el botón + recuerda el último fondo y categoría', async ({ page }) => {
   await page.getByLabel('Descripción').fill('Café')
   await page.getByLabel('Fondo').selectOption({ label: 'Casa' })
   await page.getByLabel('Categoría').selectOption({ label: 'Super' })
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(page.getByText('Gasto registrado')).toBeVisible()
 
   await page.getByRole('button', { name: 'Cargar gasto' }).click()
@@ -356,4 +356,113 @@ test('el resumen del mes suma lo que quedó del mes anterior y descuenta los fon
   await expect(tarjeta('Repartido en fondos')).toContainText(/\$\s?150\.000,00/)
   await expect(tarjeta('Sin asignar')).toContainText(/\$\s?200\.000,00/)
   await expect(tarjeta('Gastado')).toContainText(/Quedan \$\s?110\.000,00 en los fondos/)
+})
+
+test('guardar en un frasco con el botón +, sin pasarse del tope', async ({ page }) => {
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Cargar gasto' }).click()
+  await page.getByRole('radio', { name: 'Ahorro' }).click()
+
+  // Mas de lo que hay sin asignar: avisa y no registra nada.
+  await page.getByLabel('Monto').fill('250000')
+  await page.getByRole('button', { name: 'Guardar en el frasco' }).click()
+  await expect(page.getByRole('alert')).toContainText('No alcanza')
+  expect(escrituras('/rest/v1/rpc/mover_plata_frasco')).toHaveLength(0)
+
+  await page.getByLabel('Monto').fill('30000')
+  await page.getByLabel('De dónde sale').selectOption('f-casa')
+  await page.getByRole('button', { name: 'Guardar en el frasco' }).click()
+  await expect(page.getByText(/Guardaste \$\s?30\.000,00 en Mudanza/)).toBeVisible()
+  const [pase] = escrituras('/rest/v1/rpc/mover_plata_frasco')
+  expect(pase.cuerpo).toMatchObject({
+    p_frasco_id: 'fr-mudanza',
+    p_periodo_id: 'p-1',
+    p_monto: 30000,
+    p_fondo_id: 'f-casa',
+  })
+  await expect(page.getByText(/− \$\s?30\.000,00 guardados en frascos/)).toBeVisible()
+})
+
+test('un frasco que se pasa del tope ofrece guardar lo que falta', async ({ page }) => {
+  backend.datos.frascos[0].saldo = 990000
+  await page.goto('#/ahorro')
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await page.getByLabel('Monto').fill('25000')
+  await page.getByRole('button', { name: 'Guardar en el frasco' }).click()
+  await expect(page.getByRole('button', { name: /Subir el tope a \$\s?1\.015\.000/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar solo lo que falta' }).click()
+
+  await expect(page.getByText('¡Frasco lleno!')).toBeVisible()
+  expect(escrituras('/rest/v1/rpc/mover_plata_frasco')[0].cuerpo.p_monto).toBe(10000)
+})
+
+test('sacar plata de un frasco', async ({ page }) => {
+  await page.goto('#/ahorro')
+  await page.getByRole('button', { name: 'Sacar', exact: true }).click()
+  await page.getByLabel('Monto').fill('100000')
+  await page.getByLabel('Para qué la sacás (opcional)').fill('Arreglo del auto')
+  await page.getByRole('button', { name: 'Sacar del frasco' }).click()
+
+  await expect(page.getByText(/Ya está disponible/)).toBeVisible()
+  const [pase] = escrituras('/rest/v1/rpc/mover_plata_frasco')
+  expect(pase.cuerpo).toMatchObject({ p_monto: -100000, p_nota: 'Arreglo del auto' })
+  expect(pase.cuerpo.p_fondo_id).toBeUndefined()
+})
+
+test('crear un frasco con aporte automático', async ({ page }) => {
+  await page.goto('#/ahorro')
+  await page.getByRole('button', { name: 'Nuevo frasco' }).click()
+  await page.getByLabel('Para qué es').fill('Teléfono')
+  await page.getByLabel('Moneda').selectOption('USD')
+  await page.getByLabel('Tope (USD)').fill('800')
+  await page.getByLabel('Cómo se llena').selectOption('automatico')
+  await page.getByLabel('Monto por mes (USD)').fill('100')
+  await page.getByRole('button', { name: 'Crear frasco' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Teléfono' })).toBeVisible()
+  expect(escrituras('/rest/v1/frascos')[0].cuerpo).toMatchObject({
+    nombre: 'Teléfono',
+    moneda: 'USD',
+    tope: 800,
+    aporte_automatico: 100,
+    saldo_inicial: 0,
+  })
+})
+
+test('pasar los fondos de ahorro a frascos confirmando los saldos', async ({ page }) => {
+  backend.datos.porConvertir = [
+    {
+      plantilla_id: 'fp-ahorro',
+      nombre: 'Ahorro',
+      saldo: 60000,
+      tope: 500000,
+      fecha: null,
+      aporte: 20000,
+      cargos: [],
+    },
+  ]
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('link', { name: 'Revisá los saldos y pasá tus fondos de ahorro' }).click()
+  await page.getByLabel('Ahorrado hoy').fill('55000')
+  await page.getByRole('button', { name: 'Ver cómo queda' }).click()
+  await expect(page.getByText(/Así queda/)).toBeVisible()
+  await page.getByRole('button', { name: 'Convertir a frascos' }).click()
+
+  await expect(page.getByText('Listo, tus fondos ya son frascos')).toBeVisible()
+  const pedidos = escrituras('/rest/v1/rpc/convertir_fondos_ahorro')
+  expect(pedidos.map((p) => p.cuerpo.p_simular)).toEqual([true, false])
+  expect(pedidos[1].cuerpo.p_fondos).toEqual([
+    { plantilla_id: 'fp-ahorro', saldo: 55000, tope: 500000, fecha: null, aporte: 20000 },
+  ])
+})
+
+test('un aporte pendiente se puede guardar desde el mes', async ({ page }) => {
+  backend.datos.aportesPendientes = [
+    { frasco_id: 'fr-mudanza', periodo_id: 'p-1', monto: 50000, motivo: 'sin_plata' },
+  ]
+  await page.goto(`#/mes/${PERIODO}`)
+  await page.getByRole('button', { name: 'Guardar ahora' }).click()
+  await expect(page.getByLabel('Monto')).toHaveValue('50000')
+  await page.getByRole('button', { name: 'Guardar en el frasco' }).click()
+  await expect(page.getByText(/Guardaste \$\s?50\.000,00 en Mudanza/)).toBeVisible()
 })

@@ -121,7 +121,7 @@ export default function LayoutPestanas() {
       />
       <Tabs.Screen
         name="cuentas"
-        options={{ title: 'Cuentas', tabBarIcon: icono('wallet-outline', 'wallet') }}
+        options={{ title: 'Mi plata', tabBarIcon: icono('wallet-outline', 'wallet') }}
       />
       <Tabs.Screen
         name="tarjetas"
