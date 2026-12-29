@@ -259,6 +259,7 @@ export function useActualizarFondoPlantilla() {
     }) => api.actualizarFondoPlantilla(fondoId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fondosPlantilla() })
+      queryClient.invalidateQueries({ queryKey: ['deudas'] })
     },
   })
 }
@@ -273,6 +274,7 @@ export function useEliminarFondoPlantilla() {
     mutationFn: api.eliminarFondoPlantilla,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fondosPlantilla() })
+      queryClient.invalidateQueries({ queryKey: ['deudas'] })
     },
   })
 }

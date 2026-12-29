@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 import Modal from '../../../components/ui/Modal'
+import CamposDeuda from '../../deudas/components/CamposDeuda'
 
 /**
  * Modal para crear un nuevo fondo en la plantilla.
@@ -12,6 +13,7 @@ export default function CreateFondoModal({ isOpen, onClose, onSubmit, isLoading 
     monto_sugerido: '',
     tipo: 'gasto',
   })
+  const [debe, setDebe] = useState({ moneda: 'ARS', monto: '' })
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -21,14 +23,19 @@ export default function CreateFondoModal({ isOpen, onClose, onSubmit, isLoading 
   const handleSubmit = async (e) => {
     e.preventDefault()
     try {
-      await onSubmit({
+      const fondo = {
         ...formData,
         // parseFloat('') es NaN y se serializa como null, lo que viola el
         // not null de monto_sugerido. Se normaliza a 0.
         monto_sugerido: Number.parseFloat(formData.monto_sugerido) || 0,
-      })
+      }
+      await onSubmit(
+        fondo,
+        fondo.tipo === 'deuda' ? { moneda: debe.moneda, monto: Number(debe.monto) } : null,
+      )
       // Solo se limpia si la mutacion fue exitosa, para no perder lo tipeado.
       setFormData({ nombre: '', monto_sugerido: '', tipo: 'gasto' })
+      setDebe({ moneda: 'ARS', monto: '' })
     } catch {
       // El error ya se muestra via toast en ConfiguracionPage.
     }
@@ -79,6 +86,15 @@ export default function CreateFondoModal({ isOpen, onClose, onSubmit, isLoading 
             Para juntar plata para algo, creá un frasco en Ahorro.
           </p>
         </div>
+
+        {formData.tipo === 'deuda' && (
+          <>
+            <CamposDeuda valor={debe} onChange={setDebe} prefijo="fondo" />
+            <p className="text-xs text-slate-500">
+              El monto sugerido es lo que separás cada mes. La deuda baja cuando la pagás.
+            </p>
+          </>
+        )}
 
         <div className="flex gap-2 pt-2">
           <Button

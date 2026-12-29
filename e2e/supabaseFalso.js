@@ -145,6 +145,10 @@ function datosIniciales() {
         periodos_mes: { estado: 'activo' },
       },
     ],
+    // Por defecto no hay deudas: cada prueba agrega las suyas.
+    deudas: [],
+    pagosDeuda: [],
+    correccionesDeuda: [],
     aportesPendientes: [],
     porConvertir: [],
     metas: [
@@ -436,8 +440,60 @@ export async function instalarSupabaseFalso(context) {
         req.postDataJSON(),
       )
       estado = 204
-    } else if (ruta === '/rest/v1/plata_apartada') cuerpo = datos.movimientosFrasco
-    else if (ruta === '/rest/v1/aportes_pendientes' && metodo === 'DELETE') {
+    } else if (ruta === '/rest/v1/plata_apartada') {
+      cuerpo = url.searchParams.has('deuda_id') ? datos.pagosDeuda : datos.movimientosFrasco
+    } else if (ruta === '/rest/v1/v_deudas') cuerpo = datos.deudas
+    else if (ruta === '/rest/v1/correcciones_deuda') cuerpo = datos.correccionesDeuda
+    else if (ruta === '/rest/v1/deudas' && metodo === 'POST') {
+      const [nueva] = [req.postDataJSON()].flat()
+      datos.deudas.push({
+        id: `d-${pedidos.length}`,
+        archivado_at: null,
+        saldo: nueva.monto_inicial,
+        pagado: 0,
+        ...nueva,
+      })
+      cuerpo = null
+      estado = 201
+    } else if (ruta === '/rest/v1/rpc/pagar_deuda') {
+      const p = req.postDataJSON()
+      const deuda = datos.deudas.find((d) => d.id === p.p_deuda_id)
+      const pesos = p.p_monto * (p.p_cotizacion ?? 1)
+      deuda.saldo -= p.p_monto
+      deuda.pagado += p.p_monto
+      const fondo = datos.fondos.find((f) => f.id === p.p_fondo_id)
+      if (fondo) {
+        fondo.monto_presupuestado -= pesos
+        datos.resumen.total_presupuestado -= pesos
+      } else datos.resumen.dinero_sin_asignar -= pesos
+      datos.resumen.total_apartado += pesos
+      datos.pagosDeuda.push({
+        id: `pd-${pedidos.length}`,
+        deuda_id: deuda.id,
+        fecha: DIA(5),
+        created_at: new Date().toISOString(),
+        monto: pesos,
+        moneda: deuda.moneda,
+        monto_original: deuda.moneda === 'USD' ? p.p_monto : null,
+        nota: p.p_nota ?? null,
+        fondos_mensuales: fondo ? { nombre: fondo.nombre } : null,
+        periodos_mes: { estado: 'activo' },
+      })
+      cuerpo = 'pd'
+    } else if (ruta === '/rest/v1/rpc/borrar_pago_deuda') {
+      const pago = datos.pagosDeuda.find((p) => p.id === req.postDataJSON().p_id)
+      const deuda = datos.deudas.find((d) => d.id === pago.deuda_id)
+      deuda.saldo += pago.monto_original ?? pago.monto
+      deuda.pagado -= pago.monto_original ?? pago.monto
+      datos.resumen.dinero_sin_asignar += pago.monto
+      datos.resumen.total_apartado -= pago.monto
+      datos.pagosDeuda = datos.pagosDeuda.filter((p) => p !== pago)
+      cuerpo = null
+    } else if (ruta === '/rest/v1/rpc/corregir_deuda') {
+      const p = req.postDataJSON()
+      datos.deudas.find((d) => d.id === p.p_deuda_id).saldo = p.p_saldo
+      cuerpo = null
+    } else if (ruta === '/rest/v1/aportes_pendientes' && metodo === 'DELETE') {
       datos.aportesPendientes = []
       estado = 204
     } else if (ruta === '/rest/v1/aportes_pendientes') cuerpo = datos.aportesPendientes

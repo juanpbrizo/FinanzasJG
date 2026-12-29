@@ -19,19 +19,25 @@ import {
   Texto,
   Vacio,
 } from '../../componentes/ui'
+import { MisDeudas } from '../../componentes/MisDeudas'
 import { MisFrascos } from '../../componentes/MisFrascos'
 import { Segmentado } from '../../componentes/Segmentado'
 import { identidadFondo } from '../../lib/identidad'
 import { enMoneda, nombreTipoCuenta } from '../../lib/cuentas'
 import { useColores } from '../../lib/tema'
 
-type Vista = 'cuentas' | 'ahorro'
+type Vista = 'cuentas' | 'ahorro' | 'deudas'
 
-/** Mi plata: dónde está (cuentas) y para qué se guarda (frascos). No se suman. */
+const NUEVO = {
+  cuentas: { titulo: 'Cuenta', ruta: '/cuenta/editar' },
+  ahorro: { titulo: 'Frasco', ruta: '/frasco/editar' },
+  deudas: { titulo: 'Deuda', ruta: '/deuda/editar' },
+} as const
+
+/** Mi plata: dónde está (cuentas), para qué se guarda (frascos) y qué se debe. No se suman. */
 export default function PantallaMiPlata() {
   const params = useLocalSearchParams<{ seccion?: Vista }>()
   const seccion = params.seccion ?? 'cuentas'
-  const enCuentas = seccion === 'cuentas'
 
   return (
     <Pantalla>
@@ -39,8 +45,8 @@ export default function PantallaMiPlata() {
         titulo="Mi plata"
         accion={
           <BotonPildora
-            titulo={enCuentas ? 'Cuenta' : 'Frasco'}
-            onPress={() => router.push(enCuentas ? '/cuenta/editar' : '/frasco/editar')}
+            titulo={NUEVO[seccion].titulo}
+            onPress={() => router.push(NUEVO[seccion].ruta)}
           />
         }
       />
@@ -50,12 +56,15 @@ export default function PantallaMiPlata() {
           opciones={[
             { valor: 'cuentas', etiqueta: 'Cuentas' },
             { valor: 'ahorro', etiqueta: 'Ahorro' },
+            { valor: 'deudas', etiqueta: 'Deudas' },
           ]}
           valor={seccion}
           onCambio={(v) => router.setParams({ seccion: v })}
         />
       </View>
-      {enCuentas ? <MisCuentas /> : <MisFrascos />}
+      {seccion === 'cuentas' && <MisCuentas />}
+      {seccion === 'ahorro' && <MisFrascos />}
+      {seccion === 'deudas' && <MisDeudas />}
     </Pantalla>
   )
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ArrowDown } from 'lucide-react'
+import { fondosParaPasarPlata } from '@finanzasjg/core/deudas/calcular'
+import { useDeudas } from '@finanzasjg/core/deudas/hooks'
 import { formatCurrency } from '@finanzasjg/core/formatters'
-import { fondosVigentes } from '@finanzasjg/core/presupuesto/estadoFondo'
 import { useTransferirFondos } from '@finanzasjg/core/presupuesto/hooks'
 import {
   SIN_ASIGNAR,
@@ -30,6 +31,7 @@ export default function TransferenciaFondosModal({
   destinoInicial = '',
   onSuccess,
 }) {
+  const { data: deudas } = useDeudas()
   const origenes = origenesDePlata(resumen, fondos)
   const faltante = faltanteDelFondo(fondos?.find((f) => f.id === destinoInicial))
   const [origenId, setOrigenId] = useState(origenes[0].disponible > 0 ? SIN_ASIGNAR : '')
@@ -99,7 +101,7 @@ export default function TransferenciaFondosModal({
             className={CLASE_SELECT}
           >
             <option value="">Seleccionar...</option>
-            {fondosVigentes(fondos).map((f) => {
+            {fondosParaPasarPlata(fondos, deudas).map((f) => {
               const falta = faltanteDelFondo(f)
               return (
                 <option key={f.id} value={f.id}>

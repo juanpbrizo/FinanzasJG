@@ -139,6 +139,16 @@ function RootLayout() {
                     name="frasco/mover"
                     options={{ ...modal, title: 'Guardar en un frasco' }}
                   />
+                  <Stack.Screen name="deuda/[id]" options={{ headerShown: true, title: 'Deuda' }} />
+                  <Stack.Screen name="deuda/editar" options={{ ...modal, title: 'Deuda' }} />
+                  <Stack.Screen
+                    name="deuda/corregir"
+                    options={{ ...modal, title: 'Corregir saldo' }}
+                  />
+                  <Stack.Screen
+                    name="deuda/pagar"
+                    options={{ ...modal, title: 'Pagar una deuda' }}
+                  />
                   <Stack.Screen
                     name="convertir-ahorro"
                     options={{ ...modal, title: 'Pasar ahorros a frascos' }}

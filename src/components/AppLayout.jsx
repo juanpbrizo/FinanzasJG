@@ -3,6 +3,7 @@ import {
   BarChart3,
   CalendarDays,
   CreditCard,
+  HandCoins,
   PiggyBank,
   Repeat,
   Search,
@@ -25,6 +26,7 @@ function links() {
     { to: '/movimientos', label: 'Movimientos', corto: 'Buscar', Icono: Search },
     { to: '/cuentas', label: 'Cuentas', corto: 'Cuentas', Icono: Wallet },
     { to: '/ahorro', label: 'Ahorro', corto: 'Ahorro', Icono: PiggyBank },
+    { to: '/deudas', label: 'Deudas', corto: 'Deudas', Icono: HandCoins },
     { to: '/tarjetas', label: 'Tarjetas', corto: 'Tarjetas', Icono: CreditCard },
     { to: '/suscripciones', label: 'Suscripciones', corto: 'Suscrip.', Icono: Repeat },
     { to: '/configuracion', label: 'Configuración', corto: 'Ajustes', Icono: Settings },
@@ -92,7 +94,10 @@ export default function AppLayout() {
         aria-label="Navegación principal"
         className="sm:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-8 px-0.5 py-1">
+        <div
+          className="grid px-0.5 py-1"
+          style={{ gridTemplateColumns: `repeat(${LINKS.length}, minmax(0, 1fr))` }}
+        >
           {LINKS.map(({ to, label, corto, Icono }) => (
             <NavLink key={to} to={to} className={linkClassMobile} aria-label={label}>
               <Icono className="h-5 w-5" aria-hidden="true" />

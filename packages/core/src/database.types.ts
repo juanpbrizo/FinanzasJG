@@ -253,6 +253,94 @@ export type Database = {
         }
         Relationships: []
       }
+      correcciones_deuda: {
+        Row: {
+          created_at: string
+          deuda_id: string
+          fecha: string
+          id: string
+          monto: number
+          nota: string | null
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deuda_id: string
+          fecha: string
+          id?: string
+          monto: number
+          nota?: string | null
+          usuario_id?: string
+        }
+        Update: {
+          created_at?: string
+          deuda_id?: string
+          fecha?: string
+          id?: string
+          monto?: number
+          nota?: string | null
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'correcciones_deuda_deuda_id_fkey'
+            columns: ['deuda_id']
+            isOneToOne: false
+            referencedRelation: 'deudas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'correcciones_deuda_deuda_id_fkey'
+            columns: ['deuda_id']
+            isOneToOne: false
+            referencedRelation: 'v_deudas'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      deudas: {
+        Row: {
+          archivado_at: string | null
+          created_at: string
+          fondo_plantilla_id: string | null
+          id: string
+          moneda: string
+          monto_inicial: number
+          nombre: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archivado_at?: string | null
+          created_at?: string
+          fondo_plantilla_id?: string | null
+          id?: string
+          moneda?: string
+          monto_inicial: number
+          nombre: string
+          usuario_id?: string
+        }
+        Update: {
+          archivado_at?: string | null
+          created_at?: string
+          fondo_plantilla_id?: string | null
+          id?: string
+          moneda?: string
+          monto_inicial?: number
+          nombre?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'deudas_fondo_plantilla_id_fkey'
+            columns: ['fondo_plantilla_id']
+            isOneToOne: false
+            referencedRelation: 'fondos_plantilla'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       fondos_mensuales: {
         Row: {
           ahorro_arrastrado: number
@@ -726,11 +814,13 @@ export type Database = {
         Row: {
           cotizacion: number | null
           created_at: string
+          deuda_id: string | null
           fecha: string
           fondo_origen_id: string | null
-          frasco_id: string
+          frasco_id: string | null
           id: string
           moneda: string
+          movimiento_cuenta_id: string | null
           monto: number
           monto_original: number | null
           nota: string | null
@@ -743,11 +833,13 @@ export type Database = {
         Insert: {
           cotizacion?: number | null
           created_at?: string
+          deuda_id?: string | null
           fecha: string
           fondo_origen_id?: string | null
-          frasco_id: string
+          frasco_id?: string | null
           id?: string
           moneda?: string
+          movimiento_cuenta_id?: string | null
           monto: number
           monto_original?: number | null
           nota?: string | null
@@ -759,11 +851,13 @@ export type Database = {
         Update: {
           cotizacion?: number | null
           created_at?: string
+          deuda_id?: string | null
           fecha?: string
           fondo_origen_id?: string | null
-          frasco_id?: string
+          frasco_id?: string | null
           id?: string
           moneda?: string
+          movimiento_cuenta_id?: string | null
           monto?: number
           monto_original?: number | null
           nota?: string | null
@@ -773,6 +867,27 @@ export type Database = {
           usuario_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: 'plata_apartada_deuda_id_fkey'
+            columns: ['deuda_id']
+            isOneToOne: false
+            referencedRelation: 'deudas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_deuda_id_fkey'
+            columns: ['deuda_id']
+            isOneToOne: false
+            referencedRelation: 'v_deudas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'plata_apartada_movimiento_cuenta_id_fkey'
+            columns: ['movimiento_cuenta_id']
+            isOneToOne: false
+            referencedRelation: 'movimientos_cuenta'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'plata_apartada_fondo_origen_id_fkey'
             columns: ['fondo_origen_id']
@@ -1134,6 +1249,22 @@ export type Database = {
           },
         ]
       }
+      v_deudas: {
+        Row: {
+          archivado_at: string | null
+          created_at: string
+          fondo_plantilla_id: string | null
+          id: string
+          moneda: string
+          monto_inicial: number
+          nombre: string
+          pagado: number
+          saldo: number
+          usuario_id: string
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_frascos: {
         Row: {
           aporte_automatico: number | null
@@ -1318,6 +1449,25 @@ export type Database = {
         Returns: number
       }
       reabrir_periodo: { Args: { p_periodo: string }; Returns: undefined }
+      borrar_pago_deuda: { Args: { p_id: string }; Returns: undefined }
+      corregir_deuda: {
+        Args: { p_deuda_id: string; p_nota?: string; p_saldo: number }
+        Returns: undefined
+      }
+      eliminar_deuda: { Args: { p_id: string }; Returns: undefined }
+      pagar_deuda: {
+        Args: {
+          p_cotizacion?: number
+          p_cuenta_id?: string
+          p_deuda_id: string
+          p_fondo_id?: string
+          p_monto: number
+          p_nota?: string
+          p_periodo_id: string
+          p_tipo_cotizacion?: string
+        }
+        Returns: string
+      }
       mover_plata_frasco: {
         Args: {
           p_cotizacion?: number

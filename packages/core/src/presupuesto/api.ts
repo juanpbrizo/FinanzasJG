@@ -149,14 +149,21 @@ export async function obtenerFondosMensuales(periodoId: string) {
  */
 export async function obtenerResumenPeriodo(periodoId: string) {
   const supabase = getSupabase()
-  const { data, error } = await supabase
-    .from('v_resumen_periodo')
-    .select('*')
-    .eq('periodo_id', periodoId)
-    .maybeSingle()
+  const [resumen, pagos] = await Promise.all([
+    supabase.from('v_resumen_periodo').select('*').eq('periodo_id', periodoId).maybeSingle(),
+    // total_apartado junta frascos y deudas: esto separa lo que fue a deudas.
+    supabase
+      .from('plata_apartada')
+      .select('monto')
+      .eq('periodo_id', periodoId)
+      .not('deuda_id', 'is', null),
+  ])
 
-  if (error) throw error
-  return data
+  if (resumen.error) throw resumen.error
+  if (pagos.error) throw pagos.error
+  if (!resumen.data) return null
+  const total_pagado_deudas = pagos.data.reduce((total, p) => total + Number(p.monto), 0)
+  return { ...resumen.data, total_pagado_deudas }
 }
 
 /**

@@ -14,6 +14,8 @@ import SummaryCards from './components/SummaryCards'
 import FondosList from './components/FondosList'
 import AportesPendientes from '../ahorro/components/AportesPendientes'
 import MoverPlataFrasco from '../ahorro/components/MoverPlataFrasco'
+import PagarDeuda from '../deudas/components/PagarDeuda'
+import { useDeudas } from '@finanzasjg/core/deudas/hooks'
 import CreateGastoModal from './components/CreateGastoModal'
 import DetalleGastosFondoModal from './components/DetalleGastosFondoModal'
 import CreateIngresoModal from './components/CreateIngresoModal'
@@ -57,6 +59,8 @@ export default function MesPage() {
   const [pasarPlataA, setPasarPlataA] = useState(null)
   // null = cerrado; si no, { frascoId, monto } del frasco que recibe la plata.
   const [guardarEn, setGuardarEn] = useState(null)
+  const [deudaAPagar, setDeudaAPagar] = useState(null)
+  const { data: deudas } = useDeudas()
   const [toast, setToast] = useState(null)
 
   // Hooks SIEMPRE llamados, independientemente de validaciones.
@@ -423,9 +427,11 @@ export default function MesPage() {
             <h2 className="mb-4 text-lg font-semibold text-slate-900">Fondos del Mes</h2>
             <FondosList
               fondos={fondos}
+              deudas={deudas}
               onUpdatePresupuesto={handleActualizarPresupuesto}
               onVerGastos={(fondo) => setFondoDetalleId(fondo.id)}
               onAgregarPlata={(fondo) => setPasarPlataA(fondo.id)}
+              onPagarDeuda={(deuda) => setDeudaAPagar(deuda.id)}
               isLocked={estaCerrado}
               isSaving={actualizarFondo.isPending}
             />
@@ -455,6 +461,19 @@ export default function MesPage() {
                 onCancelar={() => setGuardarEn(null)}
                 onListo={(message) => {
                   setGuardarEn(null)
+                  setToast({ variant: 'success', message })
+                }}
+              />
+            </Modal>
+          )}
+          {deudaAPagar && (
+            <Modal isOpen onClose={() => setDeudaAPagar(null)} title="Pagar una deuda">
+              <PagarDeuda
+                periodoId={periodoData.id}
+                deudaId={deudaAPagar}
+                onCancelar={() => setDeudaAPagar(null)}
+                onListo={(message) => {
+                  setDeudaAPagar(null)
                   setToast({ variant: 'success', message })
                 }}
               />
