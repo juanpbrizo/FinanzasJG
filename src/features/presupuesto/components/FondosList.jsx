@@ -18,7 +18,8 @@ function FondoCard({
   isSaving,
 }) {
   // Un fondo que ya es un frasco queda solo para ver los gastos que tuvo.
-  const isLocked = mesCerrado || fondo.convertido
+  // La línea de servicios sigue sola a lo que se cobra.
+  const isLocked = mesCerrado || fondo.convertido || fondo.de_servicios
   const [isEditing, setIsEditing] = useState(false)
   const [valor, setValor] = useState('')
 
@@ -43,6 +44,11 @@ function FondoCard({
           <h4 className="font-semibold text-slate-900">{fondo.nombre}</h4>
           {fondo.convertido && (
             <p className="text-xs text-slate-500">Ahora es un frasco: lo ves en Ahorro.</p>
+          )}
+          {fondo.de_servicios && (
+            <p className="text-xs text-slate-500">
+              Se descuenta solo cada mes. Lo cambiás en Servicios.
+            </p>
           )}
           <p className="mt-2 text-sm">
             <span className="text-slate-900 font-medium">{formatCurrency(presupuesto)}</span>

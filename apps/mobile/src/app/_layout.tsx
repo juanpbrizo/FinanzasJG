@@ -115,10 +115,18 @@ function RootLayout() {
                     options={{ headerShown: true, title: 'Compra' }}
                   />
                   <Stack.Screen
-                    name="suscripciones"
-                    options={{ headerShown: true, title: 'Suscripciones' }}
+                    name="servicios"
+                    options={{ headerShown: true, title: 'Servicios' }}
                   />
-                  <Stack.Screen name="suscripcion" options={{ ...modal, title: 'Suscripción' }} />
+                  <Stack.Screen name="servicio" options={{ ...modal, title: 'Servicio' }} />
+                  <Stack.Screen
+                    name="servicio-monto"
+                    options={{ ...modal, title: 'Cambiar monto' }}
+                  />
+                  <Stack.Screen
+                    name="suscripcion"
+                    options={{ ...modal, title: 'Editar suscripción' }}
+                  />
                   <Stack.Screen
                     name="plantilla"
                     options={{ headerShown: true, title: 'Fondos y categorías' }}

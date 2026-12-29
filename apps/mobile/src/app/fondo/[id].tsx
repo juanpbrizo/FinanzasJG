@@ -58,7 +58,8 @@ export default function PantallaFondo() {
 
   const e = estadoFondo(fondo)
   // Un fondo que ya es un frasco queda solo para ver los gastos que tuvo.
-  const cerrado = periodoData?.estado === 'cerrado' || fondo.convertido
+  // La línea de servicios sigue sola a lo que se cobra.
+  const cerrado = periodoData?.estado === 'cerrado' || fondo.convertido || fondo.de_servicios
   const valorCampo = presupuesto ?? montoParaEditar(fondo.monto_presupuestado)
   const cambioPresupuesto =
     presupuesto !== null && leerMonto(presupuesto) !== Number(fondo.monto_presupuestado)
@@ -138,6 +139,16 @@ export default function PantallaFondo() {
         )}
       </View>
 
+      {fondo.de_servicios && (
+        <Tarjeta style={{ paddingVertical: 4 }}>
+          <FilaAccion
+            icono="repeat-outline"
+            titulo="Ver mis servicios"
+            detalle="Se descuentan solos al armar el mes"
+            onPress={() => router.push('/servicios')}
+          />
+        </Tarjeta>
+      )}
       {fondo.convertido && <Texto tenue>Ahora es un frasco: lo ves en Mi plata › Ahorro.</Texto>}
 
       <Tarjeta style={{ paddingVertical: 4 }}>

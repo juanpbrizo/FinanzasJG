@@ -18,7 +18,7 @@ const Routes = withSentryReactRouterV7Routing(RoutesBase)
 const DashboardAnalyticsPage = lazy(() => import('./features/dashboard/DashboardAnalyticsPage'))
 const MesPage = lazy(() => import('./features/presupuesto/MesPage'))
 const TarjetasPage = lazy(() => import('./features/tarjetas/TarjetasPage'))
-const SuscripcionesPage = lazy(() => import('./features/suscripciones/SuscripcionesPage'))
+const ServiciosPage = lazy(() => import('./features/servicios/ServiciosPage'))
 const MovimientosPage = lazy(() => import('./features/movimientos/MovimientosPage'))
 const ImportarPage = lazy(() => import('./features/importar/ImportarPage'))
 const CuentasPage = lazy(() => import('./features/cuentas/CuentasPage'))
@@ -76,13 +76,15 @@ export default function AppRoutes() {
             }
           />
           <Route
-            path="suscripciones"
+            path="servicios"
             element={
               <Pagina>
-                <SuscripcionesPage />
+                <ServiciosPage />
               </Pagina>
             }
           />
+          {/* Direccion anterior de la lista. */}
+          <Route path="suscripciones" element={<Navigate to="/servicios" replace />} />
           <Route
             path="importar/:periodo"
             element={
